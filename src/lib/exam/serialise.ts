@@ -1,0 +1,112 @@
+import { LETTERS, type ReadingPaper, type ReadingPart } from "./types";
+
+/**
+ * Writes a paper back out in the paste format that `parse.ts` reads, so an
+ * existing paper can be exported, edited as plain text, and re-imported.
+ */
+export function serialiseReadingPaper(paper: ReadingPaper): string {
+  const out: string[] = [
+    `TITLE ${paper.title}`,
+    `SLUG ${paper.slug}`,
+    `EXAM ${paper.exam}`,
+    `SKILL ${paper.skill}`,
+    `SUMMARY ${paper.summary}`,
+    `MINUTES ${Math.round(paper.seconds / 60)}`,
+  ];
+
+  for (const part of paper.parts) out.push("", ...serialisePart(part));
+
+  return out.join("\n") + "\n";
+}
+
+function serialisePart(part: ReadingPart): string[] {
+  const out: string[] = [`=== PART ${part.part}`];
+
+  if (part.instruction) out.push(`INSTRUCTION ${part.instruction}`);
+  if (part.passage.title) out.push(`TITLE ${part.passage.title}`);
+  if (part.passage.intro) out.push(`INTRO ${part.passage.intro}`);
+  if (part.layout === "texts") out.push("LAYOUT texts");
+  if (part.optionsTitle) out.push(`OPTIONS-TITLE ${part.optionsTitle}`);
+
+  if (part.audio) {
+    out.push(`AUDIO ${part.audio.id}`);
+    if (part.audio.seconds !== undefined) out.push(`SECONDS ${part.audio.seconds}`);
+  }
+  if (part.writing) {
+    out.push(`WORDS ${part.writing.wordTarget}`);
+    if (part.writing.imageId) out.push(`IMAGE ${part.writing.imageId}`);
+  }
+  if (part.speaking) {
+    out.push(`PREP ${part.speaking.prepSeconds}`);
+    out.push(`SPEAK ${part.speaking.speakSeconds}`);
+  }
+
+  if (part.options && part.options.length > 0) {
+    out.push("OPTIONS");
+    for (const option of part.options) out.push(`${option.letter} ${option.text}`);
+  }
+
+  for (const paragraph of part.passage.paragraphs) {
+    out.push("");
+    out.push(paragraph.label ? `${paragraph.label} | ${paragraph.text}` : paragraph.text);
+  }
+
+  const hasQuestions = part.groups.some((g) => g.questions.length > 0);
+  if (!hasQuestions) return out;
+
+  out.push("", "QUESTIONS");
+
+  part.groups.forEach((group, index) => {
+    // An empty first instruction needs no GROUP line; later groups always do,
+    // so the parser keeps them separate.
+    if (group.instruction !== "" || index > 0) {
+      if (index > 0) out.push("");
+      out.push(`GROUP ${group.instruction}`);
+    }
+
+    // One MAXWORDS line when every gap in the group shares the same limit,
+    // which is how the paper itself states it.
+    const gaps = group.questions.filter((q) => q.kind === "gap");
+    const limits = new Set(gaps.map((q) => (q.kind === "gap" ? q.maxWords : undefined)));
+    if (gaps.length > 0 && limits.size === 1) {
+      const only = [...limits][0];
+      if (only !== undefined) out.push(`MAXWORDS ${only}`);
+    }
+
+    for (const question of group.questions) {
+      out.push("");
+      switch (question.kind) {
+        case "choice":
+          out.push(`${question.number} CHOICE ${question.prompt}`);
+          question.options.forEach((option, i) =>
+            out.push(`${i === question.answer ? "*" : "-"} ${option}`),
+          );
+          break;
+        case "trueFalse":
+          out.push(
+            `${question.number} ${question.variant === "views" ? "YN" : "TF"} ${question.prompt}`,
+          );
+          // Write the wording that matches the variant, so the text reads the
+          // way the paper prints it.
+          out.push(
+            question.variant === "views"
+              ? `= ${{ true: "YES", false: "NO", noInfo: "NG" }[question.answer]}`
+              : `= ${{ true: "TRUE", false: "FALSE", noInfo: "NI" }[question.answer]}`,
+          );
+          break;
+        case "match":
+          out.push(`${question.number} MATCH ${question.label}`);
+          out.push(`= ${question.answer}`);
+          break;
+        case "gap":
+          out.push(`${question.number} GAP ${question.sentence ?? ""}`.trimEnd());
+          out.push(`= ${question.accepted.join(" / ")}`);
+          break;
+      }
+    }
+  });
+
+  return out;
+}
+
+export { LETTERS };
