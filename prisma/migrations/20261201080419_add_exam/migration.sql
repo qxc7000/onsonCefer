@@ -1,0 +1,5 @@
+-- CreateEnum
+CREATE TYPE "Exam" AS ENUM ('MULTILEVEL', 'IELTS_ACADEMIC');
+
+-- AlterTable
+ALTER TABLE "Paper" ADD COLUMN     "exam" "Exam" NOT NULL DEFAULT 'MULTILEVEL';

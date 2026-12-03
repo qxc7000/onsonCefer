@@ -1,0 +1,237 @@
+// Content for onsonCefer. The shapes here mirror the official multilevel
+// papers (see reference/) and map onto the domain types in
+// src/lib/exam/types.ts, so the exam runner never sees the database.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Skill {
+  LISTENING
+  READING
+  WRITING
+  SPEAKING
+}
+
+/// Which exam's shape and wording a paper follows. Decides how many parts and
+/// questions are required, whether the third option reads "No Information" or
+/// "Not Given", and how a raw mark maps to a reported band.
+enum Exam {
+  MULTILEVEL
+  IELTS_ACADEMIC
+}
+
+/// How a part's text is laid out: one continuous passage, or separate short
+/// texts each in its own box, as Reading Part 2 prints them.
+enum Layout {
+  PASSAGE
+  TEXTS
+}
+
+enum QuestionKind {
+  CHOICE
+  TRUE_FALSE
+  MATCH
+  GAP
+}
+
+enum TfAnswer {
+  TRUE_
+  FALSE_
+  NO_INFO
+}
+
+/// Which wording a True/False question prints. INFORMATION is
+/// True/False/Not Given; VIEWS is Yes/No/Not Given, used where the statement
+/// is about what the writer thinks. IELTS uses both in one paper.
+enum TfVariant {
+  INFORMATION
+  VIEWS
+}
+
+model Paper {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  skill     Skill
+  /// Existing rows are multilevel papers, so that is the default.
+  exam      Exam     @default(MULTILEVEL)
+  title     String
+  summary   String
+  /// Total time for the whole paper, in seconds.
+  seconds   Int
+  /// Unpublished papers are visible in the admin panel only.
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  parts       Part[]
+  submissions Submission[]
+
+  @@index([skill, published])
+}
+
+model Part {
+  id      String @id @default(cuid())
+  paper   Paper  @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  paperId String
+
+  /// The part number printed on the paper: 1-5 for Reading.
+  number      Int
+  instruction String
+  layout      Layout  @default(PASSAGE)
+  /// Passage title, e.g. "THE COLOUR BENEATH THE GREEN".
+  title       String
+  /// Unnumbered lead-in above the paragraphs, where the paper has one.
+  intro       String?
+  /// Heading above the lettered list, e.g. "List of headings:".
+  optionsTitle String?
+
+  /// LISTENING: the recording for this section, as a stored file id. Audio
+  /// lives on disk and is served by a route handler — a section is 5-15 MB,
+  /// which has no business being a database blob.
+  audioId String?
+  /// LISTENING: seconds of audio, for showing a duration before it plays.
+  audioSeconds Int?
+
+  /// WRITING: the word count the task asks for, e.g. 150 or 250.
+  wordTarget Int?
+  /// WRITING: an image the task refers to — a chart for IELTS Academic Task 1.
+  imageId    String?
+
+  /// SPEAKING: seconds the candidate gets to prepare before speaking.
+  prepSeconds  Int?
+  /// SPEAKING: seconds they are expected to speak for.
+  speakSeconds Int?
+
+  paragraphs Paragraph[]
+  options    MatchOption[]
+  groups     Group[]
+
+  @@unique([paperId, number])
+}
+
+model Paragraph {
+  id     String @id @default(cuid())
+  part   Part   @relation(fields: [partId], references: [id], onDelete: Cascade)
+  partId String
+
+  /// Numeral or number shown beside the paragraph, where the paper shows one.
+  label String?
+  /// Body text. `{n}` marks an inline gap belonging to question n.
+  text  String
+  order Int
+
+  @@index([partId, order])
+}
+
+/// One entry in a lettered list that `MATCH` questions choose from.
+model MatchOption {
+  id     String @id @default(cuid())
+  part   Part   @relation(fields: [partId], references: [id], onDelete: Cascade)
+  partId String
+
+  letter String
+  text   String
+  order  Int
+
+  @@unique([partId, letter])
+}
+
+/// One instruction line plus the questions it governs.
+model Group {
+  id     String @id @default(cuid())
+  part   Part   @relation(fields: [partId], references: [id], onDelete: Cascade)
+  partId String
+
+  instruction String
+  order       Int
+
+  questions Question[]
+
+  @@index([partId, order])
+}
+
+model Question {
+  id      String @id @default(cuid())
+  group   Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  groupId String
+
+  /// Printed question number, unique across the whole paper.
+  number Int
+  kind   QuestionKind
+  order  Int
+
+  /// CHOICE and TRUE_FALSE.
+  prompt String?
+
+  /// CHOICE: the options in order, rendered A, B, C, D.
+  choices     String[]
+  /// CHOICE: zero-based index into `choices`.
+  answerIndex Int?
+
+  /// TRUE_FALSE.
+  answerTf  TfAnswer?
+  /// TRUE_FALSE: which wording to print. Null means INFORMATION.
+  tfVariant TfVariant?
+
+  /// MATCH: what is being matched, e.g. "Paragraph IV" or "Text 11".
+  label        String?
+  /// MATCH: letter of the correct option.
+  answerLetter String?
+
+  /// GAP: sentence carrying the gap, with `{n}` where the input goes. Null
+  /// when the gap sits inside the passage itself.
+  sentence String?
+  /// GAP: every answer that earns the mark. The official key lists variants
+  /// inline, e.g. "SEVEN / 7".
+  accepted String[]
+  /// GAP: the paper's "NO MORE THAN n WORDS" limit, where it states one. An
+  /// answer over the limit is marked wrong.
+  maxWords Int?
+
+  @@index([groupId, order])
+}
+
+/// One sitting of a Writing or Speaking paper. There is no student auth yet,
+/// so a submission is anonymous: the id is handed back to the browser and is
+/// the only way to find it again.
+model Submission {
+  id        String   @id @default(cuid())
+  paper     Paper    @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  paperId   String
+  createdAt DateTime @default(now())
+  /// Set once a human or a grader has looked at it.
+  reviewedAt DateTime?
+
+  responses Response[]
+
+  @@index([paperId, createdAt])
+}
+
+/// What the candidate produced for one part of the paper.
+model Response {
+  id           String     @id @default(cuid())
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  submissionId String
+
+  /// Which part of the paper this answers.
+  partNumber Int
+
+  /// WRITING: the text they typed.
+  text String?
+  /// WRITING: counted at submission time, so a later edit to the rules cannot
+  /// change what the candidate was marked against.
+  words Int?
+
+  /// SPEAKING: the recording, as a stored file id.
+  audioId      String?
+  /// SPEAKING: how long they spoke.
+  audioSeconds Int?
+
+  @@unique([submissionId, partNumber])
+}
