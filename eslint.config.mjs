@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored third-party components. Kept as-is so they stay diffable
+    // against upstream; our own changes are marked with `onsonCefer:`.
+    "src/components/ui/**",
+    // Prisma's generated client.
+    "src/generated/**",
   ]),
 ]);
 

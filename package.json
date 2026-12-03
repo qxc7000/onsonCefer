@@ -6,21 +6,39 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "postinstall": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:studio": "prisma studio",
+    "db:seed": "tsx prisma/seed.ts",
+    "verify": "tsx scripts/verify-papers.ts",
+    "verify:parse": "tsx scripts/verify-parse.ts",
+    "verify:media": "tsx scripts/verify-media.ts",
+    "inventory": "tsx scripts/inventory.ts",
+    "db:wipe": "tsx scripts/wipe.ts"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "jose": "6.2.18",
     "next": "16.4.6",
+    "pg": "8.16.3",
+    "prisma": "7.10.1",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/pg": "8.11.10",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "dotenv": "16.4.7",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
+    "tsx": "4.20.3",
     "typescript": "^5"
   }
 }

@@ -32,6 +32,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# ...except the template, which documents what the real .env must contain
+!.env.example
 
 # vercel
 .vercel
@@ -39,3 +41,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Official exam material — copyrighted, never commit or deploy
+/reference
+
+# Secrets
+.env
+
+# Prisma generated client
+/src/generated
+
+# Uploaded audio and images
+/media
