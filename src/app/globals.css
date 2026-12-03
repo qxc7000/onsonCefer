@@ -1,26 +1,67 @@
 @import "tailwindcss";
 
+/*
+ * One set of tokens for the whole site. The values are taken from the landing
+ * page template's "cobalt" palette so that moving from the landing page into a
+ * test is not a change of design — only a change of temperature. The exam
+ * screens use the same ink, the same hairlines and the same type; they are
+ * quieter simply because nothing decorative is placed on them.
+ */
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --panel: #ffffff;
+  /* A barely-there wash, for list rows and table headers. */
+  --tint: #f4f7fd;
+  --foreground: #0c0e13;
+  --muted: #686c75;
+  /* Dividers and panel edges. Decorative grouping, so a low ratio is fine. */
+  --line: #e4e7ec;
+  /*
+   * The edge of anything you can type in or click. WCAG wants 3:1 for the
+   * boundary of a UI control, and --line is only 1.24:1 on white — which made
+   * form fields read as barely-there grey smudges. This clears 3:1 against
+   * both the white panel and the tint wash.
+   */
+  --field: #848e9e;
+  /*
+   * The brand accent, matching the landing hero's buttons. It is 15.65:1
+   * behind dark text and 13.85:1 on the navy hero, but only 1.23:1 as text on
+   * white — so it is a FILL ONLY. Never colour text with it.
+   */
+  --accent: #e4f222;
+  /* Text that sits on the accent. */
+  --accent-ink: #0c0e13;
+  --accent-hover: #d9e61f;
+  /*
+   * Link text and focus rings: the same hue family taken dark enough to read,
+   * 7.62:1 on white. This is what the accent cannot do.
+   */
+  --link: #4a5a07;
+  --radius: 8px;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-panel: var(--panel);
+  --color-tint: var(--tint);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-hover: var(--accent-hover);
+  --color-link: var(--link);
+  --radius-site: var(--radius);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  /* The same stack the landing template uses, so the type never jumps. */
+  font-family: "Inter Tight", "Inter", "Geist", "Helvetica Neue", ui-sans-serif,
+    system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  letter-spacing: -0.006em;
 }
