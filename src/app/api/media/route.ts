@@ -1,4 +1,4 @@
-import { MEDIA_TYPES, listMedia, saveMedia } from "@/lib/media";
+import { MEDIA_TYPES, listMedia, nameOf, rememberName, saveMedia } from "@/lib/media";
 import { mediaType } from "@/lib/media-id";
 import { tokenOk, unauthorized } from "@/lib/import/auth";
 
@@ -37,7 +37,14 @@ export async function GET(request: Request): Promise<Response> {
   return Response.json({
     ok: true,
     count: files.length,
-    files: files.map((f) => ({ id: f.id, bytes: f.bytes, kind: kindOf(f.id) })),
+    files: await Promise.all(
+      files.map(async (f) => ({
+        id: f.id,
+        name: await nameOf(f.id),
+        bytes: f.bytes,
+        kind: kindOf(f.id),
+      })),
+    ),
   });
 }
 
@@ -83,6 +90,8 @@ async function fromForm(request: Request): Promise<Response> {
     }
 
     const result = await saveMedia(new Uint8Array(await file.arrayBuffer()), type);
+    // Remember what it was called, so the panel shows a name not hex.
+    await rememberName(result.id, file.name, result.bytes, type);
     saved.push({
       id: result.id,
       name: file.name,
@@ -112,6 +121,7 @@ async function fromRaw(request: Request, header: string): Promise<Response> {
   }
 
   const result = await saveMedia(bytes, type);
+  await rememberName(result.id, name || result.id, result.bytes, type);
   return Response.json(
     { ok: true, saved: [{ id: result.id, name, bytes: result.bytes, kind: kindOf(result.id) }], failed: [] },
     { status: 201 },

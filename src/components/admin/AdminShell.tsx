@@ -7,7 +7,6 @@ import {
   BookOpenText,
   ChevronDown,
   ClipboardList,
-  FileAudio,
   LayoutDashboard,
   Moon,
   PanelLeft,
@@ -53,7 +52,6 @@ const NAV: Item[] = [
     // Editing a paper, or sitting on an exam's page, is still inside Tests.
     owns: ["/admin/tests", "/admin/papers"],
   },
-  { href: "/admin/media", label: "Audio and images", icon: FileAudio },
   { href: "/admin/submissions", label: "Submissions", icon: ClipboardList },
   { href: "/admin/graders", label: "Graders", icon: Users, soon: true },
 ];

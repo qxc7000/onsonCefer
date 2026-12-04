@@ -212,6 +212,31 @@ export async function updatePart(formData: FormData) {
   revalidatePath(`/admin/papers/${paperId}/parts/${id}`);
 }
 
+/**
+ * Points a part at an uploaded file, or clears it.
+ *
+ * Separate from updatePart because attaching a recording happens on its own,
+ * from the uploader, and must not carry a stale copy of every other field
+ * along with it.
+ */
+export async function attachFile(formData: FormData) {
+  const partId = String(formData.get("partId"));
+  const field = String(formData.get("field"));
+  const value = String(formData.get("value") ?? "").trim();
+
+  if (field !== "audioId" && field !== "imageId") {
+    throw new Error(`Cannot attach a file to "${field}".`);
+  }
+
+  await prisma.part.update({
+    where: { id: partId },
+    data: { [field]: value === "" ? null : value },
+  });
+
+  refresh(String(formData.get("paperId")));
+  revalidatePath(`/admin/papers/${formData.get("paperId")}/parts/${partId}`);
+}
+
 /* ------------------------------------------------------------- paragraph -- */
 
 export async function addParagraph(formData: FormData) {
@@ -490,6 +515,5 @@ export async function deleteMediaFile(
 
   if (!(await deleteMedia(id))) return { error: "The file was already gone." };
 
-  revalidatePath("/admin/media");
   return { ok: true };
 }

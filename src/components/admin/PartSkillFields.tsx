@@ -1,18 +1,23 @@
+import { AttachFile } from "@/components/admin/AttachFile";
 import { Field, input } from "@/components/admin/ui";
-import type { MediaFile } from "@/lib/media";
+import { attachFile } from "@/lib/admin/actions";
 
 /**
  * The fields that belong to one section only: Listening's recording, Writing's
  * word target and chart, Speaking's timings.
  *
- * Files are chosen from a list rather than typed, because an id is a string of
- * hex nobody should have to copy by hand — and a typo would only show up when
- * a candidate pressed play.
+ * A file is uploaded here, in the part that needs it, rather than on a media
+ * page of its own. A separate library meant picking between rows of hex with
+ * no way to tell which recording was which; here you choose the file once and
+ * what you see afterwards is what you called it.
  */
 export function PartSkillFields({
   skill,
   part,
-  media,
+  partId,
+  paperId,
+  audioName,
+  imageName,
 }: {
   /** The paper's section, as the database spells it. */
   skill: string;
@@ -24,33 +29,30 @@ export function PartSkillFields({
     prepSeconds: number | null;
     speakSeconds: number | null;
   };
-  media: MediaFile[];
+  partId: string;
+  paperId: string;
+  /** What the attached files were called when they were uploaded. */
+  audioName: string | null;
+  imageName: string | null;
 }) {
   if (skill === "LISTENING") {
-    const audio = media.filter((file) => file.type.startsWith("audio/"));
     return (
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          label="Recording"
-          hint={
-            audio.length === 0
-              ? "Nothing uploaded yet — add one under Audio and images."
-              : "The recording this part's questions are about."
-          }
-        >
-          <select
-            name="audioId"
-            defaultValue={part.audioId ?? ""}
-            className={input}
-          >
-            <option value="">No recording</option>
-            {audio.map((file) => (
-              <option key={file.id} value={file.id}>
-                {file.id} · {megabytes(file.bytes)}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <div className="sm:col-span-2">
+          <p className="text-[12px] font-semibold tracking-[0.04em] text-muted uppercase">
+            Recording
+          </p>
+          <div className="mt-1.5">
+            <AttachFile
+              kind="audio"
+              partId={partId}
+              paperId={paperId}
+              current={part.audioId}
+              currentName={audioName}
+              onAttached={attachFile}
+            />
+          </div>
+        </div>
 
         <Field
           label="Length in seconds"
@@ -64,23 +66,11 @@ export function PartSkillFields({
             className={input}
           />
         </Field>
-
-        {part.audioId && (
-          <div className="sm:col-span-2">
-            <audio
-              controls
-              preload="none"
-              src={`/api/media/${part.audioId}`}
-              className="h-9 w-full"
-            />
-          </div>
-        )}
       </div>
     );
   }
 
   if (skill === "WRITING") {
-    const images = media.filter((file) => file.type.startsWith("image/"));
     return (
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Words asked for" hint="150 for Task 1, 250 for Task 2.">
@@ -93,34 +83,24 @@ export function PartSkillFields({
           />
         </Field>
 
-        <Field
-          label="Chart or diagram"
-          hint="Optional — IELTS Academic Task 1 describes one."
-        >
-          <select
-            name="imageId"
-            defaultValue={part.imageId ?? ""}
-            className={input}
-          >
-            <option value="">No image</option>
-            {images.map((file) => (
-              <option key={file.id} value={file.id}>
-                {file.id} · {megabytes(file.bytes)}
-              </option>
-            ))}
-          </select>
-        </Field>
-
-        {part.imageId && (
-          <div className="sm:col-span-2">
-            {/* eslint-disable-next-line @next/next/no-img-element -- a served file id, not a build-time asset */}
-            <img
-              src={`/api/media/${part.imageId}`}
-              alt=""
-              className="max-h-48 rounded-md border border-line"
+        <div className="sm:col-span-2">
+          <p className="text-[12px] font-semibold tracking-[0.04em] text-muted uppercase">
+            Chart or diagram
+          </p>
+          <p className="mt-0.5 text-[12.5px] text-muted">
+            Optional — IELTS Task 1 describes one.
+          </p>
+          <div className="mt-1.5">
+            <AttachFile
+              kind="image"
+              partId={partId}
+              paperId={paperId}
+              current={part.imageId}
+              currentName={imageName}
+              onAttached={attachFile}
             />
           </div>
-        )}
+        </div>
       </div>
     );
   }
@@ -160,7 +140,3 @@ export function PartSkillFields({
   return null;
 }
 
-function megabytes(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}

@@ -29,7 +29,7 @@ import {
 } from "@/lib/admin/actions";
 import { PartSkillFields } from "@/components/admin/PartSkillFields";
 import { getPartForEdit } from "@/lib/db/admin";
-import { listMedia } from "@/lib/media";
+import { nameOf } from "@/lib/media";
 
 export const metadata: Metadata = { title: "Edit part — onsonCefer admin" };
 export const dynamic = "force-dynamic";
@@ -48,11 +48,12 @@ export default async function EditPartPage({
   const part = await getPartForEdit(partId);
   if (!part || part.paperId !== id) notFound();
 
-  // Only loaded for the sections that can use a file.
-  const media =
-    part.paper.skill === "LISTENING" || part.paper.skill === "WRITING"
-      ? await listMedia()
-      : [];
+  // What the attached files were called, so the panel shows a name rather
+  // than the hex the bytes are stored under.
+  const [audioName, imageName] = await Promise.all([
+    part.audioId ? nameOf(part.audioId) : null,
+    part.imageId ? nameOf(part.imageId) : null,
+  ]);
 
   const ids = (
     <>
@@ -144,7 +145,10 @@ export default async function EditPartPage({
                 <PartSkillFields
                   skill={part.paper.skill}
                   part={part}
-                  media={media}
+                  partId={part.id}
+                  paperId={part.paperId}
+                  audioName={audioName}
+                  imageName={imageName}
                 />
               </div>
 

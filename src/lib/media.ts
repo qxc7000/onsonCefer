@@ -52,6 +52,35 @@ function resolveSafely(id: string): string {
 export type SavedMedia = { id: string; bytes: number; sha256: string };
 
 /**
+ * Remembers what an uploaded file was called.
+ *
+ * The bytes live on disk under a random name so two uploads cannot collide.
+ * That makes every file unreadable to a person, which is why the panel used
+ * to show a wall of hex. The name is kept separately rather than in the
+ * filename so the id stays a fixed, safe shape.
+ */
+export async function rememberName(
+  id: string,
+  name: string,
+  bytes: number,
+  type: string,
+): Promise<void> {
+  const { prisma } = await import("@/lib/db/client");
+  await prisma.mediaName.upsert({
+    where: { id },
+    create: { id, name, bytes, type },
+    update: { name },
+  });
+}
+
+/** What a stored file was called, or the id itself if nothing was recorded. */
+export async function nameOf(id: string): Promise<string> {
+  const { prisma } = await import("@/lib/db/client");
+  const row = await prisma.mediaName.findUnique({ where: { id }, select: { name: true } });
+  return row?.name ?? id;
+}
+
+/**
  * Writes a file and returns its id.
  *
  * `id` lets a caller choose the name instead of taking a random one. Uploads

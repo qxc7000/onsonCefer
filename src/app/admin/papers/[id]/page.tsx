@@ -100,12 +100,6 @@ export default async function EditPaperPage({
               >
                 Preview
               </Link>
-              <Link
-                href={`/admin/papers/${row.id}/text`}
-                className="a-btn a-btn--ghost"
-              >
-                As text
-              </Link>
               {row.published && (
                 <Link
                   href={paperPathFromRow(row.exam, row.skill, row.slug)}

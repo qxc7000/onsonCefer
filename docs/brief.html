@@ -1,0 +1,566 @@
+<title>Make This Panel Excellent</title>
+<style>
+  /* Light is the base. Every colour is a token so all three theme states —
+     stamped light, stamped dark, and the unstamped system default — resolve
+     as a complete set. */
+  :root {
+    --ground: #eaeef3;
+    --card: #fbfcfd;
+    --well: #e5eaf1;
+    --rule: #dbe1e9;
+    --ink: #101827;
+    --muted: #566377;
+    --faint: #6b7789;
+    --accent: #2f6fed;
+    --accent-soft: #e3ebfd;
+    --good: #0f7b4f;
+    --warn: #8a5a00;
+    --bad: #b02a1e;
+    --bad-soft: #fdeceb;
+    --shadow: 0 1px 2px rgba(16, 24, 39, 0.05), 0 8px 24px -16px rgba(16, 24, 39, 0.3);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #0d1117;
+      --card: #151b24;
+      --well: #1b222c;
+      --rule: #262e3a;
+      --ink: #e8edf4;
+      --muted: #9aa6b6;
+      --faint: #7b8697;
+      --accent: #6e9bff;
+      --accent-soft: #1a2740;
+      --good: #4cc38a;
+      --warn: #d9a441;
+      --bad: #f2756a;
+      --bad-soft: #2a1a1a;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -16px rgba(0, 0, 0, 0.8);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground: #0d1117;
+    --card: #151b24;
+    --well: #1b222c;
+    --rule: #262e3a;
+    --ink: #e8edf4;
+    --muted: #9aa6b6;
+    --faint: #7b8697;
+    --accent: #6e9bff;
+    --accent-soft: #1a2740;
+    --good: #4cc38a;
+    --warn: #d9a441;
+    --bad: #f2756a;
+    --bad-soft: #2a1a1a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -16px rgba(0, 0, 0, 0.8);
+  }
+
+  * { box-sizing: border-box; }
+
+  /* Sans for the machinery — headings, labels, data. Serif for the prose,
+     because this is a report to be read, not an interface to be operated. */
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: Charter, "Bitstream Charter", "Iowan Old Style", Georgia, serif;
+    font-size: 17px;
+    line-height: 1.68;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .ui {
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+  }
+
+  .page { max-width: 50rem; margin: 0 auto; padding: 3.5rem 1.5rem 6rem; }
+
+  /* ----------------------------------------------------------- the ask -- */
+  /* The whole document exists for one request, so it opens on it rather than
+     working up to it. */
+  .ask {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--accent);
+    border-radius: 14px;
+    padding: 2rem 2rem 1.75rem;
+    box-shadow: var(--shadow);
+    margin-bottom: 3rem;
+  }
+
+  .eyebrow {
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 0.85rem;
+  }
+
+  h1 {
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: clamp(1.9rem, 4.6vw, 2.6rem);
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    font-weight: 660;
+    margin: 0 0 1rem;
+    text-wrap: balance;
+  }
+
+  .ask p { margin: 0 0 0.9rem; }
+  .ask p:last-child { margin-bottom: 0; }
+  .ask .lede { font-size: 1.1rem; }
+
+  .aside {
+    margin-top: 1.4rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--rule);
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  /* -------------------------------------------------------- sections --- */
+  section { margin-bottom: 3rem; }
+
+  h2 {
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: 1.375rem;
+    letter-spacing: -0.022em;
+    font-weight: 630;
+    line-height: 1.25;
+    margin: 0 0 1rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rule);
+    text-wrap: balance;
+  }
+
+  h3 {
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: 1rem;
+    font-weight: 630;
+    letter-spacing: -0.01em;
+    margin: 1.9rem 0 0.55rem;
+  }
+
+  p { margin: 0 0 1.1rem; }
+  p:last-child { margin-bottom: 0; }
+
+  ul, ol { margin: 0 0 1.2rem; padding-left: 1.3rem; }
+  li { margin-bottom: 0.55rem; }
+  li:last-child { margin-bottom: 0; }
+
+  strong { font-weight: 650; }
+
+  code {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.85em;
+    background: var(--well);
+    padding: 0.1em 0.38em;
+    border-radius: 5px;
+    word-break: break-word;
+  }
+
+  /* --------------------------------------------------------- quotes ---- */
+  /* His own words are the most load-bearing content here. */
+  blockquote {
+    margin: 1.2rem 0;
+    padding: 0.1rem 0 0.1rem 1.15rem;
+    border-left: 3px solid var(--accent);
+    font-style: italic;
+  }
+
+  blockquote p { margin-bottom: 0.65rem; }
+  blockquote p:last-child { margin-bottom: 0; }
+
+  /* ---------------------------------------------------------- boxes ---- */
+  .flag {
+    background: var(--accent-soft);
+    border-radius: 12px;
+    padding: 1.05rem 1.3rem;
+    margin: 1.4rem 0;
+  }
+
+  .flag p { margin-bottom: 0.6rem; }
+  .flag p:last-child { margin-bottom: 0; }
+
+  .still {
+    background: var(--bad-soft);
+    border-radius: 10px;
+    padding: 0.85rem 1.1rem;
+    margin: 1.1rem 0;
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: 0.9375rem;
+  }
+
+  .still strong { color: var(--bad); }
+
+  .keep {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    padding: 1.2rem 1.35rem;
+    margin: 1.4rem 0;
+    box-shadow: var(--shadow);
+  }
+
+  .keep h3 { margin-top: 0; }
+
+  /* ---------------------------------------------------------- table ---- */
+  .scroll { overflow-x: auto; margin: 1.4rem 0; }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 26rem;
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: 0.875rem;
+  }
+
+  th, td { text-align: left; padding: 0.6rem 0.85rem; border-bottom: 1px solid var(--rule); }
+
+  th {
+    font-weight: 600;
+    font-size: 0.6875rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+
+  td.n { font-variant-numeric: tabular-nums; text-align: right; }
+  tbody tr:last-child td { border-bottom: none; }
+
+  /* --------------------------------------------------- numbered asks --- */
+  /* The six questions are a real list the reader will answer one by one, so
+     the numbering carries information rather than decorating. */
+  ol.asks { list-style: none; padding: 0; counter-reset: q; }
+
+  ol.asks li {
+    counter-increment: q;
+    display: grid;
+    grid-template-columns: 1.7rem 1fr;
+    gap: 0.8rem;
+    margin-bottom: 0.9rem;
+  }
+
+  ol.asks li::before {
+    content: counter(q);
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.75rem;
+    font-weight: 650;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-radius: 50%;
+    width: 1.7rem;
+    height: 1.7rem;
+    display: grid;
+    place-items: center;
+    margin-top: 0.18rem;
+  }
+
+  footer {
+    border-top: 1px solid var(--rule);
+    padding-top: 1.4rem;
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: 0.8125rem;
+    color: var(--faint);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+
+<div class="page">
+
+  <div class="ask">
+    <p class="eyebrow">The brief</p>
+    <h1>Make this admin panel excellent</h1>
+    <p class="lede">
+      <strong>One thing is being asked for.</strong> The admin interface of an
+      exam platform is bad, and it needs to become genuinely good — not fixed,
+      not tidied. Good.
+    </p>
+    <p>
+      Everything else works. The exam engine is correct, the validator is
+      sound, the API is complete and tested, the student-facing site is
+      finished. None of that needs you.
+    </p>
+    <p>
+      The interface has been built twice and rejected twice. That is the work.
+    </p>
+    <p class="aside">
+      Read the rest as evidence for that one request — what “good” has to mean
+      here, how it is bad now, and why the first two attempts failed.
+    </p>
+  </div>
+
+  <section>
+    <h2>What “good” has to mean here</h2>
+
+    <p>
+      This is not a settings screen somebody visits twice a year. It is the
+      tool the operator will spend <strong>hundreds of hours inside</strong>,
+      typing three reading passages and forty questions at a time, over and
+      over, to build a catalogue from nothing. A competitor already has 22
+      complete tests. This platform has <strong>zero</strong>.
+    </p>
+
+    <div class="flag">
+      <p>
+        So the standard is not “an admin panel that works”. The standard is an
+        instrument that makes long, repetitive, exacting work feel good — the
+        way a serious writing app or a code editor does. If four hours in it is
+        a chore, the catalogue never gets built and the product never exists.
+      </p>
+    </div>
+
+    <p>Concretely, it has to:</p>
+
+    <ul>
+      <li><strong>Look like the exam it is making.</strong> Passage one side, questions the other, parts across the top. You edit the thing itself, not a form describing it.</li>
+      <li><strong>Always show how far from finished you are.</strong> Forty questions is the target; you should never have to wonder where you are.</li>
+      <li><strong>Put every operation where the thing it acts on lives.</strong> No page for files, no page for settings, no page for anything that belongs inside something else.</li>
+      <li><strong>Never greet you with failure you have not earned.</strong></li>
+      <li><strong>Have far fewer pages.</strong> There are twelve. He uses about three.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How it is bad right now</h2>
+
+    <p>
+      These are real, and each was found by the operator rather than by anyone
+      building it.
+    </p>
+
+    <h3>A page for files, built because it was easy</h3>
+    <p>
+      An “Audio and images” page listed every uploaded file by its storage
+      name — <code>10650210eeb84a9e9b26a652c6488e8f.png</code> — attached to no
+      test. To put a recording into a Listening part you left the part, went to
+      that page, uploaded, came back, and picked from a dropdown of hex
+      strings. He flagged it twice. It took three attempts to fix.
+    </p>
+
+    <blockquote>
+      <p>“spare page is a bad thing, it should be in the process of uploading test”</p>
+    </blockquote>
+
+    <div class="flag">
+      <p>
+        It is now gone — upload happens inside the part, keeping the real
+        filename. <strong>This is the pattern to generalise from.</strong> Find
+        every other place the same mistake was made.
+      </p>
+    </div>
+
+    <h3>Opening on a wall of red</h3>
+    <p>
+      Creating an empty paper used to land you on nine red error boxes — “No
+      instruction”, “No passage title”, “No task text” — before you had typed a
+      character. All true. All useless. An untouched paper is not
+      <em>blocked</em>, it is <em>not started</em>.
+    </p>
+
+    <div class="still">
+      <strong>Still wrong:</strong> fixed on the paper page, but the dashboard
+      still counts six empty drafts as “Blocked 6” in red.
+    </div>
+
+    <h3>No sense of progress</h3>
+    <p>
+      The Reading builder let you type toward forty questions with nothing
+      telling you how far along you were. It now reads
+      <code>1 / 40 · 39 to go</code>. That should have been in the first
+      version.
+    </p>
+
+    <h3>A dashboard that performs rather than works</h3>
+    <p>
+      Six stat tiles so narrow the labels truncate — “visible to stud…”,
+      “errors stop pu…” — above a coverage chart reporting that you have 8
+      drafts and 0 live. He already knows. It looks like a product instead of
+      doing something.
+    </p>
+
+    <h3>Verbatim</h3>
+    <blockquote>
+      <p>“why it si soo bad… add audio it doesn't even ask where which test”</p>
+      <p>“bro this is beside on website u made it too ugly nothing from there”</p>
+      <p>“you fuck up everything, all I am saying is for frontend things are bad”</p>
+    </blockquote>
+  </section>
+
+  <section>
+    <h2>Why the first two attempts failed</h2>
+
+    <p>Worth knowing, so the third does not fail the same way.</p>
+
+    <ul>
+      <li><strong>Built without looking.</strong> UI written and shipped without ever opening it in a browser. Both rejections trace back to this.</li>
+      <li><strong>Added instead of removed.</strong> Each attempt put more on the screen. The complaint was never “there isn't enough here”.</li>
+      <li><strong>Took the wrong thing from the reference.</strong> He supplied a design he liked and the first rebuild took nothing visual from it.</li>
+      <li><strong>Treated his notes as preferences rather than requirements.</strong> He said blue, not green. He said upload belongs in the flow. Both were discussed before being done.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>What must not be touched</h2>
+
+    <p>The interface is the only thing in scope. These are correct and tested:</p>
+
+    <div class="keep">
+      <ul>
+        <li><code>src/lib/exam/</code> — the engine. <code>spec.ts</code> is the single source of truth for part counts, question counts, durations, audio play limits and transfer time. A number duplicated anywhere else is a bug.</li>
+        <li>The validator — deterministic code, not a model. It alone decides whether a paper may be published.</li>
+        <li>The API — create, read back, replace, delete, upload media. Token-guarded, and cannot publish by design.</li>
+        <li>The student site and all four runners.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>The shape of the thing being edited</h2>
+
+    <p>You need this to design the screens.</p>
+
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>IELTS</th><th class="n">Parts</th><th class="n">Questions</th><th>Minutes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Listening</td><td class="n">4</td><td class="n">40</td><td>30 + 10 transfer</td></tr>
+          <tr><td>Reading</td><td class="n">3</td><td class="n">40</td><td>60</td></tr>
+          <tr><td>Writing</td><td class="n">2</td><td class="n">0</td><td>60</td></tr>
+          <tr><td>Speaking</td><td class="n">3</td><td class="n">0</td><td>14</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      Multilevel differs: 6 / 5 / 2 / 3 parts, 35 questions in Listening and
+      Reading, recordings played twice rather than once.
+    </p>
+
+    <p>
+      Reading and Listening are marked by counting right answers. Writing and
+      Speaking are not marked at all — they are stored for a human.
+    </p>
+
+    <p>
+      Question types: multiple choice; True/False/Not Given, with a
+      Yes/No/Not Given variant for writer's-views questions; matching against a
+      lettered list; gap-fill with word limits and multiple accepted answers.
+    </p>
+
+    <p>
+      Three things the engine cannot represent, so do not design screens for
+      them: images inside a Reading passage, tables and flow charts, and a
+      glossary box.
+    </p>
+
+    <div class="flag">
+      <p>
+        <strong>All four sections are in scope.</strong> Only Reading currently
+        has the exam-shaped editor; the other three still use per-part forms.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <h2>One screen that does not exist yet</h2>
+
+    <p>
+      Papers are typed in by hand today. They will not be forever, and the
+      page plan needs room for what is coming.
+    </p>
+
+    <p>
+      A scanning pipeline is designed but unbuilt. A PDF of several complete
+      tests is dropped in; the pages are indexed by pattern —
+      <code>TEST 2</code>, <code>READING PASSAGE 1</code>,
+      <code>Questions 1&ndash;13</code> — into a map of which pages hold which
+      section; the operator ticks what to take (&ldquo;Reading only, tests 1 to
+      4&rdquo;); a local model reads and structures only those pages; the
+      result goes through the same validator and lands as drafts.
+    </p>
+
+    <p>Two things about it shape the interface:</p>
+
+    <ul>
+      <li><strong>It needs one screen, and only one.</strong> Drop the file, see a grid of what was found with a checkbox per test and section, press go, get drafts. Not a wizard, not a section of its own.</li>
+      <li><strong>The index must show its work.</strong> Page boundaries guessed from patterns are sometimes wrong, so each is displayed with the line it matched on and is editable before anything is extracted. The machine proposes, the operator confirms.</li>
+    </ul>
+
+    <div class="flag">
+      <p>
+        Two rules hold the whole thing together, and both are already true of
+        the existing API:
+      </p>
+      <p>
+        <strong>Everything a machine produces lands as a draft.</strong>
+        Nothing reaches a candidate unseen.
+      </p>
+      <p>
+        <strong>No AI judges another AI's output.</strong> Only the validator
+        decides, and it is deterministic code. Without that there is no fixed
+        point to converge on and models revise each other forever.
+      </p>
+    </div>
+
+    <p><strong>Design the panel as if that screen will exist. Do not build it.</strong></p>
+  </section>
+
+  <section>
+    <h2>Working with this operator</h2>
+
+    <ul>
+      <li>He says “do it” and means it. Offering options instead of acting makes him angrier each time.</li>
+      <li>He finds long answers and big tables hard to follow. Short, plain sentences.</li>
+      <li>He writes fast with many typos. Read past them — the thinking underneath is usually sharper than the spelling. The recursive-AI-editing trap, the PDF page-numbering offset and the media-page mistake were all spotted by him first.</li>
+      <li>Do not invent copy, colours or sections nobody asked for.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>What I want from you</h2>
+
+    <p>
+      <strong>A single, specific instruction for a coding agent to redesign
+      this admin panel so that it is excellent.</strong>
+    </p>
+
+    <p>Make the decisions. Do not list considerations.</p>
+
+    <ol class="asks">
+      <li><strong>Which of the twelve pages survive</strong>, and what each one is for.</li>
+      <li><strong>What is on the first screen after signing in</strong> — exactly, down to what is on it and what is not.</li>
+      <li><strong>Where paper settings live</strong>, given that a separate settings page is the same mistake as the separate files page.</li>
+      <li><strong>What replaces the dashboard</strong>, or whether anything should.</li>
+      <li><strong>How the exam-shaped editor works for Writing, Speaking and Listening</strong>, which have no questions, or need audio.</li>
+      <li><strong>What the interface should feel like</strong> — and name a real reference worth stealing from, not an adjective.</li>
+    </ol>
+
+    <div class="flag">
+      <p>
+        Be specific about <strong>what to delete</strong>. Both previous
+        attempts failed by adding.
+      </p>
+      <p>
+        Do not tell the agent to check in with the operator before each step.
+        He has said twice that he wants it building, not asking.
+      </p>
+    </div>
+  </section>
+
+  <footer>
+    The raw Markdown of this brief is in the repository at
+    <code>docs/BRIEF.md</code> — copy from there to paste into another model.
+  </footer>
+
+</div>
