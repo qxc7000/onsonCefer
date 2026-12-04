@@ -2,7 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPaper } from "@/lib/admin/actions";
-import { ALL_EXAMS } from "@/lib/exam/spec";
+import { ALL_EXAMS, ALL_SKILLS } from "@/lib/exam/spec";
+import { Field } from "@/components/admin/editor/Field";
+
+const NAME: Record<string, string> = {
+  listening: "Listening",
+  reading: "Reading",
+  writing: "Writing",
+  speaking: "Speaking",
+};
 
 /**
  * Two choices and done: which exam, which section.
@@ -13,6 +21,8 @@ import { ALL_EXAMS } from "@/lib/exam/spec";
  */
 export function NewPaper() {
   const [open, setOpen] = useState(false);
+  const [exam, setExam] = useState(ALL_EXAMS[0].id);
+  const [skill, setSkill] = useState<string>("reading");
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -32,7 +42,7 @@ export function NewPaper() {
   }, [open]);
 
   return (
-    <div ref={box} className="relative">
+    <div ref={box} className="pw">
       <button
         type="button"
         onClick={() => setOpen((was) => !was)}
@@ -46,25 +56,54 @@ export function NewPaper() {
       </button>
 
       {open && (
-        <div className="pop menu">
-          {ALL_EXAMS.map((spec, index) => (
-            <div key={spec.id}>
-              {index > 0 && <div className="my-1 h-px bg-[var(--bd)]" />}
-              <p className="px-2 py-1.5 text-[11px] font-semibold tracking-[0.06em] text-[var(--mut)] uppercase">
-                {spec.name}
-              </p>
-              {spec.sections.map((section) => (
-                <form key={section.id} action={createPaper}>
-                  <input type="hidden" name="exam" value={spec.id} />
-                  <input type="hidden" name="skill" value={section.id} />
-                  <button type="submit" className="mi">
-                    {section.name}
-                    <span className="muted">{section.parts} parts</span>
-                  </button>
-                </form>
+        <div className="pop">
+          <h4>New paper</h4>
+          <p className="sm muted mb-3.5">
+            Parts are created from the exam&rsquo;s spec.
+          </p>
+
+          <Field label="Exam">
+            <div className="seg full">
+              {ALL_EXAMS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setExam(option.id)}
+                  aria-pressed={exam === option.id}
+                  className={exam === option.id ? "on" : undefined}
+                >
+                  {option.name}
+                </button>
               ))}
             </div>
-          ))}
+          </Field>
+
+          <Field label="Section">
+            <div className="seg full">
+              {ALL_SKILLS.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setSkill(id)}
+                  aria-pressed={skill === id}
+                  className={skill === id ? "on" : undefined}
+                >
+                  {NAME[id]}
+                </button>
+              ))}
+            </div>
+          </Field>
+
+          <form action={createPaper} className="ft">
+            <input type="hidden" name="exam" value={exam} />
+            <input type="hidden" name="skill" value={skill} />
+            <button type="button" onClick={() => setOpen(false)} className="btn out">
+              Cancel
+            </button>
+            <button type="submit" className="btn pri">
+              Create paper
+            </button>
+          </form>
         </div>
       )}
     </div>

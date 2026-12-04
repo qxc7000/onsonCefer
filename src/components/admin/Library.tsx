@@ -33,18 +33,14 @@ export function Library({ rows }: { rows: Row[] }) {
           <span className="logo">oC</span>
           onsonCefer
         </span>
-        <span className="flex-1" />
-        <NewPaper />
+        <span className="sp" />
       </header>
 
-      <div className="lib">
+      <main className="lib">
         <div className="ph">
           <h1>Papers</h1>
-          <span className="muted sm">
-            {rows.length === 0
-              ? ""
-              : `${rows.length} paper${rows.length === 1 ? "" : "s"}`}
-          </span>
+          <span className="sp" />
+          <NewPaper />
         </div>
 
         {resume && (
@@ -60,14 +56,16 @@ export function Library({ rows }: { rows: Row[] }) {
                 <circle cx="18" cy="16" r="3" />
               </svg>
             </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[13px] text-[var(--mut)]">Continue</span>
-              <span className="block truncate font-medium">{titleOf(resume)}</span>
+            <span className="sp min-w-0">
+              <span className="sm muted block">Continue where you left off</span>
+              <span className="tt block truncate">
+                {titleOf(resume)}{" "}
+                <span className="muted font-normal">
+                  · {resume.done} of {resume.target}
+                </span>
+              </span>
             </span>
-            <span className="pc ed-hide">
-              {resume.done} / {resume.target}
-              <Bar done={resume.done} target={resume.target} />
-            </span>
+            <span className="btn out">Open →</span>
           </button>
         )}
 
@@ -103,12 +101,11 @@ export function Library({ rows }: { rows: Row[] }) {
             <table className="tbl">
               <thead>
                 <tr>
-                  <th>Paper</th>
+                  <th>Title</th>
                   <th className="hx">Exam</th>
-                  <th className="hx">Section</th>
                   <th>Progress</th>
                   <th>Status</th>
-                  <th className="hx r">Edited</th>
+                  <th className="r hx">Edited</th>
                 </tr>
               </thead>
               <tbody>
@@ -122,30 +119,31 @@ export function Library({ rows }: { rows: Row[] }) {
                     }}
                   >
                     <td>
-                      <span className={`tt${row.title.trim() === "" ? " u" : ""}`}>
+                      <div className={`tt${row.title.trim() === "" ? " u" : ""}`}>
                         {titleOf(row)}
-                      </span>
+                      </div>
                     </td>
-                    <td className="hx muted">{row.examName}</td>
-                    <td className="hx muted">{row.skillName}</td>
+                    <td className="hx muted">
+                      {row.examName} · {row.skillName}
+                    </td>
                     <td>
-                      <span className="pc">
-                        {row.done} / {row.target}
-                        <span className="muted ed-hide">{row.unit}</span>
+                      <div className="pc">
                         <Bar done={row.done} target={row.target} />
-                      </span>
+                        {row.done} / {row.target}
+                        <span className="muted">{row.unit}</span>
+                      </div>
                     </td>
                     <td>
                       <Badge status={row.status} />
                     </td>
-                    <td className="hx r muted sm">{ago(row.updatedAt)}</td>
+                    <td className="r hx muted">{ago(row.updatedAt)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
         </div>
-      </div>
+      </main>
     </>
   );
 }
@@ -153,7 +151,7 @@ export function Library({ rows }: { rows: Row[] }) {
 function Bar({ done, target }: { done: number; target: number }) {
   const pct = Math.min(100, target === 0 ? 0 : (done / target) * 100);
   return (
-    <span className="bar" aria-hidden>
+    <span className="bar hx" aria-hidden>
       <i style={{ width: `${pct}%` }} />
     </span>
   );

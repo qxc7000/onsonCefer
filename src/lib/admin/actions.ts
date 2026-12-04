@@ -433,6 +433,10 @@ export async function patchQuestion(formData: FormData) {
     const tf = String(formData.get("answerTf"));
     data.answerTf = tf === "FALSE_" || tf === "NO_INFO" ? tf : "TRUE_";
   }
+  if (formData.has("maxWords")) {
+    const n = Number(formData.get("maxWords"));
+    data.maxWords = Number.isInteger(n) && n > 0 ? n : null;
+  }
   if (formData.has("answerLetter")) {
     data.answerLetter = String(formData.get("answerLetter") ?? "").trim() || null;
   }

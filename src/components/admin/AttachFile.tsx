@@ -36,7 +36,6 @@ export function AttachFile({
 
   const accept =
     kind === "audio" ? "audio/*,.mp3,.m4a,.ogg,.wav,.webm" : "image/*,.png,.jpg,.jpeg,.webp";
-  const noun = kind === "audio" ? "recording" : "image";
   const formats = kind === "audio" ? "MP3 or WAV" : "PNG or JPG";
   const [over, setOver] = useState(false);
 
@@ -172,8 +171,10 @@ export function AttachFile({
             <b>Uploading…</b>
           ) : (
             <>
-              <b>Drop the {noun} here</b>
-              <span>or click to choose · {formats}</span>
+              <span>
+                <b>Click to upload</b> or drag and drop
+              </span>
+              <span className="sm">{formats}</span>
             </>
           )}
         </button>
