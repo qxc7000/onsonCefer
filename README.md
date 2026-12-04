@@ -1,36 +1,96 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# onsonCefer
 
-## Getting Started
+Mock tests for the Uzbek national multilevel English exam and IELTS Academic.
+A candidate sits a timed paper in the browser and is scored.
 
-First, run the development server:
+**Paused, December 2026.** See *Why this stopped* below before picking it up.
+
+---
+
+## Why this stopped
+
+The multilevel exam is **sat on paper, not on a computer**. That was not
+known when this was started, and it undercuts the product: practising a
+paper exam on a screen is worth less than practising a computer exam on a
+screen, because the thing being rehearsed is no longer the thing being sat.
+
+IELTS *is* computer-delivered, but it is a smaller market locally and an
+established one — examy.me already sells it, with 22 tests.
+
+So the platform is not wrong, and neither is the code. The market
+assumption was. If multilevel moves to computer delivery, or if a paper-first
+market turns out to want screen practice anyway, this is worth restarting —
+the engine is finished and correct.
+
+---
+
+## What works
+
+- **The exam engine.** Both exams, four sections each, with the real rules:
+  part counts, question counts, durations, how many times a recording plays,
+  the ten-minute transfer phase, free movement in Reading, one-way Speaking.
+  All of it from `src/lib/exam/spec.ts`, which is the only place such a
+  number may live.
+- **A deterministic validator** that alone decides whether a paper may be
+  published.
+- **The candidate site** and all four runners.
+- **An admin panel of two screens** — a library of papers, and an editor
+  where a paper is written on the page it will be sat on.
+- **A machine API** — create, read back, replace and delete papers, upload
+  audio and images. Token-guarded, and cannot publish by design.
+- **A book reader** that finds which pages of an IELTS PDF hold which
+  section of which test.
+- **An essay grader** against a local model, proven in scripts and never
+  wired in.
+
+## What does not
+
+- **There is no content.** No published paper of any section. That was
+  always the hard part and it stayed the hard part.
+- No student accounts, no payments, no deployment.
+- The import pipeline stops after finding where things are: nothing extracts
+  a paper from a PDF yet.
+- The book reader is IELTS-only. A multilevel booklet is written differently
+  — `Sub-Test 1: Listening`, questions restarting at 1 each section — and
+  would get its own reader.
+
+---
+
+## Running it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run db:migrate     # Postgres 16; see .env.example
+npm run dev            # http://localhost:3000, panel at /admin
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Useful scripts:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run verify         # every stored paper against its section's rules
+npm run inventory      # what is in the database
+npm run scan book.pdf  # what is in an IELTS PDF, and where
+npm run db:wipe        # clear it
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Reading the code
 
-## Learn More
+| | |
+|---|---|
+| `docs/exam-rules.md` | how each section behaves, and which file enforces it |
+| `docs/import-api.md` | the contract for putting a paper in from outside |
+| `src/lib/exam/spec.ts` | the single source of truth for every exam shape |
+| `src/lib/exam/validate.ts` | the only thing that decides if a paper can go live |
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Two rules that outlived everything else
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+**Nothing a machine produced reaches a candidate unseen.** Every route in,
+including the API, creates a draft. Publishing is a person pressing Publish.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**No exam content is copied from Cambridge IELTS books, official UZBMB
+sample papers, or commercial prep books.** `reference/` holds such material
+for layout reference only and is gitignored. This was asked for repeatedly
+and declined every time; it is the reason the catalogue is empty, and it was
+still the right call.
