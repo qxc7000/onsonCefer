@@ -1,11 +1,14 @@
-import { buildMap } from "@/lib/scan/map";
+import { buildMap } from "@/lib/scan/ielts";
 import { ScannedPdf, readPdf } from "@/lib/scan/pdf";
-import { ALL_EXAMS, shapeOf, type ExamId } from "@/lib/exam/spec";
+import { shapeOf, specFor } from "@/lib/exam/spec";
 
 /**
  * What is in a PDF, and where.
  *
- *   npm run scan paper.pdf [--exam ielts-academic]
+ *   npm run scan book.pdf
+ *
+ * IELTS only. A multilevel booklet is written differently and gets its own
+ * reader when it is wanted.
  *
  * It extracts nothing and imports nothing. It reports what it found and the
  * line it found it on, so a boundary you disagree with can be corrected
@@ -31,14 +34,12 @@ async function scan() {
   const args = process.argv.slice(2);
   const path = args.find((a) => !a.startsWith("--"));
   if (!path) {
-    console.error("Usage: npm run scan <file.pdf> [--exam ielts-academic]");
+    console.error("Usage: npm run scan <file.pdf> [--ocr]");
     process.exit(1);
   }
 
-  const examArg = args[args.indexOf("--exam") + 1];
-  const exam: ExamId =
-    examArg === "multilevel" ? "multilevel" : "ielts-academic";
-  const spec = ALL_EXAMS.find((e) => e.id === exam)!;
+  // IELTS only, on purpose. See src/lib/scan/ielts.ts.
+  const spec = specFor("ielts-academic");
 
   console.log(`\nReading ${path}…`);
   let announced = false;
@@ -75,7 +76,9 @@ async function scan() {
     process.exit(0);
   }
 
-  console.log(`\nChecked against ${spec.name}. Pages are positions in the file, not printed numbers.\n`);
+  console.log(
+    `\nChecked against ${spec.name}. Pages are positions in the file, not printed numbers.\n`,
+  );
 
   const tests = [...new Set(map.found.map((f) => f.test))].sort((a, b) => a - b);
   for (const test of tests) {

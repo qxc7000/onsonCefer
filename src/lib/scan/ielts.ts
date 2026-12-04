@@ -1,6 +1,17 @@
 import type { Document, Page } from "./pdf";
 import { ALL_SKILLS, type SkillId } from "@/lib/exam/spec";
 
+/**
+ * Reading the shape of an IELTS book.
+ *
+ * Deliberately only IELTS. A multilevel paper is written differently enough
+ * that one reader serving both would be a pile of conditionals pretending to
+ * be a rule: Cambridge prints "PART 1" and runs its questions 1 to 40 across
+ * the whole paper, while a multilevel booklet prints "Sub-Test 1: Listening"
+ * and starts again at 1 in every section. When multilevel is wanted it gets
+ * its own file beside this one.
+ */
+
 /** Where a marker was found, and the line that matched — so it can be checked. */
 export type Mark = {
   page: number;
@@ -48,7 +59,12 @@ const PASSAGE = /^\s*READING\s+PASSAGE\s+(\d)\b/i;
 /* "PART 2           Questions 11-20" — the heading and the range share a
    line in a real book, so the pattern cannot require the line to end. */
 const SECTION_N = /^\s*(?:SECTION|PART)\s+(\d)\b/i;
-const SKILL_HEAD = /^\s*(LISTENING|READING|WRITING|SPEAKING)\b/i;
+/* The skill word has to be the heading, not a word that happens to start a
+   sentence. Without the anchor at the end, a passage beginning "reading them
+   online. All national newspapers are reporting…" is read as the start of
+   the Reading paper. */
+const SKILL_HEAD =
+  /^\s*(LISTENING|READING|WRITING|SPEAKING)(?:\s+(?:PAPER|MODULE|TEST))?\s*$/i;
 const TASK = /^\s*WRITING\s+TASK\s+(\d)\b/i;
 /* Not anchored to the start of the line: a real book prints
    "PART 4            Questions 31-40", and anchoring loses that range
