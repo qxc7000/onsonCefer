@@ -65,3 +65,167 @@ body {
   text-rendering: optimizeLegibility;
   letter-spacing: -0.006em;
 }
+
+/* =========================================================================
+   The admin panel's own surface.
+
+   Adapted from the Kestrel dashboard by Code and Chill. The candidate site
+   keeps its white page and lime accent; the panel is a working tool, so it
+   gets layered greys, deeper cards and a blue accent instead.
+
+   Everything is scoped to html.admin, set by src/app/admin/layout.tsx before
+   the page paints.
+   ========================================================================= */
+
+html.admin {
+  /* Four depths rather than two: the page sits behind the panel, the panel
+     behind the cards, and wells are recessed inside them. That layering is
+     what makes the Kestrel look, far more than any single colour. */
+  --background: #eaeef3;
+  --panel: #f2f5f8;
+  --card: #fbfcfd;
+  --tint: #eef2f6;
+  --well: #e5eaf1;
+
+  --line: #e0e5ec;
+  --field: #cdd4de;
+  --foreground: #101827;
+  --muted: #566377;
+  --faint: #677388;
+
+  --accent: #2f6fed;
+  --accent-ink: #ffffff;
+  --accent-hover: #2560d8;
+  --link: #1d4fb8;
+
+  /* A wash of the accent, for the active nav pill and selected chips. */
+  --soft: color-mix(in oklab, var(--accent) 12%, var(--card));
+  --soft2: color-mix(in oklab, var(--accent) 22%, var(--card));
+  --on-soft: color-mix(in oklab, var(--accent) 76%, #000);
+
+  --good: #1f8a4c;  --good-bg: #e2f3e8;
+  --warn: #b56f0b;  --warn-bg: #fbefd9;
+  --bad:  #c9372c;  --bad-bg:  #fbe6e3;
+
+  --shadow: 0 1px 2px rgba(16, 24, 39, 0.04), 0 12px 32px -16px rgba(16, 24, 39, 0.14);
+  --shadow-lg: 0 2px 4px rgba(16, 24, 39, 0.05), 0 24px 60px -20px rgba(16, 24, 39, 0.25);
+  --radius-card: 20px;
+
+  color-scheme: light;
+}
+
+html.admin.admin-dark {
+  --background: #0b1017;
+  --panel: #10161f;
+  --card: #151c27;
+  --tint: #1b2331;
+  --well: #232c3c;
+
+  --line: #252f40;
+  --field: #334057;
+  --foreground: #edf1f7;
+  --muted: #a0abbd;
+  --faint: #8590a3;
+
+  --accent: #5b8def;
+  --accent-ink: #0a0f1c;
+  --accent-hover: #6f9cf5;
+  --link: #8fb4ff;
+
+  --good: #3fb66d;  --good-bg: rgba(63, 182, 109, 0.14);
+  --warn: #e0a040;  --warn-bg: rgba(224, 160, 64, 0.14);
+  --bad:  #ef6b61;  --bad-bg:  rgba(239, 107, 97, 0.14);
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -16px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.4), 0 24px 60px -20px rgba(0, 0, 0, 0.8);
+
+  color-scheme: dark;
+}
+
+/* --- the pieces every admin page is built from ------------------------- */
+
+html.admin .a-card {
+  position: relative;
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+html.admin.admin-dark .a-card { border-color: var(--line); }
+
+/* Recessed, for a group of figures inside a card. */
+html.admin .a-well { background: var(--tint); border-radius: 14px; }
+
+html.admin .a-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+html.admin .a-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 30px; padding: 0 11px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--card); color: var(--muted);
+  font-size: 13px; font-weight: 500; white-space: nowrap;
+  transition: color .18s, border-color .18s, background .18s, transform .3s cubic-bezier(.22,1,.36,1);
+}
+html.admin .a-pill:hover { color: var(--foreground); border-color: var(--field); }
+html.admin .a-pill:active { transform: scale(.96); }
+html.admin .a-pill[aria-pressed="true"] {
+  background: var(--soft); color: var(--on-soft); border-color: transparent;
+}
+
+html.admin .a-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 38px; padding: 0 16px;
+  border: 1px solid transparent; border-radius: 999px;
+  font-size: 14px; font-weight: 500; white-space: nowrap;
+  transition: transform .3s cubic-bezier(.22,1,.36,1), background .18s, color .18s, border-color .18s;
+}
+html.admin .a-btn:active { transform: scale(.97); }
+html.admin .a-btn:disabled { opacity: .6; cursor: default; }
+html.admin .a-btn--primary {
+  background: var(--accent); color: var(--accent-ink);
+  box-shadow: 0 8px 20px -10px color-mix(in oklab, var(--accent) 80%, transparent);
+}
+html.admin .a-btn--primary:hover { background: var(--accent-hover); }
+html.admin .a-btn--soft { background: var(--soft); color: var(--on-soft); }
+html.admin .a-btn--soft:hover { background: var(--soft2); }
+html.admin .a-btn--ghost { background: transparent; border-color: var(--field); color: var(--foreground); }
+html.admin .a-btn--ghost:hover { background: var(--tint); }
+html.admin .a-btn--sm { height: 32px; padding: 0 12px; font-size: 13px; }
+
+html.admin .a-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 24px; padding: 0 9px; border-radius: 6px;
+  font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+html.admin .a-badge--good { background: var(--good-bg); color: var(--good); }
+html.admin .a-badge--warn { background: var(--warn-bg); color: var(--warn); }
+html.admin .a-badge--bad  { background: var(--bad-bg);  color: var(--bad); }
+html.admin .a-badge--quiet { background: var(--tint); color: var(--muted); }
+
+html.admin .a-num { font-variant-numeric: tabular-nums; }
+
+html.admin .a-input {
+  width: 100%; min-height: 40px; padding: 8px 12px;
+  border: 1px solid var(--field); border-radius: 9px;
+  background: var(--card); color: var(--foreground);
+  font: inherit; font-size: 14px;
+}
+html.admin .a-input:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--soft2);
+}
+
+html.admin :focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.admin * { animation-duration: 0s !important; transition-duration: 0s !important; }
+}

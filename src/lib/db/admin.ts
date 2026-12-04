@@ -3,8 +3,14 @@ import { prisma } from "@/lib/db/client";
 import { EXAM_FROM_DB, SKILL_FROM_DB, partExtras } from "@/lib/db/map";
 import { type Problem, validateReadingPaper } from "@/lib/exam/validate";
 import type { ReadingPaper } from "@/lib/exam/types";
+import type { ExamId } from "@/lib/exam/spec";
 
-/** A paper as the admin list needs it: counts and problems, no body text. */
+/** The slug stem each exam's papers are named from. */
+export const SLUG_PREFIX: Record<ExamId, string> = {
+  multilevel: "multilevel",
+  "ielts-academic": "ielts",
+};
+
 export type PaperSummary = {
   id: string;
   slug: string;
@@ -124,7 +130,7 @@ export async function listAllPapers(): Promise<PaperSummary[]> {
       slug: row.slug,
       title: row.title,
       summary: row.summary,
-      skill: row.skill,
+      skill: SKILL_FROM_DB[row.skill],
       exam: EXAM_FROM_DB[row.exam],
       seconds: row.seconds,
       published: row.published,

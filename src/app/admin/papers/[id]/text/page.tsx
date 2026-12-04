@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Paper as text — onsonCefer admin" 
 export const dynamic = "force-dynamic";
 
 /**
- * The paper written back out in the paste format. Copy it, edit it in any
+ * The paper written back out in the paper format. Copy it, edit it in any
  * editor, and paste it back through the import page — faster than clicking
  * through the per-question forms for a broad change.
  */
@@ -40,13 +40,9 @@ export default async function PaperTextPage({
         />
 
         <p className="mt-5 max-w-2xl text-[14px] leading-7 text-muted">
-          Select all, copy, and edit wherever you like. To save the edited
-          version, change the <code className="font-mono">SLUG</code> and paste
-          it in through{" "}
-          <Link href="/admin/import" className="font-medium text-link">
-            Paste a paper
-          </Link>{" "}
-          — importing never overwrites an existing paper.
+          Select all, copy, and edit wherever you like. To save an edited
+          version, send it back through the import API — see{" "}
+          <code className="font-mono">docs/import-api.md</code>.
         </p>
 
         <Card className="mt-6">

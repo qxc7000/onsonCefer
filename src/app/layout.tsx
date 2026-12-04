@@ -9,7 +9,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
+    // The admin layout's script writes its theme classes onto <html> before
+    // the first paint, which React cannot know about when it renders on the
+    // server. Without this it reports a mismatch and repaints — the flicker.
+    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

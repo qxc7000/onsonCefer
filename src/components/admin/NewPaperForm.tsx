@@ -9,8 +9,6 @@ import { ALL_EXAMS } from "@/lib/exam/spec";
  * Starts an empty paper for a chosen exam and section. The parts are created
  * for you, in the number that section requires, so the paper is never the
  * wrong shape to begin with.
- *
- * The slow path: for anything but a quick experiment, Paste a paper is faster.
  */
 export function NewPaperForm() {
   const [open, setOpen] = useState(false);

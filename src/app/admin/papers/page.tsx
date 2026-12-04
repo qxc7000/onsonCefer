@@ -3,15 +3,43 @@ import Link from "next/link";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Card, PageHeader } from "@/components/admin/ui";
 import { NewPaperForm } from "@/components/admin/NewPaperForm";
+import { PaperFilters, SkillBadge } from "@/components/admin/PaperFilters";
 import { setPublished } from "@/lib/admin/actions";
 import { listAllPapers } from "@/lib/db/admin";
 import { paperPathFromRow } from "@/lib/exam/paths";
+import { ALL_SKILLS } from "@/lib/exam/spec";
 
 export const metadata: Metadata = { title: "Papers — onsonCefer admin" };
 export const dynamic = "force-dynamic";
 
-export default async function AdminPage() {
+export default async function AdminPage({
+  searchParams,
+}: PageProps<"/admin/papers">) {
+  // The sidebar links here with ?exam=..., so landing on Multilevel shows only
+  // Multilevel rather than everything with a filter you then have to press.
+  const { exam: wanted } = await searchParams;
   const papers = await listAllPapers();
+
+  const countOf = (pick: (p: (typeof papers)[number]) => string, key: string) =>
+    papers.filter((p) => pick(p) === key).length;
+
+  const examFacets = [
+    { key: "all", label: "All", count: papers.length },
+    { key: "multilevel", label: "Multilevel", count: countOf((p) => p.exam, "multilevel") },
+    {
+      key: "ielts-academic",
+      label: "IELTS",
+      count: countOf((p) => p.exam, "ielts-academic"),
+    },
+  ];
+  const skillFacets = [
+    { key: "all", label: "All", count: papers.length },
+    ...ALL_SKILLS.map((k) => ({
+      key: k,
+      label: k.charAt(0).toUpperCase() + k.slice(1),
+      count: countOf((p) => p.skill, k),
+    })),
+  ];
 
   return (
     <AdminShell current="/admin/papers">
@@ -21,12 +49,6 @@ export default async function AdminPage() {
           title="Papers"
           actions={
             <>
-              <Link
-                href="/admin/import"
-                className="rounded-full bg-accent px-4 py-2 text-[13px] font-medium text-accent-ink transition-colors hover:bg-accent-hover"
-              >
-                Paste a paper
-              </Link>
               <NewPaperForm />
             </>
           }
@@ -39,7 +61,14 @@ export default async function AdminPage() {
             </p>
           </Card>
         ) : (
-          <ul className="mt-8 space-y-3">
+          <PaperFilters
+            // Remounts when the sidebar switches exam, which resets the
+            // chips without an effect correcting them after the fact.
+            key={typeof wanted === "string" ? wanted : "all"}
+            exams={examFacets}
+            skills={skillFacets}
+            initialExam={typeof wanted === "string" ? wanted : "all"}
+          >
             {papers.map((paper) => {
               const errors = paper.problems.filter(
                 (p) => p.level === "error",
@@ -49,7 +78,7 @@ export default async function AdminPage() {
               ).length;
 
               return (
-                <li key={paper.id}>
+                <li key={paper.id} data-exam={paper.exam} data-skill={paper.skill}>
                   <Card>
                     <div className="flex flex-wrap items-start justify-between gap-4 p-5">
                       <div className="min-w-0">
@@ -61,20 +90,19 @@ export default async function AdminPage() {
                             {paper.title || "Untitled paper"}
                           </Link>
                           <span
-                            className={`rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${
-                              paper.published
-                                ? "bg-green-50 text-green-800"
-                                : "bg-tint text-muted"
+                            className={`a-badge ${
+                              paper.published ? "a-badge--good" : "a-badge--quiet"
                             }`}
                           >
                             {paper.published ? "Live" : "Draft"}
                           </span>
+                          <SkillBadge skill={paper.skill} />
                         </div>
 
                         <p className="mt-1.5 text-[12.5px] text-muted">
                           <span className="font-medium">
                             {paper.exam === "ielts-academic"
-                              ? "IELTS Academic"
+                              ? "IELTS"
                               : "Multilevel"}
                           </span>{" "}
                           · <span className="font-mono">/{paper.slug}</span>
@@ -87,16 +115,16 @@ export default async function AdminPage() {
 
                         <p className="mt-2.5 flex flex-wrap items-center gap-2 text-[12px]">
                           {errors > 0 ? (
-                            <span className="rounded-full bg-red-50 px-2.5 py-1 font-semibold text-red-700">
+                            <span className="a-badge a-badge--bad">
                               {errors} {errors === 1 ? "error" : "errors"}
                             </span>
                           ) : (
-                            <span className="rounded-full bg-green-50 px-2.5 py-1 font-semibold text-green-800">
+                            <span className="a-badge a-badge--good">
                               Passes every check
                             </span>
                           )}
                           {warnings > 0 && (
-                            <span className="rounded-full bg-tint px-2.5 py-1 font-medium text-muted">
+                            <span className="a-badge a-badge--warn">
                               {warnings}{" "}
                               {warnings === 1 ? "warning" : "warnings"}
                             </span>
@@ -108,7 +136,7 @@ export default async function AdminPage() {
                         {paper.published && (
                           <Link
                             href={paperPathFromRow(paper.exam, paper.skill, paper.slug)}
-                            className="rounded-full border border-line bg-panel px-3.5 py-1.5 text-[12.5px] font-medium transition-colors hover:border-foreground/25"
+                            className="a-btn a-btn--ghost a-btn--sm"
                           >
                             Open
                           </Link>
@@ -128,7 +156,7 @@ export default async function AdminPage() {
                                 ? "Fix the errors first"
                                 : undefined
                             }
-                            className="rounded-full bg-accent px-3.5 py-1.5 text-[12.5px] font-medium text-accent-ink transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-35"
+                            className="a-btn a-btn--primary a-btn--sm disabled:cursor-not-allowed disabled:opacity-35"
                           >
                             {paper.published ? "Unpublish" : "Publish"}
                           </button>
@@ -139,7 +167,7 @@ export default async function AdminPage() {
                 </li>
               );
             })}
-          </ul>
+          </PaperFilters>
         )}
       </main>
     </AdminShell>

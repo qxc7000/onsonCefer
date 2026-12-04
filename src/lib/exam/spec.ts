@@ -201,7 +201,7 @@ export const MULTILEVEL: ExamSpec = {
  */
 export const IELTS_ACADEMIC: ExamSpec = {
   id: "ielts-academic",
-  name: "IELTS Academic",
+  name: "IELTS",
   blurb:
     "The international test used for university entry. Scored in half bands from 0 to 9, with the Reading passages getting harder as you go.",
   sections: [

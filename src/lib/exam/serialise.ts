@@ -1,7 +1,7 @@
 import { LETTERS, type ReadingPaper, type ReadingPart } from "./types";
 
 /**
- * Writes a paper back out in the paste format that `parse.ts` reads, so an
+ * Writes a paper back out in the paper format that `parse.ts` reads, so an
  * existing paper can be exported, edited as plain text, and re-imported.
  */
 export function serialiseReadingPaper(paper: ReadingPaper): string {

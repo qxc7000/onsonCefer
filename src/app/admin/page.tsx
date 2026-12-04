@@ -1,43 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminShell } from "@/components/admin/AdminShell";
-import { Card, PageHeader, primary, secondary } from "@/components/admin/ui";
+import { Card, PageHeader, secondary } from "@/components/admin/ui";
+import { Coverage, Strip } from "@/components/admin/Figures";
 import { getDashboard } from "@/lib/db/admin";
 
 export const metadata: Metadata = { title: "Dashboard — onsonCefer admin" };
 export const dynamic = "force-dynamic";
-
-function Stat({
-  label,
-  value,
-  note,
-  tone,
-}: {
-  label: string;
-  value: number;
-  note?: string;
-  tone?: "warn" | "bad";
-}) {
-  const colour =
-    tone === "bad"
-      ? "text-red-700"
-      : tone === "warn"
-        ? "text-muted"
-        : "text-foreground";
-  return (
-    <Card>
-      <div className="p-5">
-        <p className="text-[12px] font-semibold tracking-[0.04em] text-muted uppercase">
-          {label}
-        </p>
-        <p className={`mt-1.5 text-[30px] font-medium tabular-nums ${colour}`}>
-          {value}
-        </p>
-        {note && <p className="mt-0.5 text-[12.5px] text-muted">{note}</p>}
-      </div>
-    </Card>
-  );
-}
 
 export default async function DashboardPage() {
   const d = await getDashboard();
@@ -53,9 +22,6 @@ export default async function DashboardPage() {
           title="Dashboard"
           actions={
             <>
-              <Link href="/admin/import" className={primary}>
-                Paste a paper
-              </Link>
               <Link href="/admin/papers" className={secondary}>
                 All papers
               </Link>
@@ -63,32 +29,33 @@ export default async function DashboardPage() {
           }
         />
 
-        <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat label="Papers" value={d.papers} note={`${d.drafts} draft`} />
-          <Stat label="Live" value={d.published} note="visible to students" />
-          <Stat label="Questions" value={d.questions} note="across all papers" />
-          <Stat
-            label="Blocked"
-            value={d.withErrors}
-            note={d.withErrors === 0 ? "nothing to fix" : "errors stop publishing"}
-            tone={d.withErrors > 0 ? "bad" : undefined}
-          />
-        </div>
-
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <Stat
-            label="Handed in"
-            value={d.submissions}
-            note="writing and speaking · none marked"
-          />
-          <Stat
-            label="Files"
-            value={d.media.files}
-            note={
-              d.media.unused === 0
-                ? "all in use"
-                : `${d.media.unused} used by no paper`
-            }
+        <div className="mt-8">
+          <Strip
+            tiles={[
+              { label: "Papers", value: d.papers, note: `${d.drafts} draft` },
+              { label: "Live", value: d.published, note: "visible to students" },
+              { label: "Questions", value: d.questions, note: "across all papers" },
+              {
+                label: "Blocked",
+                value: d.withErrors,
+                note: d.withErrors === 0 ? "nothing to fix" : "errors stop publishing",
+                tone: d.withErrors > 0 ? "bad" : undefined,
+              },
+              {
+                label: "Handed in",
+                value: d.submissions,
+                note: "none marked yet",
+              },
+              {
+                label: "Files",
+                value: d.media.files,
+                note:
+                  d.media.unused === 0
+                    ? "all in use"
+                    : `${d.media.unused} unused`,
+                tone: d.media.unused > 0 ? "warn" : undefined,
+              },
+            ]}
           />
         </div>
 
@@ -109,7 +76,20 @@ export default async function DashboardPage() {
             ready&rdquo; to students until its first paper is published.
           </p>
 
-          <Card className="mt-4 overflow-x-auto">
+          <Card className="mt-4">
+            <div className="p-5">
+              <Coverage
+                bars={d.coverage.map((c) => ({
+                  label: `${c.examName} · ${c.skillName}`,
+                  published: c.published,
+                  drafts: c.drafts,
+                  target: 1,
+                }))}
+              />
+            </div>
+          </Card>
+
+          <Card className="mt-3 overflow-x-auto">
             <table className="w-full border-collapse text-[13.5px]">
               <thead>
                 <tr className="border-b border-line text-left">
@@ -176,7 +156,7 @@ export default async function DashboardPage() {
                     <span className="flex shrink-0 items-center gap-2 text-[12px]">
                       <span className="text-muted">
                         {paper.exam === "IELTS_ACADEMIC"
-                          ? "IELTS Academic"
+                          ? "IELTS"
                           : "Multilevel"}
                       </span>
                       <span

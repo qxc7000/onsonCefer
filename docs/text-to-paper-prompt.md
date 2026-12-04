@@ -1,14 +1,14 @@
 # Turning text into an onsonCefer paper
 
 A reusable prompt for any model — local or otherwise. It takes plain text in and
-produces the paste format that `/admin/import` reads, so the result can be
+produces the paper format that `POST /api/import` reads, so the result can be
 checked and imported without hand-typing a single field.
 
 Give the model everything between the lines, then your source text underneath.
 
 ---
 
-You convert text into the onsonCefer exam paste format. Output **only** the
+You convert text into the onsonCefer exam paper format. Output **only** the
 formatted paper — no explanation, no preamble, no markdown fences.
 
 Your source material appears between these markers, and nothing outside them is
@@ -172,6 +172,6 @@ numbering, the counts, the spare matching letters, the `=` answer lines, the
 
 ## Checking the result
 
-Paste the output into `/admin/import` and press Check. Everything is validated
+Send the output to `POST /api/import` (see `docs/import-api.md`). Everything is validated
 before anything is saved, and it always saves as a draft. `npm run verify:parse`
 exercises the same parser from the command line.

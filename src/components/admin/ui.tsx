@@ -81,13 +81,9 @@ export function Card({
   tone?: "raised" | "quiet";
   className?: string;
 }) {
-  const base =
-    tone === "quiet"
-      ? "border-line bg-tint"
-      : "border-line bg-panel shadow-[0_1px_2px_rgba(12,14,19,0.04)]";
-  return (
-    <div className={`rounded-site border ${base} ${className}`}>{children}</div>
-  );
+  // Quiet is a recessed well inside a card; raised is a card in its own right.
+  const base = tone === "quiet" ? "a-well" : "a-card !p-0";
+  return <div className={`${base} ${className}`}>{children}</div>;
 }
 
 /** Label above a control, in the same quiet style everywhere. */
@@ -123,23 +119,20 @@ export function CardActions({
 }) {
   return (
     <div
-      className={`flex flex-wrap items-center justify-between gap-3 border-t border-line bg-tint px-4 py-3 ${className}`}
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-b-[20px] border-t border-line bg-[var(--tint)] px-4 py-3 ${className}`}
     >
       {children}
     </div>
   );
 }
 
-export const input =
-  "mt-1.5 w-full rounded-md border border-field bg-panel px-3 py-2 text-[14px] transition-colors focus:border-link focus:outline-none";
+export const input = "a-input mt-1.5";
 
 export const mono = `${input} font-mono text-[13.5px]`;
 
-export const primary =
-  "rounded-full bg-accent px-4 py-2 text-[13px] font-medium text-accent-ink transition-colors hover:bg-accent-hover";
+export const primary = "a-btn a-btn--primary a-btn--sm";
 
-export const secondary =
-  "rounded-full border border-field bg-panel px-3.5 py-1.5 text-[12.5px] font-medium transition-colors hover:border-foreground/25";
+export const secondary = "a-btn a-btn--ghost a-btn--sm";
 
 export const danger =
-  "rounded-full px-3 py-1.5 text-[12.5px] font-medium text-red-700 transition-colors hover:bg-red-50";
+  "a-btn a-btn--sm text-[var(--bad)] hover:bg-[var(--bad-bg)]";

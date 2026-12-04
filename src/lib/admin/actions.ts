@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/client";
-import { getPaperForEdit } from "@/lib/db/admin";
+import { SLUG_PREFIX, getPaperForEdit } from "@/lib/db/admin";
 import { EXAM_TO_DB, SKILL_TO_DB } from "@/lib/db/map";
-import { paperCreateData } from "@/lib/db/write";
+import type { ExamId, SkillId } from "@/lib/exam/spec";
 import { isExamId, isSkillId, shapeOf, specFor } from "@/lib/exam/spec";
 import { hasErrors } from "@/lib/exam/validate";
 import { passwordMatches } from "@/lib/admin/password";
@@ -43,15 +43,46 @@ function refresh(paperId?: string) {
   revalidatePath("/test/[exam]", "page");
   revalidatePath("/test/[exam]/[skill]", "page");
   revalidatePath("/faq");
+  revalidatePath("/admin/papers");
+  revalidatePath("/admin/tests/[exam]", "page");
 }
 
-/** A new Reading paper, with its five empty parts already in place. */
 /**
- * A new empty paper for one exam and section, with the right number of parts
- * already in place — five for multilevel Reading, two for Writing, and so on.
- * The shape comes from the spec rather than being hardcoded, so the panel can
- * never create a paper the validator would reject on its part count alone.
+ * The data for one empty paper, shaped by its section's rules: the right
+ * number of parts, the right length, and the per-skill fields already filled
+ * with sensible numbers so a new paper is never invalid for want of one.
  */
+function blankPaper(exam: ExamId, skill: SkillId, slug: string, title: string) {
+  const section = shapeOf(specFor(exam), skill);
+
+  return {
+    slug,
+    skill: SKILL_TO_DB[skill],
+    exam: EXAM_TO_DB[exam],
+    title,
+    summary: "",
+    seconds: section.seconds,
+    published: false,
+    parts: {
+      create: Array.from({ length: section.parts }, (_, index) => ({
+        number: index + 1,
+        instruction: "",
+        title: "",
+        layout: "PASSAGE" as const,
+        // The sections with no questions get no empty group to puzzle over.
+        groups:
+          section.questions > 0
+            ? { create: [{ instruction: "", order: 0 }] }
+            : undefined,
+        wordTarget: skill === "writing" ? (index === 0 ? 150 : 250) : null,
+        prepSeconds: skill === "speaking" ? 60 : null,
+        speakSeconds: skill === "speaking" ? 120 : null,
+      })),
+    },
+  };
+}
+
+/** Adds one section on its own, for when only that section is missing. */
 export async function createPaper(formData: FormData) {
   const exam = String(formData.get("exam") ?? "multilevel");
   const skill = String(formData.get("skill") ?? "reading");
@@ -61,40 +92,20 @@ export async function createPaper(formData: FormData) {
 
   const spec = specFor(exam);
   const section = shapeOf(spec, skill);
-  const dbSkill = SKILL_TO_DB[skill];
+  const prefix = SLUG_PREFIX[exam];
 
-  const count = await prisma.paper.count({ where: { skill: dbSkill, exam: EXAM_TO_DB[exam] } });
+  const count = await prisma.paper.count({
+    where: { skill: SKILL_TO_DB[skill], exam: EXAM_TO_DB[exam] },
+  });
   const n = count + 1;
-  const prefix = exam === "ielts-academic" ? "ielts" : "multilevel";
 
   const paper = await prisma.paper.create({
-    data: {
-      slug: `${prefix}-${skill}-paper-${n}`,
-      skill: dbSkill,
-      exam: EXAM_TO_DB[exam],
-      title: `${spec.name} ${section.name} Paper ${n}`,
-      summary: "",
-      seconds: section.seconds,
-      published: false,
-      parts: {
-        create: Array.from({ length: section.parts }, (_, index) => ({
-          number: index + 1,
-          instruction: "",
-          title: "",
-          layout: "PASSAGE" as const,
-          // The sections with no questions get no empty group to puzzle over.
-          groups:
-            section.questions > 0
-              ? { create: [{ instruction: "", order: 0 }] }
-              : undefined,
-          // Sensible starting points for the per-skill fields, so a new paper
-          // is not immediately invalid for want of a number.
-          wordTarget: skill === "writing" ? (index === 0 ? 150 : 250) : null,
-          prepSeconds: skill === "speaking" ? 60 : null,
-          speakSeconds: skill === "speaking" ? 120 : null,
-        })),
-      },
-    },
+    data: blankPaper(
+      exam,
+      skill,
+      `${prefix}-${skill}-paper-${n}`,
+      `${spec.name} ${section.name} Paper ${n}`,
+    ),
   });
 
   refresh();
@@ -168,8 +179,14 @@ export async function updatePart(formData: FormData) {
   await prisma.part.update({
     where: { id },
     data: {
-      instruction: String(formData.get("instruction") ?? "").trim(),
-      title: String(formData.get("title") ?? "").trim(),
+      // Only what was sent. A builder that saves one field at a time must not
+      // blank the others with a copy read before the last keystroke.
+      ...(formData.has("instruction")
+        ? { instruction: String(formData.get("instruction") ?? "").trim() }
+        : {}),
+      ...(formData.has("title")
+        ? { title: String(formData.get("title") ?? "").trim() }
+        : {}),
       ...text("intro"),
       ...text("optionsTitle"),
       ...(formData.has("layout")
@@ -352,6 +369,80 @@ export async function updateQuestion(formData: FormData) {
   refresh(String(formData.get("paperId")));
 }
 
+/**
+ * Writes only the fields present in the form, leaving every other column as
+ * it is.
+ *
+ * `updateQuestion` rewrites every field its kind uses, which is right for a
+ * form that shows them all at once. The on-page builder saves one field at a
+ * time, so sending the whole question means sending a copy that was read
+ * before the last edit — and clicking a radio button would quietly undo the
+ * sentence you had just typed. Patch what changed, nothing else.
+ */
+export async function patchQuestion(formData: FormData) {
+  const id = String(formData.get("id"));
+  const data: Record<string, unknown> = {};
+
+  const text = (name: string) => {
+    if (formData.has(name)) data[name] = String(formData.get(name) ?? "").trim();
+  };
+  const nullable = (name: string) => {
+    if (formData.has(name)) {
+      data[name] = String(formData.get(name) ?? "").trim() || null;
+    }
+  };
+
+  text("prompt");
+  text("label");
+  nullable("sentence");
+
+  if (formData.has("number")) {
+    const n = Number(formData.get("number"));
+    if (Number.isInteger(n) && n > 0) data.number = n;
+  }
+  if (formData.has("answerIndex")) {
+    const i = Number(formData.get("answerIndex"));
+    if (Number.isInteger(i) && i >= 0) data.answerIndex = i;
+  }
+  if (formData.has("answerTf")) {
+    const tf = String(formData.get("answerTf"));
+    data.answerTf = tf === "FALSE_" || tf === "NO_INFO" ? tf : "TRUE_";
+  }
+  if (formData.has("answerLetter")) {
+    data.answerLetter = String(formData.get("answerLetter") ?? "").trim() || null;
+  }
+  if (formData.has("accepted")) {
+    data.accepted = String(formData.get("accepted") ?? "")
+      .split("/")
+      .map((a) => a.trim())
+      .filter((a) => a !== "");
+  }
+
+  // One choice at a time, read back onto the stored array so the other three
+  // are never blanked by editing option B.
+  const slot = formData.get("choiceIndex");
+  if (slot !== null) {
+    const index = Number(slot);
+    const current = await prisma.question.findUnique({
+      where: { id },
+      select: { choices: true },
+    });
+    const choices = [...(current?.choices ?? [])];
+    while (choices.length < 4) choices.push("");
+    if (Number.isInteger(index) && index >= 0 && index < 4) {
+      choices[index] = String(formData.get("choiceText") ?? "").trim();
+    }
+    // Trailing blanks are not options; a three-option question is legal.
+    while (choices.length > 0 && choices[choices.length - 1] === "") choices.pop();
+    data.choices = choices;
+  }
+
+  if (Object.keys(data).length > 0) {
+    await prisma.question.update({ where: { id }, data });
+  }
+  refresh(String(formData.get("paperId")));
+}
+
 export async function deleteQuestion(formData: FormData) {
   const id = String(formData.get("id"));
   await prisma.question.delete({ where: { id } });
@@ -373,105 +464,6 @@ export async function addGroup(formData: FormData) {
   const count = await prisma.group.count({ where: { partId } });
   await prisma.group.create({ data: { partId, instruction: "", order: count } });
   revalidatePath(`/admin/papers/${formData.get("paperId")}/parts/${partId}`);
-}
-
-/* ---------------------------------------------------------------- import -- */
-
-export type PartSummary = {
-  number: number;
-  title: string;
-  paragraphs: number;
-  options: number;
-  questions: number;
-  range: string;
-};
-
-export type CheckResult = {
-  ok: boolean;
-  /** Problems from reading the text itself, with line numbers. */
-  parse: { line: number; message: string }[];
-  /** Problems with the paper as content — the same rules the panel enforces. */
-  content: { level: "error" | "warning"; where: string; message: string }[];
-  paper: { title: string; slug: string; minutes: number; questions: number } | null;
-  parts: PartSummary[];
-};
-
-/** Reads pasted text and reports everything wrong with it. Writes nothing. */
-export async function checkPastedPaper(text: string): Promise<CheckResult> {
-  const { parseReadingPaper } = await import("@/lib/exam/parse");
-  const { validateReadingPaper } = await import("@/lib/exam/validate");
-  const { questionsOfPaper, questionsOfPart } = await import("@/lib/exam/types");
-
-  const { paper, problems } = parseReadingPaper(text);
-  if (!paper) {
-    return { ok: false, parse: problems, content: [], paper: null, parts: [] };
-  }
-
-  const content = validateReadingPaper(paper);
-
-  const parts: PartSummary[] = paper.parts.map((part) => {
-    const numbers = questionsOfPart(part).map((q) => q.number);
-    return {
-      number: part.part,
-      title: part.passage.title,
-      paragraphs: part.passage.paragraphs.length,
-      options: part.options?.length ?? 0,
-      questions: numbers.length,
-      range:
-        numbers.length === 0
-          ? "—"
-          : `Q${Math.min(...numbers)}–${Math.max(...numbers)}`,
-    };
-  });
-
-  const errors =
-    problems.length > 0 || content.some((p) => p.level === "error");
-
-  return {
-    ok: !errors,
-    parse: problems,
-    content,
-    paper: {
-      title: paper.title,
-      slug: paper.slug,
-      minutes: Math.round(paper.seconds / 60),
-      questions: questionsOfPaper(paper).length,
-    },
-    parts,
-  };
-}
-
-/**
- * Saves a pasted paper. Re-parses and re-validates here rather than trusting
- * whatever the browser decided — the check above is for the author's benefit,
- * this is the gate.
- */
-export async function savePastedPaper(text: string): Promise<{ error: string } | never> {
-  const { parseReadingPaper } = await import("@/lib/exam/parse");
-  const { validateReadingPaper, hasErrors } = await import("@/lib/exam/validate");
-
-  const { paper, problems } = parseReadingPaper(text);
-  if (!paper) return { error: "Could not read the text at all." };
-  if (problems.length > 0) {
-    return { error: `${problems.length} problem(s) reading the text — fix them first.` };
-  }
-  if (hasErrors(validateReadingPaper(paper))) {
-    return { error: "The paper still has content errors — fix them first." };
-  }
-
-  const clash = await prisma.paper.findUnique({ where: { slug: paper.slug } });
-  if (clash) {
-    return { error: `A paper already exists at /${paper.slug}. Change the SLUG.` };
-  }
-
-  // Always a draft: the panel must look at it before candidates can.
-  const created = await prisma.paper.create({
-    data: paperCreateData(paper, false),
-    select: { id: true },
-  });
-
-  refresh();
-  redirect(`/admin/papers/${created.id}`);
 }
 
 /**

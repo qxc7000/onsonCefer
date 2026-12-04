@@ -54,7 +54,19 @@ function Outcome({ outcome }: { outcome: QuestionResult }) {
   );
 }
 
-export function PaperRunner({ paper }: { paper: ReadingPaper }) {
+export function PaperRunner({
+  paper,
+  preview,
+}: {
+  paper: ReadingPaper;
+  /**
+   * Admin preview: the same page a candidate sees, with the exam machinery
+   * off. No cover sheet, no fullscreen, no clock, nothing submitted. It is
+   * the real component rather than a copy of it, so what you check here is
+   * exactly what they will sit. `backTo` is where the Back button returns.
+   */
+  preview?: { backTo: string };
+}) {
   const allQuestions = useMemo(() => questionsOfPaper(paper), [paper]);
   // Wording and band table come from the paper's own exam, so an IELTS paper
   // prints "Not Given" where a multilevel one prints "No Information".
@@ -64,7 +76,7 @@ export function PaperRunner({ paper }: { paper: ReadingPaper }) {
   const section = useMemo(() => shapeOf(spec, paper.skill), [spec, paper.skill]);
   const listening = paper.skill === "listening";
   const [sheet, setSheet] = useState<AnswerSheet>({});
-  const [phase, setPhase] = useState<Phase>("ready");
+  const [phase, setPhase] = useState<Phase>(preview ? "running" : "ready");
   const [remaining, setRemaining] = useState(paper.seconds);
   const [partIndex, setPartIndex] = useState(0);
 
@@ -86,7 +98,7 @@ export function PaperRunner({ paper }: { paper: ReadingPaper }) {
   }, []);
 
   useEffect(() => {
-    if (!live) return;
+    if (!live || preview) return;
     const id = setInterval(() => {
       setRemaining((previous) => {
         if (previous > 1) return previous - 1;
@@ -105,7 +117,7 @@ export function PaperRunner({ paper }: { paper: ReadingPaper }) {
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [phase, live, section.transferSeconds]);
+  }, [phase, live, preview, section.transferSeconds]);
 
   // Leaving the page mid-paper should not strand the browser in fullscreen.
   useEffect(() => () => void leaveFullscreen(), []);
@@ -328,7 +340,7 @@ export function PaperRunner({ paper }: { paper: ReadingPaper }) {
   }
 
   // ---- cover sheet ---------------------------------------------------------
-  if (phase === "ready") {
+  if (phase === "ready" && !preview) {
     return (
       <ExamCover
         section={section.name}
@@ -385,14 +397,23 @@ export function PaperRunner({ paper }: { paper: ReadingPaper }) {
     <div className="flex min-h-full flex-col">
       <header className="sticky top-0 z-10 border-b border-line bg-panel/85 backdrop-blur-xl">
         <div className="flex h-12 items-center justify-between gap-3 px-4">
-          <Link href={sectionPath(paper.exam, paper.skill)} className="text-[14.5px] font-semibold">
-            {paper.title}
-          </Link>
+          {preview ? (
+            <span className="flex items-center gap-2.5 text-[14.5px] font-semibold">
+              {paper.title}
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold tracking-[0.05em] text-amber-900 uppercase">
+                Preview
+              </span>
+            </span>
+          ) : (
+            <Link href={sectionPath(paper.exam, paper.skill)} className="text-[14.5px] font-semibold">
+              {paper.title}
+            </Link>
+          )}
           <div className="flex items-center gap-3">
             <span className="hidden text-[13px] text-muted sm:inline">
               {answeredTotal} of {allQuestions.length} answered
             </span>
-            {!submitted && (
+            {!submitted && !preview && (
               <span
                 className={`min-w-[66px] rounded-full border border-line bg-tint px-3 py-1.5 text-center text-[13.5px] font-semibold tabular-nums ${
                   // The last five minutes, as an invigilator would warn.
@@ -407,7 +428,14 @@ export function PaperRunner({ paper }: { paper: ReadingPaper }) {
                 {formatClock(remaining)}
               </span>
             )}
-            {submitted ? (
+            {preview ? (
+              <Link
+                href={preview.backTo}
+                className="rounded-full border border-line bg-tint px-4 py-1.5 text-[13px] font-medium transition-colors hover:border-foreground/20"
+              >
+                Back to editing
+              </Link>
+            ) : submitted ? (
               <Link
                 href={sectionPath(paper.exam, paper.skill)}
                 className="rounded-full border border-line bg-tint px-4 py-1.5 text-[13px] font-medium transition-colors hover:border-foreground/20"

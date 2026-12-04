@@ -7,3 +7,24 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## onsonCefer
+
+Mock tests for the Uzbek national multilevel exam and IELTS Academic.
+
+**Read `docs/exam-rules.md` before touching `src/lib/exam/`, the runners, or
+anything about timing, navigation or marking.** It records how each section
+actually behaves, which file enforces each rule, and where the platform
+knowingly differs from the real exam.
+
+**To put a paper in, read `docs/import-api.md`** — `POST /api/import` with a
+bearer token takes a paper in the paper format, validates it exactly as the
+panel does, and stores it as a draft. There is no way to publish through it.
+
+Two rules that are easy to break by accident:
+
+- **`src/lib/exam/spec.ts` is the only place a part count, question count or
+  duration may live.** The same number anywhere else is a bug.
+- **No exam content is copied from Cambridge IELTS books, official UZBMB
+  sample papers, or commercial prep books.** `reference/` is format reference
+  only and is gitignored.
