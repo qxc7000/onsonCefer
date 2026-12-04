@@ -30,9 +30,31 @@ export type Document = {
  * `pdftotext -layout` keeps columns apart, which matters: read a two-column
  * page without it and you get a passage interleaved with its own questions.
  */
+export class ScannedPdf extends Error {
+  constructor(
+    readonly pages: number,
+    readonly withText: number,
+  ) {
+    super(
+      `This PDF is images of pages, not text — only ${withText} of ${pages} pages carry any. ` +
+        "A paper cannot be taken from it yet.",
+    );
+    this.name = "ScannedPdf";
+  }
+}
+
 export async function readPdf(
   path: string,
-  options: { onPage?: (done: number, total: number) => void } = {},
+  options: {
+    onPage?: (done: number, total: number) => void;
+    /**
+     * Read a scan anyway, with OCR. Off by default: OCR drops a heading here
+     * and there, which puts a section boundary a page out, and a paper that
+     * is quietly one page wrong is worse than one that was refused. Reading
+     * images properly is a separate job for a model that can see.
+     */
+    ocr?: boolean;
+  } = {},
 ): Promise<Document> {
   const count = await pageCount(path);
   const pages: Page[] = [];
@@ -62,6 +84,7 @@ export async function readPdf(
   // headings are large, plain and well separated, which is the easiest thing
   // OCR does. Reading the *content* accurately is a different problem and a
   // different tool.
+  if (scanned && !options.ocr) throw new ScannedPdf(pages.length, withText);
   if (scanned) await ocrInto(path, pages, options.onPage);
 
   return { path, pages, scanned };

@@ -1,5 +1,5 @@
 import { buildMap } from "@/lib/scan/map";
-import { readPdf } from "@/lib/scan/pdf";
+import { ScannedPdf, readPdf } from "@/lib/scan/pdf";
 import { ALL_EXAMS, shapeOf, type ExamId } from "@/lib/exam/spec";
 
 /**
@@ -12,6 +12,22 @@ import { ALL_EXAMS, shapeOf, type ExamId } from "@/lib/exam/spec";
  * before any of the expensive work runs.
  */
 async function main() {
+  try {
+    await scan();
+  } catch (error) {
+    if (error instanceof ScannedPdf) {
+      console.error(`\n  ${error.message}\n`);
+      console.error("  Use a PDF that contains real text — one you can select and copy");
+      console.error("  words out of in a PDF reader. Reading pictures of pages needs a");
+      console.error("  model that can see, which is a separate job and not built yet.\n");
+      console.error("  To try anyway, with OCR and its mistakes:  npm run scan <file> -- --ocr\n");
+      process.exit(1);
+    }
+    throw error;
+  }
+}
+
+async function scan() {
   const args = process.argv.slice(2);
   const path = args.find((a) => !a.startsWith("--"));
   if (!path) {
@@ -26,10 +42,12 @@ async function main() {
 
   console.log(`\nReading ${path}…`);
   let announced = false;
+
   const doc = await readPdf(path, {
+    ocr: args.includes("--ocr"),
     onPage(done, total) {
       if (!announced) {
-        console.log("  No text layer — reading the pages with OCR. This takes a few minutes.");
+        console.log("  Reading the pages with OCR. This takes a few minutes and is less accurate.");
         announced = true;
       }
       if (done % 10 === 0 || done === total) {
