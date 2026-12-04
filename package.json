@@ -16,7 +16,8 @@
     "verify:parse": "tsx scripts/verify-parse.ts",
     "verify:media": "tsx scripts/verify-media.ts",
     "inventory": "tsx scripts/inventory.ts",
-    "db:wipe": "tsx scripts/wipe.ts"
+    "db:wipe": "tsx scripts/wipe.ts",
+    "scan": "tsx scripts/scan.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
