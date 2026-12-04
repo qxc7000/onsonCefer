@@ -45,11 +45,23 @@ export type Map_ = {
 
 const TEST = /^\s*(?:PRACTICE\s+)?TEST\s+(\d{1,2})\s*$/i;
 const PASSAGE = /^\s*READING\s+PASSAGE\s+(\d)\b/i;
-const SECTION_N = /^\s*(?:SECTION|PART)\s+(\d)\s*$/i;
+/* "PART 2           Questions 11-20" — the heading and the range share a
+   line in a real book, so the pattern cannot require the line to end. */
+const SECTION_N = /^\s*(?:SECTION|PART)\s+(\d)\b/i;
 const SKILL_HEAD = /^\s*(LISTENING|READING|WRITING|SPEAKING)\b/i;
 const TASK = /^\s*WRITING\s+TASK\s+(\d)\b/i;
-const QUESTIONS = /^\s*Questions?\s+(\d{1,2})\s*[-–—]\s*(\d{1,2})\b/i;
-const ANSWERS = /^\s*(ANSWER\s+KEY|ANSWERS?|LISTENING\s+ANSWERS)\s*$/i;
+/* Not anchored to the start of the line: a real book prints
+   "PART 4            Questions 31-40", and anchoring loses that range
+   entirely — which is how a complete paper came back ten questions short. */
+const QUESTIONS = /\bQuestions?\s+(\d{1,2})\s*[-–—]\s*(\d{1,2})\b/i;
+/* Where the papers stop and the back matter starts. Cambridge opens it with
+   the audioscripts, not with the word "answers". */
+const ANSWERS =
+  /^\s*(ANSWER\s+KEY|ANSWERS?|AUDIOSCRIPTS?|LISTENING\s+ANSWERS|TAPESCRIPTS?)\s*$/i;
+/* A contents entry: a title, a gutter, then the page it is on. These name
+   every section in the book and would otherwise be read as the sections
+   themselves, putting Test 1 on the contents page. */
+const CONTENTS_ENTRY = /\s{2,}\d{1,3}\s*$/;
 
 /**
  * Everything the file says about its own structure.
@@ -65,6 +77,8 @@ export function readMarks(doc: Document): Mark[] {
     for (const raw of page.text.split("\n")) {
       const line = raw.trim();
       if (line === "" || line.length > 80) continue;
+      // The contents list names every section; it is not those sections.
+      if (CONTENTS_ENTRY.test(raw)) continue;
 
       const test = TEST.exec(line);
       if (test) {
@@ -87,7 +101,7 @@ export function readMarks(doc: Document): Mark[] {
           from: Number(questions[1]),
           to: Number(questions[2]),
         });
-        continue;
+        // No `continue`: the same line can carry a part heading as well.
       }
 
       const skill = skillOf(line);
@@ -117,7 +131,22 @@ function skillOf(line: string): SkillId | null {
  * section starts. The last one runs to the answer key, or to the end.
  */
 export function buildMap(doc: Document): Map_ {
-  const marks = readMarks(doc);
+  const all = readMarks(doc);
+
+  /* Front matter has to be skipped: a book's introduction *describes* the
+     exam — "the components are taken in the following order: Listening,
+     Speaking" — in headings identical to the real ones, and its contents
+     page names every section in the book.
+
+     The signal is the first printed question range. An introduction never
+     carries one; the first page of a real paper always does. Keying off the
+     first "TEST" line instead looks obvious and is wrong: in one book the
+     running header "Test 1" first appears two pages *after* its Listening
+     paper has already started, so Sections 1 and 2 were thrown away. */
+  const firstQuestions = all.find((m) => m.kind === "questions");
+  const marks = firstQuestions
+    ? all.filter((m) => m.page >= firstQuestions.page)
+    : all;
   const answerPages = marks.filter((m) => m.kind === "answers").map((m) => m.page);
   const firstAnswerPage = answerPages.length > 0 ? Math.min(...answerPages) : Infinity;
 
@@ -152,17 +181,32 @@ export function buildMap(doc: Document): Map_ {
 
     const inside = (m: Mark) => m.page >= start.page && m.page <= endPage;
 
-    // A Reading section counts its passages; the others count their parts.
-    const parts =
+    const ranges = marks.filter((m) => m.kind === "questions" && inside(m));
+
+    const headings =
       start.skill === "reading"
         ? countLines(doc.pages, start.page, endPage, PASSAGE)
         : start.skill === "writing"
           ? countLines(doc.pages, start.page, endPage, TASK)
           : countLines(doc.pages, start.page, endPage, SECTION_N);
 
-    const highest = marks
-      .filter((m) => m.kind === "questions" && inside(m))
-      .reduce((n, m) => Math.max(n, m.to ?? 0), 0);
+    /* A Listening part is a block of ten, and the block it opens with says
+       so: 1, 11, 21, 31. Counting those is steadier than reading the word
+       SECTION off a scan, where OCR drops a heading here and there and a
+       complete paper is reported as three parts of four.
+
+       Reading cannot be counted this way — one passage carries several
+       ranges — so it keeps to its headings. */
+    const blocks =
+      start.skill === "listening"
+        ? new Set(
+            ranges.filter((m) => (m.from ?? 0) % 10 === 1).map((m) => m.from),
+          ).size
+        : 0;
+
+    const parts = Math.max(headings, blocks);
+
+    const highest = ranges.reduce((n, m) => Math.max(n, m.to ?? 0), 0);
 
     return {
       test: start.test,

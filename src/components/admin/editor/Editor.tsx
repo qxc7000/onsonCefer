@@ -20,6 +20,7 @@ import {
   saveOptions,
   saveParagraphs,
   setPublished,
+  updateGroup,
   updatePaper,
   updatePart,
 } from "@/lib/admin/actions";
@@ -407,6 +408,11 @@ export function Editor({ paper }: { paper: Paper }) {
             )}
 
             {part.groups.map((group) => {
+              // An empty group has nothing to show and nothing to be named
+              // after. It exists because a part is created with one; it
+              // becomes a card the moment it holds a question.
+              if (group.questions.length === 0) return null;
+
               // A group holds one kind, so its card is named by that kind.
               const kind = group.questions[0]?.kind;
               const numbers = group.questions.map((q) => q.number);
@@ -423,13 +429,20 @@ export function Editor({ paper }: { paper: Paper }) {
                     <span className="sp" />
                   </div>
                   <div className="bd">
-                    <Field label="Instructions">
+                    <Field
+                      label="Instructions"
+                      hint="Printed above these questions, as on the paper."
+                    >
                       <input
                         className="input"
                         defaultValue={group.instruction}
                         placeholder="e.g. Choose the correct heading for each paragraph."
-                        onBlur={() => undefined}
-                        readOnly
+                        onBlur={(event) =>
+                          run(updateGroup, {
+                            id: group.id,
+                            instruction: event.target.value,
+                          })
+                        }
                       />
                     </Field>
                   </div>

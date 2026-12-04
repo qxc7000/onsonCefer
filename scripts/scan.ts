@@ -25,12 +25,24 @@ async function main() {
   const spec = ALL_EXAMS.find((e) => e.id === exam)!;
 
   console.log(`\nReading ${path}…`);
-  const doc = await readPdf(path);
+  let announced = false;
+  const doc = await readPdf(path, {
+    onPage(done, total) {
+      if (!announced) {
+        console.log("  No text layer — reading the pages with OCR. This takes a few minutes.");
+        announced = true;
+      }
+      if (done % 10 === 0 || done === total) {
+        process.stdout.write(`\r  page ${done} of ${total}   `);
+      }
+      if (done === total) process.stdout.write("\n");
+    },
+  });
   const map = buildMap(doc);
 
   console.log(`${map.pages} pages · ${map.scanned ? "scanned images" : "has a text layer"}`);
   if (map.scanned) {
-    console.log("  A scan: the pages carry no text, so a vision model is needed to read them.");
+    console.log("  A scan: the pages were read with OCR, which is enough for headings.");
   }
   if (map.answerPages.length > 0) {
     console.log(`  Answer key looks to start on page ${Math.min(...map.answerPages)}.`);

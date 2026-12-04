@@ -30,7 +30,10 @@ export type Document = {
  * `pdftotext -layout` keeps columns apart, which matters: read a two-column
  * page without it and you get a passage interleaved with its own questions.
  */
-export async function readPdf(path: string): Promise<Document> {
+export async function readPdf(
+  path: string,
+  options: { onPage?: (done: number, total: number) => void } = {},
+): Promise<Document> {
   const count = await pageCount(path);
   const pages: Page[] = [];
 
@@ -53,7 +56,15 @@ export async function readPdf(path: string): Promise<Document> {
   // a part title and one instruction — still yields a line or two, and must
   // not be mistaken for an image.
   const withText = pages.filter((p) => p.characters > 10).length;
-  return { path, pages, scanned: withText < pages.length / 4 };
+  const scanned = withText < pages.length / 4;
+
+  // A scan has to be read before it can be indexed. OCR is enough for that:
+  // headings are large, plain and well separated, which is the easiest thing
+  // OCR does. Reading the *content* accurately is a different problem and a
+  // different tool.
+  if (scanned) await ocrInto(path, pages, options.onPage);
+
+  return { path, pages, scanned };
 }
 
 async function pageCount(path: string): Promise<number> {
@@ -78,16 +89,23 @@ async function pageCount(path: string): Promise<number> {
   return n;
 }
 
-/** Renders one page to a PNG, for the pages a vision model has to read. */
+/**
+ * Renders one page to a PNG, for the pages a model has to read.
+ *
+ * pdftoppm zero-pads the page number in the name it writes, to the width of
+ * the document's page count — page 20 of a 165-page book is `-020.png`, not
+ * `-20.png`. Guessing the name finds nothing; the directory is read instead.
+ */
 export async function pageToImage(
   path: string,
   index: number,
   outPrefix: string,
+  dpi = 200,
 ): Promise<string> {
   await run("pdftoppm", [
     "-png",
     "-r",
-    "150",
+    String(dpi),
     "-f",
     String(index),
     "-l",
@@ -95,7 +113,55 @@ export async function pageToImage(
     path,
     outPrefix,
   ]);
-  // pdftoppm names its output <prefix>-<page>.png, zero-padded to the width
-  // of the highest page number it was asked for.
-  return `${outPrefix}-${index}.png`;
+
+  const { dirname, basename, join } = await import("node:path");
+  const { readdir } = await import("node:fs/promises");
+  const dir = dirname(outPrefix);
+  const stem = basename(outPrefix);
+  const names = await readdir(/*turbopackIgnore: true*/ dir);
+  const hit = names.find(
+    (name) =>
+      name.startsWith(`${stem}-`) &&
+      name.endsWith(".png") &&
+      Number(name.slice(stem.length + 1, -4)) === index,
+  );
+  if (!hit) throw new Error(`pdftoppm wrote no image for page ${index}.`);
+  return join(dir, hit);
+}
+
+/**
+ * Fills in the text of pages that carry none, by rendering and reading them.
+ *
+ * Deliberately page by page with a temporary file each: a 165-page book at
+ * 200 dpi is several gigabytes of PNG if rendered all at once, and nothing
+ * here needs more than one page in hand.
+ */
+async function ocrInto(
+  path: string,
+  pages: Page[],
+  onPage?: (done: number, total: number) => void,
+): Promise<void> {
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+
+  const dir = await mkdtemp(/*turbopackIgnore: true*/ join(tmpdir(), "scan-"));
+  try {
+    for (const page of pages) {
+      if (page.characters > 10) continue;
+      try {
+        const image = await pageToImage(path, page.index, join(dir, "p"));
+        const { stdout } = await run("tesseract", [image, "stdout", "--psm", "6"]);
+        page.text = stdout.trimEnd();
+        page.characters = page.text.replace(/\s/g, "").length;
+        await rm(/*turbopackIgnore: true*/ image, { force: true });
+      } catch {
+        // A page that will not render or read stays empty rather than
+        // stopping the whole book.
+      }
+      onPage?.(page.index, pages.length);
+    }
+  } finally {
+    await rm(/*turbopackIgnore: true*/ dir, { recursive: true, force: true });
+  }
 }
