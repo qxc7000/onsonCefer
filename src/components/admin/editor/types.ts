@@ -1,0 +1,59 @@
+import type { ExamId, SkillId } from "@/lib/exam/spec";
+import type { Problem } from "@/lib/exam/validate";
+
+export type Q = {
+  id: string;
+  number: number;
+  kind: string;
+  prompt: string | null;
+  choices: string[];
+  answerIndex: number | null;
+  answerTf: string | null;
+  tfVariant: string | null;
+  label: string | null;
+  answerLetter: string | null;
+  sentence: string | null;
+  accepted: string[];
+  maxWords: number | null;
+};
+
+export type Part = {
+  id: string;
+  number: number;
+  title: string;
+  instruction: string;
+  intro: string | null;
+  optionsTitle: string | null;
+  audioId: string | null;
+  audioName: string | null;
+  audioSeconds: number | null;
+  wordTarget: number | null;
+  imageId: string | null;
+  imageName: string | null;
+  prepSeconds: number | null;
+  speakSeconds: number | null;
+  paragraphs: { id: string; label: string | null; text: string }[];
+  options: { id: string; letter: string; text: string }[];
+  groups: { id: string; instruction: string; questions: Q[] }[];
+};
+
+export type Paper = {
+  id: string;
+  title: string;
+  slug: string;
+  summary: string;
+  seconds: number;
+  published: boolean;
+  exam: ExamId;
+  skill: SkillId;
+  parts: Part[];
+  problems: Problem[];
+};
+
+/** The four kinds a question can be, in the order the buttons offer them. */
+export const KINDS = [
+  { id: "CHOICE", label: "Choice" },
+  { id: "TRUE_FALSE", label: "True / False" },
+  { id: "MATCH", label: "Matching" },
+  { id: "GAP", label: "Gap" },
+] as const;

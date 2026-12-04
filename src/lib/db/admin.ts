@@ -22,6 +22,9 @@ export type PaperSummary = {
   published: boolean;
   parts: number;
   questions: number;
+  /** Parts with anything in them, for the sections that have no questions. */
+  started: number;
+  updatedAt: Date;
   problems: Problem[];
 };
 
@@ -118,8 +121,10 @@ export function toDomainPaper(row: FullPaper): ReadingPaper {
 }
 
 export async function listAllPapers(): Promise<PaperSummary[]> {
+  // Most recently touched first: the library is a place to pick work back
+  // up, not a catalogue to browse.
   const rows = await prisma.paper.findMany({
-    orderBy: [{ skill: "asc" }, { createdAt: "asc" }],
+    orderBy: { updatedAt: "desc" },
     include: fullInclude,
   });
 
@@ -140,6 +145,13 @@ export async function listAllPapers(): Promise<PaperSummary[]> {
           total + part.groups.reduce((n, g) => n + g.questions.length, 0),
         0,
       ),
+      started: row.parts.filter(
+        (part) =>
+          part.title.trim() !== "" ||
+          part.instruction.trim() !== "" ||
+          part.paragraphs.length > 0,
+      ).length,
+      updatedAt: row.updatedAt,
       problems: validateReadingPaper(domain),
     };
   });
