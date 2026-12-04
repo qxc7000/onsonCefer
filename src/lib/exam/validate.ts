@@ -379,7 +379,7 @@ function validatePartMedia(
         problems.push({
           level: "error",
           where: at(),
-          message: "No recording. Upload the audio under Audio and images, then set AUDIO to its file id.",
+          message: "No recording. Add one at the top of this part.",
         });
       } else if (!isAudioId(part.audio.id)) {
         problems.push({

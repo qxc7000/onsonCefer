@@ -27,6 +27,23 @@ import { shapeOf, specFor, trueFalseLabels } from "@/lib/exam/spec";
 const minutes = (seconds: number) => `${Math.round(seconds / 60)} min`;
 
 /**
+ * The question a problem is about, from the place the validator names it.
+ *
+ * `where` reads "Part 2 · question 17". Parsing it here rather than
+ * threading ids through the validator keeps the validator a pure function of
+ * the paper, which is what makes it trustworthy.
+ */
+const questionOf = (where: string): number | null => {
+  const hit = /question (\d+)/.exec(where);
+  return hit ? Number(hit[1]) : null;
+};
+
+const partOf = (where: string): number | null => {
+  const hit = /^Part (\d+)/.exec(where);
+  return hit ? Number(hit[1]) : null;
+};
+
+/**
  * One paper, edited on the page it will be sat on.
  *
  * Everything about a paper is here — its content, its files, its settings,
@@ -339,7 +356,7 @@ export function Editor({ paper }: { paper: Paper }) {
               }
               multiline={false}
               onSave={(title) => savePart({ title })}
-              className="block text-center text-[15px] font-semibold tracking-wide"
+              className="exam-type block text-center text-[19px] font-semibold"
             />
 
             <Editable
@@ -347,13 +364,13 @@ export function Editor({ paper }: { paper: Paper }) {
               value={part.intro ?? ""}
               placeholder="Lead-in, if the paper has one"
               onSave={(intro) => savePart({ intro })}
-              className="mt-3 block text-[13.5px] leading-7 italic"
+              className="exam-type mt-3 block text-[15px] leading-7 italic"
             />
 
             <div className={`mt-4 ${paper.skill === "speaking" ? "space-y-1" : "space-y-3"}`}>
               {part.paragraphs.map((paragraph) => (
                 <div key={paragraph.id} className="group relative">
-                  <p className="text-[14px] leading-8">
+                  <p className="exam-type text-[15.5px] leading-[1.75]">
                     {paper.skill === "reading" && (
                       <Editable
                         value={paragraph.label ?? ""}
@@ -419,7 +436,7 @@ export function Editor({ paper }: { paper: Paper }) {
               value={part.instruction}
               placeholder="Instruction for this part"
               onSave={(instruction) => savePart({ instruction })}
-              className="mb-5 block text-[13px] leading-6"
+              className="exam-type mb-5 block text-[14px] leading-6"
             />
 
             {paper.skill === "writing" && (
@@ -448,7 +465,7 @@ export function Editor({ paper }: { paper: Paper }) {
                       onSave={(optionsTitle) => savePart({ optionsTitle })}
                       className="mb-1.5 block text-center text-[13px] font-semibold"
                     />
-                    <ul className="space-y-0.5 text-[13.5px]">
+                    <ul className="exam-type space-y-0.5 text-[14.5px]">
                       {part.options.map((option) => (
                         <li key={option.id} className="group flex gap-2">
                           <span className="shrink-0 font-semibold">
@@ -499,6 +516,17 @@ export function Editor({ paper }: { paper: Paper }) {
                       q={q}
                       letters={letters}
                       tfLabels={tfLabels}
+                      problems={
+                        seen
+                          ? paper.problems.filter(
+                              (p) => questionOf(p.where) === q.number,
+                            )
+                          : paper.problems.filter(
+                              (p) =>
+                                p.level === "warning" &&
+                                questionOf(p.where) === q.number,
+                            )
+                      }
                       onSave={(changed) => run(patchQuestion, { id: q.id, ...changed })}
                       onDelete={() => run(deleteQuestion, { id: q.id })}
                       onEnter={() => run(addQuestion, { kind: q.kind })}
@@ -527,7 +555,11 @@ export function Editor({ paper }: { paper: Paper }) {
             {seen && visible.length > 0 && (
               <ul className="mt-6 space-y-1 border-t border-line pt-4">
                 {visible
-                  .filter((p) => p.where.startsWith(`Part ${part.number}`))
+                  .filter(
+                    (p) =>
+                      partOf(p.where) === part.number &&
+                      questionOf(p.where) === null,
+                  )
                   .map((problem, i) => (
                     <li key={i} className="text-[12.5px] text-[var(--bad)]">
                       {problem.message}
@@ -536,10 +568,17 @@ export function Editor({ paper }: { paper: Paper }) {
               </ul>
             )}
 
-            {warnings.filter((p) => p.where.startsWith(`Part ${part.number}`)).length > 0 && (
+            {warnings.some(
+              (p) =>
+                partOf(p.where) === part.number && questionOf(p.where) === null,
+            ) && (
               <ul className="mt-3 space-y-1">
                 {warnings
-                  .filter((p) => p.where.startsWith(`Part ${part.number}`))
+                  .filter(
+                    (p) =>
+                      partOf(p.where) === part.number &&
+                      questionOf(p.where) === null,
+                  )
                   .map((problem, i) => (
                     <li key={i} className="text-[12px] text-[var(--faint)]">
                       {problem.message}

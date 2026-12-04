@@ -229,3 +229,19 @@ html.admin :focus-visible {
 @media (prefers-reduced-motion: reduce) {
   html.admin * { animation-duration: 0s !important; transition-duration: 0s !important; }
 }
+
+/* =========================================================================
+   The exam's own words.
+
+   Everything a candidate reads — the passage, its title, the questions —
+   is set in a serif, so it reads as a paper rather than as part of the
+   tool that made it. The interface around it stays in the sans.
+   ========================================================================= */
+
+.exam-type {
+  /* Not --font-serif: Tailwind defines that token itself, and sharing the
+     name lets its Georgia stack win depending on cascade order. */
+  font-family: var(--font-exam), "Source Serif 4", Georgia, "Times New Roman",
+    serif;
+  letter-spacing: 0;
+}

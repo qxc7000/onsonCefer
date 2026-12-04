@@ -1,6 +1,7 @@
 "use client";
 
 import { Editable } from "@/components/admin/Editable";
+import type { Problem } from "@/lib/exam/validate";
 import type { Q } from "./types";
 
 /**
@@ -15,6 +16,7 @@ export function Question({
   q,
   letters,
   tfLabels,
+  problems,
   onSave,
   onDelete,
   onEnter,
@@ -24,6 +26,8 @@ export function Question({
   letters: string[];
   /** True/False wording, which differs between the information and views sets. */
   tfLabels: { value: string; label: string }[];
+  /** What the validator says about this question, if the author has earned it. */
+  problems: Problem[];
   onSave: (changed: Record<string, string>) => void;
   onDelete: () => void;
   /** Enter at the end of the last field adds the next question of this kind. */
@@ -43,7 +47,7 @@ export function Question({
         {q.number}
       </span>
 
-      <div className="min-w-0 text-[14px] leading-7">
+      <div className="exam-type min-w-0 text-[15px] leading-7">
         {q.kind === "CHOICE" && (
           <>
             <Editable
@@ -171,6 +175,23 @@ export function Question({
               />
             </div>
           </>
+        )}
+
+        {problems.length > 0 && (
+          <ul className="mt-1.5 space-y-0.5">
+            {problems.map((problem, i) => (
+              <li
+                key={i}
+                className={`text-[12px] ${
+                  problem.level === "error"
+                    ? "text-[var(--bad)]"
+                    : "text-[var(--faint)]"
+                }`}
+              >
+                {problem.message}
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 
