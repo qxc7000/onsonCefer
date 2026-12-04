@@ -4,13 +4,19 @@ import { Editable } from "@/components/admin/Editable";
 import type { Problem } from "@/lib/exam/validate";
 import type { Q } from "./types";
 
+const KIND_NAME: Record<string, string> = {
+  CHOICE: "Multiple choice",
+  TRUE_FALSE: "True / False / Not Given",
+  MATCH: "Matching",
+  GAP: "Gap fill",
+};
+
 /**
- * One question, drawn as the candidate sees it, with the answer key in a
- * faint strip beneath that their page never renders.
+ * One question, as a card.
  *
- * Every save sends only the field that changed. Sending the whole question
- * means sending a copy read before the last keystroke, so clicking an option
- * would quietly undo the sentence just typed.
+ * The answer key sits inside it, which the candidate's page never renders,
+ * and whatever the validator says about this question sits underneath —
+ * next to the field it is about rather than in a list somewhere else.
  */
 export function Question({
   q,
@@ -22,17 +28,14 @@ export function Question({
   onEnter,
 }: {
   q: Q;
-  /** The part's lettered list, for a matching question's answer. */
   letters: string[];
-  /** True/False wording, which differs between the information and views sets. */
   tfLabels: { value: string; label: string }[];
-  /** What the validator says about this question, if the author has earned it. */
   problems: Problem[];
   onSave: (changed: Record<string, string>) => void;
   onDelete: () => void;
-  /** Enter at the end of the last field adds the next question of this kind. */
   onEnter: () => void;
 }) {
+  // Enter in the last field writes the next question of the same kind.
   const enter = (event: React.KeyboardEvent) => {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
@@ -41,168 +44,154 @@ export function Question({
     }
   };
 
-  return (
-    <div className="group relative grid grid-cols-[1.75rem_1fr_1.25rem] gap-x-2 py-2.5">
-      <span className="a-num pt-px text-[13.5px] font-semibold text-muted">
-        {q.number}
-      </span>
+  const error = problems.find((p) => p.level === "error");
+  const warning = problems.find((p) => p.level === "warning");
 
-      <div className="exam-type min-w-0 text-[15px] leading-7">
-        {q.kind === "CHOICE" && (
-          <>
+  return (
+    <div className="qi">
+      <div className="qh">
+        <span className="qn">{q.number}</span>
+        <span className="muted sm">{KIND_NAME[q.kind] ?? q.kind}</span>
+        <span className="flex-1" />
+        <button
+          type="button"
+          onClick={onDelete}
+          aria-label={`Delete question ${q.number}`}
+          className="btn ico sm"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+          </svg>
+        </button>
+      </div>
+
+      {q.kind === "CHOICE" && (
+        <>
+          <Editable
+            value={q.prompt ?? ""}
+            placeholder="Question text"
+            onSave={(prompt) => onSave({ prompt })}
+            className="ce"
+          />
+          <div className="mt-2.5">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="orow">
+                <button
+                  type="button"
+                  onClick={() => onSave({ answerIndex: String(i) })}
+                  aria-pressed={q.answerIndex === i}
+                  title="Mark as correct"
+                  className={`radio${q.answerIndex === i ? " on" : ""}`}
+                />
+                <span className="olet">{String.fromCharCode(65 + i)}</span>
+                <Editable
+                  value={q.choices[i] ?? ""}
+                  placeholder="Option text"
+                  multiline={false}
+                  onSave={(text) => onSave({ choiceIndex: String(i), choiceText: text })}
+                  className="ce"
+                />
+              </div>
+            ))}
+          </div>
+          <p className="hint">Select the circle next to the correct option.</p>
+        </>
+      )}
+
+      {q.kind === "TRUE_FALSE" && (
+        <>
+          <div onKeyDown={enter}>
             <Editable
               value={q.prompt ?? ""}
-              placeholder="Question"
+              placeholder="Statement"
               onSave={(prompt) => onSave({ prompt })}
-              className="block"
+              className="ce"
             />
-            <div className="mt-1.5 space-y-0.5">
-              {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="flex items-baseline gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onSave({ answerIndex: String(i) })}
-                    aria-pressed={q.answerIndex === i}
-                    title="Mark as the answer"
-                    className={`mt-0.5 grid h-[17px] w-[17px] shrink-0 place-items-center rounded-full text-[10px] font-semibold transition-colors ${
-                      q.answerIndex === i
-                        ? "bg-accent text-accent-ink"
-                        : "text-[var(--faint)] ring-1 ring-[var(--field)] ring-inset hover:ring-[var(--accent)]"
-                    }`}
-                  >
-                    {String.fromCharCode(65 + i)}
-                  </button>
-                  <Editable
-                    value={q.choices[i] ?? ""}
-                    placeholder={`Option ${String.fromCharCode(65 + i)}`}
-                    multiline={false}
-                    onSave={(text) =>
-                      onSave({ choiceIndex: String(i), choiceText: text })
-                    }
-                    className="min-w-0 flex-1"
-                  />
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-
-        {q.kind === "TRUE_FALSE" && (
-          <>
-            <div onKeyDown={enter}>
-              <Editable
-                value={q.prompt ?? ""}
-                placeholder="Statement"
-                onSave={(prompt) => onSave({ prompt })}
-                className="block"
-              />
-            </div>
-            <div className="mt-1.5 flex flex-wrap gap-1">
+          </div>
+          <div className="mt-2.5">
+            <span className="seg full">
               {tfLabels.map((option) => (
                 <button
                   key={option.value}
                   type="button"
                   onClick={() => onSave({ answerTf: option.value })}
                   aria-pressed={q.answerTf === option.value}
-                  className={`rounded-full px-2.5 py-0.5 text-[12px] transition-colors ${
-                    q.answerTf === option.value
-                      ? "bg-accent font-medium text-accent-ink"
-                      : "text-muted ring-1 ring-[var(--field)] ring-inset hover:text-foreground"
-                  }`}
+                  className={q.answerTf === option.value ? "on" : undefined}
                 >
                   {option.label}
                 </button>
               ))}
-            </div>
-          </>
-        )}
+            </span>
+          </div>
+        </>
+      )}
 
-        {q.kind === "MATCH" && (
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-            <div onKeyDown={enter} className="min-w-[7rem]">
-              <Editable
-                value={q.label ?? ""}
-                placeholder="Paragraph A"
-                multiline={false}
-                onSave={(label) => onSave({ label })}
-              />
-            </div>
+      {q.kind === "MATCH" && (
+        <>
+          <div onKeyDown={enter}>
+            <Editable
+              value={q.label ?? ""}
+              placeholder="e.g. Paragraph A"
+              multiline={false}
+              onSave={(label) => onSave({ label })}
+              className="ce"
+            />
+          </div>
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
             {letters.length === 0 ? (
-              <span className="text-[12px] text-[var(--faint)] italic">
-                add the lettered list first
-              </span>
+              <span className="hint">Add the lettered list above first.</span>
             ) : (
-              <div className="flex flex-wrap gap-1">
-                {letters.map((letter) => (
-                  <button
-                    key={letter}
-                    type="button"
-                    onClick={() => onSave({ answerLetter: letter })}
-                    aria-pressed={q.answerLetter === letter}
-                    className={`h-[22px] w-[22px] rounded-full text-[11.5px] font-semibold transition-colors ${
-                      q.answerLetter === letter
-                        ? "bg-accent text-accent-ink"
-                        : "text-[var(--faint)] ring-1 ring-[var(--field)] ring-inset hover:text-foreground"
-                    }`}
-                  >
-                    {letter}
-                  </button>
-                ))}
-              </div>
+              letters.map((letter) => (
+                <button
+                  key={letter}
+                  type="button"
+                  onClick={() => onSave({ answerLetter: letter })}
+                  aria-pressed={q.answerLetter === letter}
+                  className={`btn sm ${q.answerLetter === letter ? "pri" : "out"}`}
+                >
+                  {letter}
+                </button>
+              ))
             )}
           </div>
-        )}
+        </>
+      )}
 
-        {q.kind === "GAP" && (
-          <>
+      {q.kind === "GAP" && (
+        <>
+          <Editable
+            value={q.sentence ?? ""}
+            placeholder={`Sentence with {${q.number}} — leave empty if the gap is in the passage`}
+            onSave={(sentence) => onSave({ sentence })}
+            className="ce"
+          />
+          <p className="lbl mt-2.5">Accepted answers</p>
+          <div onKeyDown={enter}>
             <Editable
-              value={q.sentence ?? ""}
-              placeholder={`Sentence with {${q.number}} — or leave empty if the gap is in the passage`}
-              onSave={(sentence) => onSave({ sentence })}
-              className="block"
+              value={q.accepted.join(" / ")}
+              placeholder="the answer / a variant"
+              multiline={false}
+              onSave={(accepted) => onSave({ accepted })}
+              className="ce"
             />
-            <div
-              onKeyDown={enter}
-              className="mt-1 flex flex-wrap items-baseline gap-2 text-[12.5px]"
-            >
-              <span className="text-[var(--faint)]">Answer</span>
-              <Editable
-                value={q.accepted.join(" / ")}
-                placeholder="the answer / a variant"
-                multiline={false}
-                onSave={(accepted) => onSave({ accepted })}
-                className="font-medium"
-              />
-            </div>
-          </>
-        )}
+          </div>
+          <p className="hint">
+            Separate answers that both earn the mark with /. Or press Enter in
+            the last field to add the next question.
+          </p>
+        </>
+      )}
 
-        {problems.length > 0 && (
-          <ul className="mt-1.5 space-y-0.5">
-            {problems.map((problem, i) => (
-              <li
-                key={i}
-                className={`text-[12px] ${
-                  problem.level === "error"
-                    ? "text-[var(--bad)]"
-                    : "text-[var(--faint)]"
-                }`}
-              >
-                {problem.message}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <button
-        type="button"
-        onClick={onDelete}
-        aria-label={`Delete question ${q.number}`}
-        className="mt-0.5 hidden h-5 w-5 place-items-center self-start rounded text-[13px] text-[var(--faint)] hover:text-[var(--bad)] group-hover:grid"
-      >
-        ×
-      </button>
+      {error && (
+        <p className="err">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 8v4M12 16h.01" />
+          </svg>
+          {error.message}
+        </p>
+      )}
+      {!error && warning && <p className="err w">{warning.message}</p>}
     </div>
   );
 }

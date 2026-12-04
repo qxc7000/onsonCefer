@@ -1,155 +1,177 @@
 "use client";
 
-import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { STATUS_LABEL, type Row, type Status, ago, titleOf } from "@/lib/admin/library";
 import { NewPaper } from "@/components/admin/NewPaper";
 
 /**
- * Every paper, one line each.
+ * Every paper, as a table.
  *
- * Rows rather than cards because the catalogue is meant to grow past forty
- * papers, and a card list of forty is a scroll. The only colour is on a
- * paper's state; progress is a number, because a number is exact and a bar
- * is not.
+ * A table rather than cards because the catalogue is meant to grow past
+ * forty, and the columns are what you compare: how far each one has got,
+ * and whether it is live. Progress is a number beside a bar — the number is
+ * exact, the bar is the glance.
  */
 export function Library({ rows }: { rows: Row[] }) {
+  const router = useRouter();
   const [exam, setExam] = useState<"all" | Row["exam"]>("all");
   const [skill, setSkill] = useState<"all" | Row["skill"]>("all");
 
-  const shown = useMemo(
-    () =>
-      rows
-        .filter((r) => exam === "all" || r.exam === exam)
-        .filter((r) => skill === "all" || r.skill === skill),
-    [rows, exam, skill],
+  const shown = rows
+    .filter((r) => exam === "all" || r.exam === exam)
+    .filter((r) => skill === "all" || r.skill === skill);
+
+  const resume = rows.find(
+    (r) => r.status === "in-progress" || r.status === "not-started",
   );
 
-  // Picking work back up is the most common reason to open this page.
-  const resume = rows.find((r) => r.status === "in-progress" || r.status === "not-started");
-
   return (
-    <div className="mx-auto w-full max-w-4xl px-6 py-7">
-      <header className="flex items-center justify-between gap-4">
-        <span className="text-[15px] font-semibold tracking-[-0.02em]">
+    <>
+      <header className="appbar">
+        <span className="brand">
+          <span className="logo">oC</span>
           onsonCefer
         </span>
+        <span className="flex-1" />
         <NewPaper />
       </header>
 
-      {resume && (
-        <Link
-          href={`/admin/papers/${resume.id}`}
-          className="mt-5 flex items-baseline gap-2 text-[13px] text-muted transition-colors hover:text-foreground"
-        >
-          <span className="text-[var(--faint)]">Continue</span>
-          <span className="truncate font-medium text-foreground">
-            {titleOf(resume)}
+      <div className="lib">
+        <div className="ph">
+          <h1>Papers</h1>
+          <span className="muted sm">
+            {rows.length === 0
+              ? ""
+              : `${rows.length} paper${rows.length === 1 ? "" : "s"}`}
           </span>
-          <span className="a-num shrink-0 text-[var(--faint)]">
-            {resume.done} / {resume.target}
-          </span>
-        </Link>
-      )}
+        </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
-        <Chips
-          value={exam}
-          onChange={setExam}
-          options={[
-            { id: "all", label: "All" },
-            { id: "ielts-academic", label: "IELTS" },
-            { id: "multilevel", label: "Multilevel" },
-          ]}
-        />
-        <Chips
-          value={skill}
-          onChange={setSkill}
-          options={[
-            { id: "all", label: "All" },
-            { id: "listening", label: "Listening" },
-            { id: "reading", label: "Reading" },
-            { id: "writing", label: "Writing" },
-            { id: "speaking", label: "Speaking" },
-          ]}
-        />
+        {resume && (
+          <button
+            type="button"
+            onClick={() => router.push(`/admin/papers/${resume.id}`)}
+            className="card resume w-full text-left"
+          >
+            <span className="ri" aria-hidden>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M9 18V5l12-2v13" />
+                <circle cx="6" cy="18" r="3" />
+                <circle cx="18" cy="16" r="3" />
+              </svg>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] text-[var(--mut)]">Continue</span>
+              <span className="block truncate font-medium">{titleOf(resume)}</span>
+            </span>
+            <span className="pc ed-hide">
+              {resume.done} / {resume.target}
+              <Bar done={resume.done} target={resume.target} />
+            </span>
+          </button>
+        )}
+
+        <div className="toolbar">
+          <Seg
+            value={exam}
+            onChange={setExam}
+            options={[
+              { id: "all", label: "All" },
+              { id: "ielts-academic", label: "IELTS" },
+              { id: "multilevel", label: "Multilevel" },
+            ]}
+          />
+          <Seg
+            value={skill}
+            onChange={setSkill}
+            options={[
+              { id: "all", label: "All" },
+              { id: "listening", label: "Listening" },
+              { id: "reading", label: "Reading" },
+              { id: "writing", label: "Writing" },
+              { id: "speaking", label: "Speaking" },
+            ]}
+          />
+        </div>
+
+        <div className="card overflow-hidden">
+          {rows.length === 0 ? (
+            <p className="empty">No papers yet. Create one to start.</p>
+          ) : shown.length === 0 ? (
+            <p className="empty">No papers match these filters.</p>
+          ) : (
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>Paper</th>
+                  <th className="hx">Exam</th>
+                  <th className="hx">Section</th>
+                  <th>Progress</th>
+                  <th>Status</th>
+                  <th className="hx r">Edited</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((row) => (
+                  <tr
+                    key={row.id}
+                    onClick={() => router.push(`/admin/papers/${row.id}`)}
+                    tabIndex={0}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") router.push(`/admin/papers/${row.id}`);
+                    }}
+                  >
+                    <td>
+                      <span className={`tt${row.title.trim() === "" ? " u" : ""}`}>
+                        {titleOf(row)}
+                      </span>
+                    </td>
+                    <td className="hx muted">{row.examName}</td>
+                    <td className="hx muted">{row.skillName}</td>
+                    <td>
+                      <span className="pc">
+                        {row.done} / {row.target}
+                        <span className="muted ed-hide">{row.unit}</span>
+                        <Bar done={row.done} target={row.target} />
+                      </span>
+                    </td>
+                    <td>
+                      <Badge status={row.status} />
+                    </td>
+                    <td className="hx r muted sm">{ago(row.updatedAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
       </div>
-
-      {rows.length === 0 ? (
-        <p className="mt-10 text-[13.5px] text-muted">No papers yet.</p>
-      ) : shown.length === 0 ? (
-        <p className="mt-10 text-[13.5px] text-muted">
-          Nothing matches those filters.
-        </p>
-      ) : (
-        <ul className="mt-5 border-t border-line">
-          {shown.map((row) => (
-            <li key={row.id} className="border-b border-line">
-              <Link
-                href={`/admin/papers/${row.id}`}
-                className="group grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-2.5 transition-colors hover:bg-[var(--well)] sm:grid-cols-[1fr_9.5rem_4.5rem_6rem_3rem]"
-              >
-                <span className="truncate text-[13.5px] font-medium">
-                  {titleOf(row)}
-                </span>
-
-                <span className="truncate text-[12.5px] text-[var(--faint)]">
-                  {row.examName} · {row.skillName}
-                </span>
-
-                <span className="a-num text-[12.5px] text-muted sm:text-right">
-                  {row.done} / {row.target}
-                  <span className="text-[var(--faint)]">{row.unit}</span>
-                </span>
-
-                <span className="sm:text-right">
-                  <StatusWord status={row.status} />
-                </span>
-
-                <span className="a-num hidden text-[12px] text-[var(--faint)] sm:block sm:text-right">
-                  {ago(row.updatedAt)}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    </>
   );
 }
 
-/**
- * State as a word, not a tile. A draft with errors is only "in progress" —
- * the number beside it already says how far there is to go, and colouring
- * unfinished work red says nothing true.
- */
-function StatusWord({ status }: { status: Status }) {
-  const label = STATUS_LABEL[status];
-
-  if (status === "live") {
-    return (
-      <span className="inline-block rounded-full bg-accent px-2 py-0.5 text-[11.5px] font-medium text-accent-ink">
-        {label}
-      </span>
-    );
-  }
-  if (status === "ready") {
-    return (
-      <span className="inline-block rounded-full px-2 py-0.5 text-[11.5px] font-medium text-link ring-1 ring-[var(--accent)]/45 ring-inset">
-        {label}
-      </span>
-    );
-  }
+function Bar({ done, target }: { done: number; target: number }) {
+  const pct = Math.min(100, target === 0 ? 0 : (done / target) * 100);
   return (
-    <span
-      className={`text-[12.5px] ${status === "not-started" ? "text-[var(--faint)]" : "text-muted"}`}
-    >
-      {label}
+    <span className="bar" aria-hidden>
+      <i style={{ width: `${pct}%` }} />
     </span>
   );
 }
 
-function Chips<T extends string>({
+/** State as a word with a dot. A draft with errors is only "in progress". */
+function Badge({ status }: { status: Status }) {
+  const tone =
+    status === "live" ? " b-lv" : status === "ready" ? " b-rd" : status === "in-progress" ? " b-ip" : "";
+  return (
+    <span className={`badge${tone}`}>
+      <i aria-hidden />
+      {STATUS_LABEL[status]}
+    </span>
+  );
+}
+
+function Seg<T extends string>({
   value,
   onChange,
   options,
@@ -159,22 +181,18 @@ function Chips<T extends string>({
   options: { id: T; label: string }[];
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <span className="seg">
       {options.map((option) => (
         <button
           key={option.id}
           type="button"
           onClick={() => onChange(option.id)}
           aria-pressed={value === option.id}
-          className={`rounded-full px-2.5 py-1 text-[12.5px] transition-colors ${
-            value === option.id
-              ? "bg-[var(--soft)] font-medium text-[var(--on-soft)]"
-              : "text-muted hover:text-foreground"
-          }`}
+          className={value === option.id ? "on" : undefined}
         >
           {option.label}
         </button>
       ))}
-    </div>
+    </span>
   );
 }

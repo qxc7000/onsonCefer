@@ -56,10 +56,10 @@ export function Editable({
         const next = (event.target as HTMLElement).textContent ?? "";
         if (next !== value) onSave(next);
       }}
-      // `empty:` keys off the live DOM rather than the value prop, so the
-      // placeholder vanishes the moment you type instead of lingering over
-      // your text until the save round-trips.
-      className={`cursor-text rounded-[5px] outline-none transition-colors empty:text-muted/70 empty:italic focus:bg-[color-mix(in_oklab,var(--accent)_10%,transparent)] empty:before:content-[attr(data-placeholder)] hover:bg-[color-mix(in_oklab,var(--accent)_6%,transparent)] ${className}`}
+      // The placeholder is drawn by `.ce:empty::before` from the stylesheet,
+      // which keys off the live DOM — so it disappears the moment you type
+      // rather than lingering over your text until the save round-trips.
+      className={className}
     >
       {value}
     </Tag>

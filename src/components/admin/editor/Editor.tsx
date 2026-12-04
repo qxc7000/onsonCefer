@@ -142,17 +142,14 @@ export function Editor({ paper }: { paper: Paper }) {
   const visible = seen ? errors : [];
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <>
       {/* ------------------------------------------------------- frame -- */}
-      <header className="sticky top-0 z-20 border-b border-line bg-panel/92 backdrop-blur-xl">
-        <div className="flex h-11 items-center gap-3 px-4">
-          <Link
-            href="/admin"
-            aria-label="All papers"
-            className="shrink-0 text-[14px] text-muted transition-colors hover:text-foreground"
-          >
-            ←
+      <header className="appbar">
+        <span className="crumb">
+          <Link href="/admin" className="cl">
+            Papers
           </Link>
+          <span className="muted">/</span>
 
           <Editable
             value={paper.title}
@@ -170,63 +167,65 @@ export function Editor({ paper }: { paper: Paper }) {
                 router.refresh();
               })
             }
-            className="min-w-0 truncate text-[14px] font-semibold"
+            className="ttl"
           />
+        </span>
 
+        <div className="relative">
           <button
             type="button"
             onClick={() => setSettings((was) => !was)}
             aria-expanded={settings}
             aria-label="Paper settings"
-            className="shrink-0 rounded px-1 text-[15px] leading-none text-[var(--faint)] hover:text-foreground"
+            className="btn ico sm"
           >
-            ⋯
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <circle cx="5" cy="12" r="1" />
+              <circle cx="12" cy="12" r="1" />
+              <circle cx="19" cy="12" r="1" />
+            </svg>
           </button>
+          {settings && (
+            <Settings
+              paper={paper}
+              minutes={minutes(section.seconds)}
+              onClose={() => setSettings(false)}
+            />
+          )}
+        </div>
 
-          <span className="hidden shrink-0 text-[12px] text-[var(--faint)] sm:inline">
-            {spec.name} · {section.name}
-          </span>
+        <span className="badge ed-hide">
+          {spec.name} · {section.name}
+        </span>
 
-          <span className="ml-auto flex items-center gap-3">
-            <span className="a-num hidden text-[12.5px] text-muted sm:inline">
-              {done} / {target}
-              {left > 0 && (
-                <span className="text-[var(--faint)]"> · {left} to go</span>
-              )}
-            </span>
-            <span
-              className={`text-[11.5px] text-[var(--faint)] transition-opacity ${saving ? "opacity-100" : "opacity-0"}`}
+        <span className="flex-1" />
+
+        <span className="progi ed-hide">
+          {done} / {target}
+          {left > 0 && <span className="muted">{left} to go</span>}
+        </span>
+
+        <span className="saved">{saving ? "Saved" : ""}</span>
+
+        <span className="seg">
+          {[
+            { on: false, label: "Edit" },
+            { on: true, label: "Preview" },
+          ].map((option) => (
+            <button
+              key={option.label}
+              type="button"
+              onClick={() => setPreview(option.on)}
+              disabled={paper.published && !option.on}
+              aria-pressed={preview === option.on}
+              className={preview === option.on ? "on" : undefined}
             >
-              Saved
-            </span>
+              {option.label}
+            </button>
+          ))}
+        </span>
 
-            <span className="flex rounded-full bg-[var(--well)] p-0.5 text-[12px]">
-              {[
-                { on: false, label: "Edit" },
-                { on: true, label: "Preview" },
-              ].map((option) => (
-                <button
-                  key={option.label}
-                  type="button"
-                  onClick={() => setPreview(option.on)}
-                  disabled={paper.published && !option.on}
-                  aria-pressed={preview === option.on}
-                  className={`rounded-full px-2.5 py-0.5 transition-colors disabled:opacity-40 ${
-                    preview === option.on
-                      ? "bg-[var(--card)] font-medium shadow-[var(--shadow)]"
-                      : "text-muted"
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </span>
-
-            <form
-              action={setPublished}
-              onSubmit={() => setShowAll(true)}
-              className="shrink-0"
-            >
+        <form action={setPublished} onSubmit={() => setShowAll(true)}>
               <input type="hidden" name="id" value={paper.id} />
               <input
                 type="hidden"
@@ -241,86 +240,71 @@ export function Editor({ paper }: { paper: Paper }) {
                     setShowAll(true);
                   }
                 }}
-                className="a-btn a-btn--primary a-btn--sm"
-              >
-                {paper.published ? "Unpublish" : "Publish"}
-              </button>
-            </form>
-          </span>
-        </div>
-
-        <nav
-          aria-label="Parts"
-          className="flex gap-0.5 overflow-x-auto px-3 pb-1.5"
-        >
-          {paper.parts.map((p, i) => {
-            const count = p.groups.reduce((n, g) => n + g.questions.length, 0);
-            const bad =
-              seen &&
-              errors.some((e) => e.where.startsWith(`Part ${p.number}`));
-            return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setIndex(i)}
-                aria-current={i === index ? "true" : undefined}
-                className={`flex shrink-0 items-baseline gap-1.5 rounded-[7px] px-2.5 py-1 text-[12.5px] transition-colors ${
-                  i === index
-                    ? "bg-[var(--well)] font-medium"
-                    : "text-muted hover:text-foreground"
-                }`}
-              >
-                Part {p.number}
-                {p.title.trim() !== "" && (
-                  <span className="hidden max-w-[10rem] truncate text-[11.5px] text-[var(--faint)] md:inline">
-                    {p.title}
-                  </span>
-                )}
-                {counted && <span className="a-num text-[11px] text-[var(--faint)]">{count}</span>}
-                {bad && <span className="h-1 w-1 rounded-full bg-[var(--bad)]" />}
-              </button>
-            );
-          })}
-        </nav>
-
-        {settings && (
-          <Settings
-            paper={paper}
-            minutes={minutes(section.seconds)}
-            onClose={() => setSettings(false)}
-          />
-        )}
-
-        {showAll && errors.length > 0 && (
-          <div className="border-t border-line bg-[var(--card)] px-4 py-2.5">
-            <p className="text-[12.5px] font-medium text-[var(--bad)]">
-              {errors.length} to fix before this can be published
-            </p>
-            <ul className="mt-1 space-y-0.5">
-              {errors.slice(0, 8).map((problem, i) => (
-                <li key={i} className="text-[12.5px] text-muted">
-                  <span className="font-medium">{problem.where}</span>{" "}
-                  {problem.message}
-                </li>
-              ))}
-            </ul>
-            {warnings.length > 0 && (
-              <p className="mt-1.5 text-[12px] text-[var(--faint)]">
-                {warnings.length} warning
-                {warnings.length === 1 ? "" : "s"} — won&rsquo;t block publishing
-              </p>
-            )}
-          </div>
-        )}
+            className="btn pri sm"
+          >
+            {paper.published ? "Unpublish" : "Publish"}
+          </button>
+        </form>
       </header>
+
+      <nav aria-label="Parts" className="ptabs">
+        {paper.parts.map((p, i) => {
+          const count = p.groups.reduce((n, g) => n + g.questions.length, 0);
+          const bad =
+            seen && errors.some((e) => partOf(e.where) === p.number);
+          return (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setIndex(i)}
+              aria-current={i === index ? "true" : undefined}
+              className={`ptab${i === index ? " on" : ""}`}
+            >
+              Part {p.number}
+              {counted && <span className="ct">{count}</span>}
+              {bad && <span className="dot" aria-label="has an error" />}
+            </button>
+          );
+        })}
+      </nav>
+
+      {showAll && errors.length > 0 && (
+        <div className="border-b border-[var(--bd)] px-4 py-2.5">
+          <p className="text-[13px] font-medium text-[var(--red)]">
+            {errors.length} to fix before this can be published
+          </p>
+          <div className="mt-1">
+            {errors.slice(0, 8).map((problem, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => {
+                  const n = partOf(problem.where);
+                  if (n) setIndex(n - 1);
+                }}
+                className="issue"
+              >
+                <span className="badge">{problem.where}</span>
+                {problem.message}
+              </button>
+            ))}
+          </div>
+          {warnings.length > 0 && (
+            <p className="hint">
+              {warnings.length} warning{warnings.length === 1 ? "" : "s"} —
+              won&rsquo;t block publishing
+            </p>
+          )}
+        </div>
+      )}
 
       {/* -------------------------------------------------------- body -- */}
       {preview ? (
         <PreviewFrame paperId={paper.id} />
       ) : (
-        <div className="flex flex-1 flex-col lg:grid lg:grid-cols-2 lg:gap-px lg:bg-line">
+        <div className="two">
           {/* ---- left: what the candidate reads or hears ---- */}
-          <section className="bg-panel px-6 py-7">
+          <section className="paper">
             {paper.skill === "listening" && (
               <div className="mb-6">
                 <AttachFile
@@ -331,7 +315,7 @@ export function Editor({ paper }: { paper: Paper }) {
                   currentName={part.audioName}
                   onAttached={attachFile}
                 />
-                <p className="mt-1.5 text-[11.5px] text-[var(--faint)]">
+                <p className="hint">
                   {section.audioPlays === 1
                     ? "Played once"
                     : section.audioPlays === 2
@@ -356,7 +340,7 @@ export function Editor({ paper }: { paper: Paper }) {
               }
               multiline={false}
               onSave={(title) => savePart({ title })}
-              className="exam-type block text-center text-[19px] font-semibold"
+              className="ptitle"
             />
 
             <Editable
@@ -364,23 +348,22 @@ export function Editor({ paper }: { paper: Paper }) {
               value={part.intro ?? ""}
               placeholder="Lead-in, if the paper has one"
               onSave={(intro) => savePart({ intro })}
-              className="exam-type mt-3 block text-[15px] leading-7 italic"
+              className="ce italic"
             />
 
-            <div className={`mt-4 ${paper.skill === "speaking" ? "space-y-1" : "space-y-3"}`}>
+            <div className="mt-4">
               {part.paragraphs.map((paragraph) => (
-                <div key={paragraph.id} className="group relative">
-                  <p className="exam-type text-[15.5px] leading-[1.75]">
-                    {paper.skill === "reading" && (
-                      <Editable
-                        value={paragraph.label ?? ""}
-                        placeholder="A"
-                        multiline={false}
-                        onSave={(label) => saveParagraph(paragraph.id, { label })}
-                        className="mr-2 font-semibold"
-                      />
-                    )}
+                <div key={paragraph.id} className="para group">
+                  {paper.skill === "reading" && (
                     <Editable
+                      value={paragraph.label ?? ""}
+                      placeholder=""
+                      multiline={false}
+                      onSave={(label) => saveParagraph(paragraph.id, { label })}
+                      className="plab"
+                    />
+                  )}
+                  <Editable
                       value={paragraph.text}
                       placeholder={
                         paper.skill === "speaking"
@@ -389,14 +372,14 @@ export function Editor({ paper }: { paper: Paper }) {
                             ? "The task"
                             : "Text. Write {14} where a gap goes."
                       }
-                      onSave={(text) => saveParagraph(paragraph.id, { text })}
-                    />
-                  </p>
+                    onSave={(text) => saveParagraph(paragraph.id, { text })}
+                    className="ce"
+                  />
                   <button
                     type="button"
                     onClick={() => run(deleteParagraph, { id: paragraph.id })}
-                    aria-label="Delete"
-                    className="absolute top-1 -right-1 hidden h-5 w-5 place-items-center rounded text-[13px] text-[var(--faint)] hover:text-[var(--bad)] group-hover:grid"
+                    aria-label="Delete this paragraph"
+                    className="btn ico sm mt-1 opacity-0 group-hover:opacity-100"
                   >
                     ×
                   </button>
@@ -407,16 +390,16 @@ export function Editor({ paper }: { paper: Paper }) {
             <button
               type="button"
               onClick={() => run(addParagraph, {})}
-              className="mt-3 text-[12.5px] text-muted transition-colors hover:text-link"
+              className="btn out sm mt-2"
             >
               + {paper.skill === "speaking" ? "Add a prompt" : "Add paragraph"}
             </button>
 
             {paper.skill === "writing" && (
-              <div className="mt-7 border-t border-line pt-5">
-                <p className="mb-1.5 text-[11px] font-semibold tracking-[0.06em] text-[var(--faint)] uppercase">
-                  Chart or diagram
-                </p>
+              <div className="sh-wrap mt-7">
+                <div className="sh">
+                  <h3>Chart or diagram</h3>
+                </div>
                 <AttachFile
                   kind="image"
                   partId={part.id}
@@ -430,13 +413,13 @@ export function Editor({ paper }: { paper: Paper }) {
           </section>
 
           {/* ---- right: what the candidate does ---- */}
-          <section className="border-t border-line bg-panel px-6 py-7 lg:border-t-0">
+          <section className="side">
             <Editable
               as="p"
               value={part.instruction}
               placeholder="Instruction for this part"
               onSave={(instruction) => savePart({ instruction })}
-              className="exam-type mb-5 block text-[14px] leading-6"
+              className="ce mb-4"
             />
 
             {paper.skill === "writing" && (
@@ -456,21 +439,19 @@ export function Editor({ paper }: { paper: Paper }) {
             {counted && (
               <>
                 {part.options.length > 0 && (
-                  <div className="mb-5 rounded-[10px] bg-[var(--well)] px-4 py-3">
+                  <div className="card mb-4 p-3.5">
                     <Editable
                       as="p"
                       value={part.optionsTitle ?? ""}
                       placeholder="List of Headings"
                       multiline={false}
                       onSave={(optionsTitle) => savePart({ optionsTitle })}
-                      className="mb-1.5 block text-center text-[13px] font-semibold"
+                      className="ce mb-1.5 text-center font-semibold"
                     />
-                    <ul className="exam-type space-y-0.5 text-[14.5px]">
+                    <ul>
                       {part.options.map((option) => (
-                        <li key={option.id} className="group flex gap-2">
-                          <span className="shrink-0 font-semibold">
-                            {option.letter})
-                          </span>
+                        <li key={option.id} className="orow group">
+                          <span className="olet">{option.letter}</span>
                           <Editable
                             value={option.text}
                             placeholder="Heading"
@@ -480,23 +461,22 @@ export function Editor({ paper }: { paper: Paper }) {
                                 [`option-${option.id}`]: text,
                               })
                             }
-                            className="min-w-0 flex-1"
+                            className="ce"
                           />
                           <button
                             type="button"
                             onClick={() => run(deleteOption, { id: option.id })}
                             aria-label={`Delete option ${option.letter}`}
-                            className="hidden shrink-0 text-[var(--faint)] hover:text-[var(--bad)] group-hover:block"
+                            className="btn ico sm opacity-0 group-hover:opacity-100"
                           >
                             ×
                           </button>
                         </li>
                       ))}
                     </ul>
-                    <p className="a-num mt-2 text-[11.5px] text-[var(--faint)]">
+                    <p className="hint">
                       {part.options.length} options ·{" "}
-                      {questions.filter((q) => q.kind === "MATCH").length}{" "}
-                      questions
+                      {questions.filter((q) => q.kind === "MATCH").length} questions
                     </p>
                   </div>
                 )}
@@ -504,12 +484,12 @@ export function Editor({ paper }: { paper: Paper }) {
                 <button
                   type="button"
                   onClick={() => run(addOption, {})}
-                  className="mb-5 block text-[12.5px] text-muted transition-colors hover:text-link"
+                  className="btn out sm mb-4"
                 >
                   + {part.options.length === 0 ? "Lettered list (for matching)" : "Option"}
                 </button>
 
-                <div className="divide-y divide-line border-y border-line">
+                <div className="card qc">
                   {questions.map((q) => (
                     <Question
                       key={q.id}
@@ -534,16 +514,14 @@ export function Editor({ paper }: { paper: Paper }) {
                   ))}
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center gap-1.5">
-                  <span className="mr-1 text-[11.5px] text-[var(--faint)]">
-                    Add {done + 1}
-                  </span>
+                <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                  <span className="muted sm mr-1">Add {done + 1}</span>
                   {KINDS.map((kind) => (
                     <button
                       key={kind.id}
                       type="button"
                       onClick={() => run(addQuestion, { kind: kind.id })}
-                      className="rounded-full px-2.5 py-1 text-[12px] text-muted ring-1 ring-[var(--field)] transition-colors ring-inset hover:text-foreground hover:ring-[var(--accent)]"
+                      className="btn out sm"
                     >
                       {kind.label}
                     </button>
@@ -553,7 +531,7 @@ export function Editor({ paper }: { paper: Paper }) {
             )}
 
             {seen && visible.length > 0 && (
-              <ul className="mt-6 space-y-1 border-t border-line pt-4">
+              <ul className="mt-4">
                 {visible
                   .filter(
                     (p) =>
@@ -561,7 +539,7 @@ export function Editor({ paper }: { paper: Paper }) {
                       questionOf(p.where) === null,
                   )
                   .map((problem, i) => (
-                    <li key={i} className="text-[12.5px] text-[var(--bad)]">
+                    <li key={i} className="err">
                       {problem.message}
                     </li>
                   ))}
@@ -572,7 +550,7 @@ export function Editor({ paper }: { paper: Paper }) {
               (p) =>
                 partOf(p.where) === part.number && questionOf(p.where) === null,
             ) && (
-              <ul className="mt-3 space-y-1">
+              <ul className="mt-2">
                 {warnings
                   .filter(
                     (p) =>
@@ -580,7 +558,7 @@ export function Editor({ paper }: { paper: Paper }) {
                       questionOf(p.where) === null,
                   )
                   .map((problem, i) => (
-                    <li key={i} className="text-[12px] text-[var(--faint)]">
+                    <li key={i} className="err w">
                       {problem.message}
                     </li>
                   ))}
@@ -589,7 +567,7 @@ export function Editor({ paper }: { paper: Paper }) {
           </section>
         </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -598,27 +576,27 @@ export function Editor({ paper }: { paper: Paper }) {
 /** The candidate's answer box, shown but not usable — it is theirs, not yours. */
 function WritingSide({ words, time }: { words: number | null; time: string }) {
   return (
-    <div className="rounded-[10px] border border-dashed border-line px-4 py-6 text-center">
-      <p className="text-[12.5px] text-[var(--faint)]">
-        The candidate writes here
-      </p>
-      <p className="a-num mt-1 text-[12px] text-[var(--faint)]">
-        {words ?? "—"} words · {time} for both tasks
-      </p>
+    <div className="card wbox grid place-items-center p-6 text-center">
+      <div>
+        <p className="muted sm">Candidates type their answer here</p>
+        <p className="hint">
+          {words ?? "—"} words · {time} for both tasks
+        </p>
+      </div>
     </div>
   );
 }
 
 function SpeakingSide({ prep, speak }: { prep: number | null; speak: number | null }) {
   return (
-    <div className="rounded-[10px] border border-dashed border-line px-4 py-6 text-center">
-      <p className="text-[12.5px] text-[var(--faint)]">
-        The candidate speaks here
-      </p>
-      <p className="a-num mt-1 text-[12px] text-[var(--faint)]">
-        {prep ? `${prep}s to prepare · ` : ""}
-        {speak ? `${speak}s to talk` : "no timings set"}
-      </p>
+    <div className="card grid place-items-center p-6 text-center">
+      <div>
+        <p className="muted sm">Candidates record their answer here</p>
+        <p className="hint">
+          {prep ? `${prep}s to prepare · ` : ""}
+          {speak ? `${speak}s to talk` : "no timings set"}
+        </p>
+      </div>
     </div>
   );
 }
@@ -634,42 +612,48 @@ function Settings({
   onClose: () => void;
 }) {
   return (
-    <div className="border-t border-line bg-[var(--card)] px-4 py-3">
-      <form action={updatePaper} className="flex flex-wrap items-end gap-3">
+    <div className="pop">
+      <h4>Paper settings</h4>
+      <form action={updatePaper}>
         <input type="hidden" name="id" value={paper.id} />
         <input type="hidden" name="title" value={paper.title} />
         <input type="hidden" name="minutes" value={Math.round(paper.seconds / 60)} />
-        <label className="flex flex-col gap-1">
-          <span className="text-[11px] font-semibold tracking-[0.06em] text-[var(--faint)] uppercase">
+
+        <div className="field">
+          <label className="lbl" htmlFor="slug">
             Web address
-          </span>
+          </label>
           <input
+            id="slug"
             name="slug"
             defaultValue={paper.slug}
-            className="a-input w-56 font-mono text-[12.5px]"
+            className="input font-mono text-[13px]"
           />
-        </label>
-        <label className="flex min-w-[14rem] flex-1 flex-col gap-1">
-          <span className="text-[11px] font-semibold tracking-[0.06em] text-[var(--faint)] uppercase">
+        </div>
+
+        <div className="field">
+          <label className="lbl" htmlFor="summary">
             Summary
-          </span>
+          </label>
           <input
+            id="summary"
             name="summary"
             defaultValue={paper.summary}
-            className="a-input text-[12.5px]"
+            className="input"
           />
-        </label>
-        <span className="pb-2 text-[12px] text-[var(--faint)]">{minutes}</span>
-        <button type="submit" className="a-btn a-btn--soft a-btn--sm">
-          Save
-        </button>
-        <button
-          type="button"
-          onClick={onClose}
-          className="pb-2 text-[12px] text-muted hover:text-foreground"
-        >
-          Close
-        </button>
+          <p className="hint">Shown under the title in the list of papers.</p>
+        </div>
+
+        <p className="hint">{minutes}, set by the exam.</p>
+
+        <div className="ft">
+          <button type="button" onClick={onClose} className="btn out sm">
+            Cancel
+          </button>
+          <button type="submit" className="btn pri sm">
+            Save
+          </button>
+        </div>
       </form>
     </div>
   );

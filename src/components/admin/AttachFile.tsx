@@ -37,6 +37,8 @@ export function AttachFile({
   const accept =
     kind === "audio" ? "audio/*,.mp3,.m4a,.ogg,.wav,.webm" : "image/*,.png,.jpg,.jpeg,.webp";
   const noun = kind === "audio" ? "recording" : "image";
+  const formats = kind === "audio" ? "MP3 or WAV" : "PNG or JPG";
+  const [over, setOver] = useState(false);
 
   async function send(file: File) {
     setError(null);
@@ -84,7 +86,7 @@ export function AttachFile({
   const working = uploading || busy;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div>
       <input
         ref={pick}
         type="file"
@@ -99,51 +101,85 @@ export function AttachFile({
       />
 
       {current ? (
-        <div className="flex flex-wrap items-center gap-2.5 rounded-[11px] bg-[var(--well)] px-3 py-2.5">
-          <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium">
-            {currentName ?? current}
-          </span>
-          <button
-            type="button"
-            onClick={() => pick.current?.click()}
-            disabled={working}
-            className="a-btn a-btn--ghost a-btn--sm"
-          >
-            Replace
-          </button>
-          <button
-            type="button"
-            onClick={clear}
-            disabled={working}
-            className="text-[12.5px] text-muted hover:text-[var(--bad)]"
-          >
-            Remove
-          </button>
+        <div className="card file">
+          <div className="fr">
+            <span className="fi" aria-hidden>
+              {kind === "audio" ? (
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M9 18V5l12-2v13" />
+                  <circle cx="6" cy="18" r="3" />
+                  <circle cx="18" cy="16" r="3" />
+                </svg>
+              ) : (
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <circle cx="9" cy="9" r="2" />
+                  <path d="m21 15-5-5L5 21" />
+                </svg>
+              )}
+            </span>
+            <span className="fn flex-1">{currentName ?? current}</span>
+            <button
+              type="button"
+              onClick={() => pick.current?.click()}
+              disabled={working}
+              className="btn out sm"
+            >
+              Change
+            </button>
+            <button
+              type="button"
+              onClick={clear}
+              disabled={working}
+              className="btn gh danger sm"
+            >
+              Remove
+            </button>
+          </div>
+
+          {kind === "audio" ? (
+            <audio controls src={`/api/media/${current}`} />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element -- a served file id
+            <img src={`/api/media/${current}`} alt={currentName ?? "Attached image"} />
+          )}
         </div>
       ) : (
         <button
           type="button"
           onClick={() => pick.current?.click()}
           disabled={working}
-          className="w-full rounded-[11px] border border-dashed border-line py-3.5 text-[13px] font-medium text-muted transition-colors hover:border-accent hover:text-link disabled:opacity-50"
+          onDragOver={(event) => {
+            event.preventDefault();
+            setOver(true);
+          }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setOver(false);
+            const file = event.dataTransfer.files?.[0];
+            if (file) void send(file);
+          }}
+          className={`drop${over ? " over" : ""}`}
         >
-          {working ? `Uploading…` : `+ Add the ${noun}`}
+          <span className="di" aria-hidden>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M12 3v12M8 7l4-4 4 4" />
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            </svg>
+          </span>
+          {working ? (
+            <b>Uploading…</b>
+          ) : (
+            <>
+              <b>Drop the {noun} here</b>
+              <span>or click to choose · {formats}</span>
+            </>
+          )}
         </button>
       )}
 
-      {current && kind === "audio" && (
-        <audio controls src={`/api/media/${current}`} className="w-full" />
-      )}
-      {current && kind === "image" && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={`/api/media/${current}`}
-          alt={currentName ?? "The chart this task is about"}
-          className="max-h-56 w-full rounded-[11px] object-contain"
-        />
-      )}
-
-      {error && <p className="text-[12.5px] text-[var(--bad)]">{error}</p>}
+      {error && <p className="err">{error}</p>}
     </div>
   );
 }

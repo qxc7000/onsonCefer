@@ -37,31 +37,29 @@ export function NewPaper() {
         type="button"
         onClick={() => setOpen((was) => !was)}
         aria-expanded={open}
-        className="a-btn a-btn--primary a-btn--sm"
+        className="btn pri"
       >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+          <path d="M12 5v14M5 12h14" />
+        </svg>
         New paper
       </button>
 
       {open && (
-        <div className="absolute top-full right-0 z-20 mt-1.5 w-60 overflow-hidden rounded-[12px] border border-line bg-[var(--card)] py-1.5 shadow-[var(--shadow-lg)]">
+        <div className="pop menu">
           {ALL_EXAMS.map((spec, index) => (
             <div key={spec.id}>
-              {index > 0 && <div className="my-1.5 h-px bg-line" />}
-              <p className="px-3 py-1 text-[11px] font-semibold tracking-[0.06em] text-[var(--faint)] uppercase">
+              {index > 0 && <div className="my-1 h-px bg-[var(--bd)]" />}
+              <p className="px-2 py-1.5 text-[11px] font-semibold tracking-[0.06em] text-[var(--mut)] uppercase">
                 {spec.name}
               </p>
               {spec.sections.map((section) => (
                 <form key={section.id} action={createPaper}>
                   <input type="hidden" name="exam" value={spec.id} />
                   <input type="hidden" name="skill" value={section.id} />
-                  <button
-                    type="submit"
-                    className="flex w-full items-baseline justify-between gap-3 px-3 py-1.5 text-left text-[13px] transition-colors hover:bg-[var(--well)]"
-                  >
-                    <span>{section.name}</span>
-                    <span className="a-num text-[11.5px] text-[var(--faint)]">
-                      {section.parts} parts
-                    </span>
+                  <button type="submit" className="mi">
+                    {section.name}
+                    <span className="muted">{section.parts} parts</span>
                   </button>
                 </form>
               ))}

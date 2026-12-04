@@ -8,10 +8,10 @@ export const metadata: Metadata = { title: "onsonCefer admin" };
 export const dynamic = "force-dynamic";
 
 /**
- * The home screen: every paper, one line each.
+ * The home screen: every paper, one row each.
  *
  * There is no dashboard. A count of how many drafts exist is not work you
- * can do, and the list says it anyway.
+ * can do, and the table says it anyway.
  */
 export default async function LibraryPage() {
   const rows = (await listAllPapers())
@@ -19,9 +19,9 @@ export default async function LibraryPage() {
     .filter((row): row is NonNullable<typeof row> => row !== null);
 
   return (
-    <div className="min-h-screen bg-background">
+    <>
       <AdminTheme />
       <Library rows={rows} />
-    </div>
+    </>
   );
 }
