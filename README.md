@@ -54,6 +54,21 @@ the engine is finished and correct.
   — `Sub-Test 1: Listening`, questions restarting at 1 each section — and
   would get its own reader.
 
+## One known bug, found by the tests
+
+**A gap's word limit is dropped on export when a question group does not
+share one limit.** `MAXWORDS` is written once per group, which is how the
+paper itself states the rule, so a group holding one limited gap and one
+unlimited gap — or two different limits — cannot be expressed and the limits
+are dropped rather than written wrongly.
+
+That matters because the limit is a *marking* rule: after a round trip, an
+answer that should be marked wrong for being too long is marked right.
+
+Until the format can carry a per-question limit, **gaps with different limits
+must sit in separate groups.** The behaviour is pinned in
+`src/lib/exam/parse.test.ts` so a fix will show up as those tests changing.
+
 ---
 
 ## Running it
@@ -67,11 +82,34 @@ npm run dev            # http://localhost:3000, panel at /admin
 Useful scripts:
 
 ```bash
+npm test               # 203 tests, no database needed
+npm run test:watch     # the same, on change
 npm run verify         # every stored paper against its section's rules
 npm run inventory      # what is in the database
 npm run scan book.pdf  # what is in an IELTS PDF, and where
 npm run db:wipe        # clear it
 ```
+
+## What the tests cover
+
+Pure logic only — no database, no DOM, no filesystem — so `npm test` runs
+anywhere in under a second.
+
+| | |
+|---|---|
+| `exam/spec` | every section's shape; band tables checked for gaps and overlaps |
+| `exam/validate` | a correct paper for all eight exam/section combinations comes back clean, then every rule broken one at a time |
+| `exam/grade` | all four question kinds, blank answers, the marking rules for gaps |
+| `exam/parse` + `exam/serialise` | round-tripped against each other: a paper written out, read back, and compared field by field |
+| `exam/words` | the count the browser and the server must agree on |
+| `media-id` | including path traversal, which the pattern exists to stop |
+| `import/auth` | an unset secret denying everything, and near-miss tokens |
+| `admin/password` | an unset password throwing rather than failing open |
+
+**Not covered**, and honestly so: everything under `db/`, `admin/actions.ts`,
+`admin/library.ts` and `admin/session.ts` (all need a database),
+`media.ts` and `scan/pdf.ts` (filesystem and poppler), `scan/ielts.ts`
+(needs a parsed PDF document), and every React component.
 
 ## Reading the code
 

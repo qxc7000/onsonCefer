@@ -1,0 +1,565 @@
+import { describe, expect, it } from "vitest";
+import { parseReadingPaper } from "./parse";
+import { serialiseReadingPaper } from "./serialise";
+import type { ReadingPaper } from "./types";
+
+/**
+ * `parse.ts` reads the paper format and `serialise.ts` writes it. They are
+ * tested together because the pair has one job between them: a paper must
+ * survive being written out, edited as text, and read back unchanged. A
+ * round trip that loses a field is a paper that quietly changes on export.
+ */
+const ok = (source: string) => {
+  const result = parseReadingPaper(source);
+  expect(result.problems).toEqual([]);
+  expect(result.paper).not.toBeNull();
+  return result.paper!;
+};
+
+const messages = (source: string) =>
+  parseReadingPaper(source).problems.map((p) => p.message);
+
+function roundTrip(paper: ReadingPaper): ReadingPaper {
+  return ok(serialiseReadingPaper(paper));
+}
+
+describe("the header", () => {
+  const header = [
+    "TITLE Reading Paper 2",
+    "SLUG reading-paper-2",
+    "EXAM ielts-academic",
+    "SKILL reading",
+    "SUMMARY Leaves and a noticeboard",
+    "MINUTES 60",
+    "",
+    "=== PART 1",
+    "INSTRUCTION Read the text.",
+    "TITLE THE COLOUR BENEATH THE GREEN",
+    "",
+    "A maple leaf is green.",
+  ].join("\n");
+
+  it("reads every field", () => {
+    const paper = ok(header);
+    expect(paper.title).toBe("Reading Paper 2");
+    expect(paper.slug).toBe("reading-paper-2");
+    expect(paper.exam).toBe("ielts-academic");
+    expect(paper.skill).toBe("reading");
+    expect(paper.summary).toBe("Leaves and a noticeboard");
+    expect(paper.seconds).toBe(3600);
+  });
+
+  it("turns MINUTES into seconds", () => {
+    expect(ok(header.replace("MINUTES 60", "MINUTES 30")).seconds).toBe(1800);
+  });
+
+  it("reports a missing TITLE", () => {
+    expect(messages(header.replace("TITLE Reading Paper 2\n", ""))).toContain(
+      "No TITLE for the paper.",
+    );
+  });
+
+  it("reports an unknown directive in the header, with its line", () => {
+    const result = parseReadingPaper(
+      header.replace("SUMMARY", "SUMMERY"),
+    );
+    expect(result.problems[0].message).toMatch(/Expected TITLE, SLUG/);
+    expect(result.problems[0].line).toBe(5);
+  });
+
+  it("ignores blank lines in the header", () => {
+    expect(ok(header.replace("MINUTES 60", "\n\nMINUTES 60\n\n"))).toBeTruthy();
+  });
+});
+
+describe("question forms from the documented grammar", () => {
+  const wrap = (body: string) =>
+    [
+      "TITLE Paper",
+      "SLUG paper",
+      "EXAM ielts-academic",
+      "SKILL reading",
+      "SUMMARY A paper",
+      "MINUTES 60",
+      "",
+      "=== PART 1",
+      "INSTRUCTION Read it.",
+      "TITLE A TITLE",
+      "",
+      "The pigment sits in the leaf. The trip measured kilometres.",
+      "",
+      "QUESTIONS",
+      body,
+    ].join("\n");
+
+  it("reads a GAP with alternatives separated by a slash", () => {
+    const paper = ok(wrap(["30 GAP The trip measured about {30} km.", "= 70900 / 70,900"].join("\n")));
+    expect(paper.parts[0].groups[0].questions[0]).toEqual({
+      kind: "gap",
+      number: 30,
+      sentence: "The trip measured about {30} km.",
+      accepted: ["70900", "70,900"],
+    });
+  });
+
+  it("reads a GAP with no sentence as one that sits in the passage", () => {
+    const paper = ok(wrap(["1 GAP", "= pigment"].join("\n")));
+    const question = paper.parts[0].groups[0].questions[0];
+    expect(question).toMatchObject({ kind: "gap", accepted: ["pigment"] });
+    expect("sentence" in question && question.sentence).toBeFalsy();
+  });
+
+  it("reads a CHOICE and takes the star as the answer", () => {
+    const paper = ok(
+      wrap(
+        [
+          "21 CHOICE The Laufmaschine differed in that it …",
+          "- had wheels of unequal size.",
+          "* had no pedals.",
+          "- was made of iron.",
+        ].join("\n"),
+      ),
+    );
+    expect(paper.parts[0].groups[0].questions[0]).toEqual({
+      kind: "choice",
+      number: 21,
+      prompt: "The Laufmaschine differed in that it …",
+      options: [
+        "had wheels of unequal size.",
+        "had no pedals.",
+        "was made of iron.",
+      ],
+      answer: 1,
+    });
+  });
+
+  it("reads TF with TRUE, FALSE and NI", () => {
+    for (const [written, stored] of [
+      ["TRUE", "true"],
+      ["FALSE", "false"],
+      ["NI", "noInfo"],
+    ] as const) {
+      const paper = ok(wrap([`25 TF A statement.`, `= ${written}`].join("\n")));
+      expect(paper.parts[0].groups[0].questions[0]).toMatchObject({
+        kind: "trueFalse",
+        answer: stored,
+      });
+    }
+  });
+
+  it("reads YN as the views variant, with YES, NO and NG", () => {
+    for (const [written, stored] of [
+      ["YES", "true"],
+      ["NO", "false"],
+      ["NG", "noInfo"],
+    ] as const) {
+      const paper = ok(wrap([`26 YN The writer believes it.`, `= ${written}`].join("\n")));
+      expect(paper.parts[0].groups[0].questions[0]).toMatchObject({
+        kind: "trueFalse",
+        answer: stored,
+        variant: "views",
+      });
+    }
+  });
+
+  it("reads a MATCH and its letter", () => {
+    const paper = ok(
+      [
+        "TITLE Paper",
+        "SLUG paper",
+        "EXAM ielts-academic",
+        "SKILL reading",
+        "SUMMARY A paper",
+        "MINUTES 60",
+        "",
+        "=== PART 1",
+        "INSTRUCTION Choose a heading.",
+        "TITLE BORROWING THE DRILL",
+        "OPTIONS-TITLE List of headings:",
+        "OPTIONS",
+        "A More than money saved",
+        "B A quieter way to shop",
+        "E Something else",
+        "",
+        "I | What the shelves hold instead is objects.",
+        "",
+        "QUESTIONS",
+        "15 MATCH Paragraph I",
+        "= E",
+      ].join("\n"),
+    );
+    const part = paper.parts[0];
+    expect(part.optionsTitle).toBe("List of headings:");
+    expect(part.options).toEqual([
+      { letter: "A", text: "More than money saved" },
+      { letter: "B", text: "A quieter way to shop" },
+      { letter: "E", text: "Something else" },
+    ]);
+    expect(part.passage.paragraphs[0]).toEqual({
+      label: "I",
+      text: "What the shelves hold instead is objects.",
+    });
+    expect(part.groups[0].questions[0]).toEqual({
+      kind: "match",
+      number: 15,
+      label: "Paragraph I",
+      answer: "E",
+    });
+  });
+});
+
+describe("round trip", () => {
+  /** One paper carrying every field the format can express. */
+  const everything: ReadingPaper = {
+    slug: "everything",
+    exam: "ielts-academic",
+    skill: "reading",
+    title: "Everything",
+    summary: "A paper with every feature",
+    seconds: 3600,
+    parts: [
+      {
+        part: 1,
+        instruction: "Read the text and fill the gaps.",
+        // The parser states the default; see "normalises layout" below.
+        layout: "passage",
+        passage: {
+          title: "THE COLOUR BENEATH THE GREEN",
+          intro: "An unnumbered lead-in.",
+          paragraphs: [
+            { text: "A maple leaf holds a {1} beneath the green." },
+            { label: "II", text: "A second paragraph, labelled." },
+          ],
+        },
+        groups: [
+          {
+            instruction: "",
+            questions: [
+              { kind: "gap", number: 1, accepted: ["pigment"], maxWords: 2 },
+              {
+                kind: "gap",
+                number: 2,
+                sentence: "The trip measured {2} kilometres.",
+                accepted: ["70900", "70,900"],
+                maxWords: 2,
+              },
+            ],
+          },
+          {
+            instruction: "Choose the best answer.",
+            questions: [
+              {
+                kind: "choice",
+                number: 3,
+                prompt: "Which is true?",
+                options: ["First", "Second", "Third"],
+                answer: 2,
+              },
+              {
+                kind: "trueFalse",
+                number: 4,
+                prompt: "A factual statement.",
+                answer: "noInfo",
+              },
+              {
+                kind: "trueFalse",
+                number: 5,
+                prompt: "A statement about the writer's views.",
+                answer: "false",
+                variant: "views",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        part: 2,
+        instruction: "Match the headings.",
+        layout: "texts",
+        optionsTitle: "List of headings:",
+        options: [
+          { letter: "A", text: "First heading" },
+          { letter: "B", text: "Second heading" },
+          { letter: "C", text: "Third heading" },
+        ],
+        passage: {
+          title: "BORROWING THE DRILL",
+          paragraphs: [{ label: "I", text: "What the shelves hold." }],
+        },
+        groups: [
+          {
+            instruction: "",
+            questions: [
+              { kind: "match", number: 6, label: "Paragraph I", answer: "B" },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+
+  it("survives a paper carrying every field", () => {
+    expect(roundTrip(everything)).toEqual(everything);
+  });
+
+  it("survives a Listening paper with its recording", () => {
+    const paper: ReadingPaper = {
+      ...everything,
+      skill: "listening",
+      seconds: 1800,
+      parts: [
+        {
+          part: 1,
+          instruction: "Listen and answer.",
+          layout: "passage",
+          passage: { title: "SECTION ONE", paragraphs: [] },
+          audio: { id: "abcdefgh.mp3", seconds: 300 },
+          groups: [
+            { instruction: "", questions: [{ kind: "gap", number: 1, accepted: ["x"] }] },
+          ],
+        },
+      ],
+    };
+    expect(roundTrip(paper)).toEqual(paper);
+  });
+
+  it("survives a Writing paper with its target and chart", () => {
+    const paper: ReadingPaper = {
+      ...everything,
+      skill: "writing",
+      seconds: 3600,
+      parts: [
+        {
+          part: 1,
+          instruction: "Describe the chart.",
+          layout: "passage",
+          passage: { title: "TASK ONE", paragraphs: [{ text: "The chart shows." }] },
+          writing: { wordTarget: 150, imageId: "abcdefgh.png" },
+          groups: [],
+        },
+        {
+          part: 2,
+          instruction: "Write an essay.",
+          layout: "passage",
+          passage: { title: "TASK TWO", paragraphs: [{ text: "Some people say." }] },
+          writing: { wordTarget: 250 },
+          groups: [],
+        },
+      ],
+    };
+    expect(roundTrip(paper)).toEqual(paper);
+  });
+
+  it("survives a Speaking paper with its timings", () => {
+    const paper: ReadingPaper = {
+      ...everything,
+      skill: "speaking",
+      seconds: 840,
+      parts: [
+        {
+          part: 1,
+          instruction: "Answer the questions.",
+          layout: "passage",
+          passage: { title: "PART ONE", paragraphs: [{ text: "Where do you live?" }] },
+          speaking: { prepSeconds: 0, speakSeconds: 120 },
+          groups: [],
+        },
+      ],
+    };
+    expect(roundTrip(paper)).toEqual(paper);
+  });
+
+  it("keeps a per-group instruction, and the empty first one", () => {
+    const paper = roundTrip(everything);
+    expect(paper.parts[0].groups[0].instruction).toBe("");
+    expect(paper.parts[0].groups[1].instruction).toBe("Choose the best answer.");
+  });
+
+  it("keeps a shared MAXWORDS", () => {
+    const paper: ReadingPaper = {
+      ...everything,
+      parts: [
+        {
+          ...everything.parts[0],
+          passage: {
+            title: "T",
+            paragraphs: [{ text: "Body with {1} and {2}." }],
+          },
+          groups: [
+            {
+              instruction: "",
+              questions: [
+                { kind: "gap", number: 1, accepted: ["a"], maxWords: 3 },
+                { kind: "gap", number: 2, accepted: ["b"], maxWords: 3 },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    expect(roundTrip(paper)).toEqual(paper);
+  });
+
+  /**
+   * MAXWORDS is written once per group, which is how the paper states the
+   * rule. A group whose gaps do not all share one limit cannot be expressed,
+   * so on export the limits are DROPPED rather than written wrongly.
+   *
+   * This is a real loss, not a cosmetic one: the word limit is a marking
+   * rule, so an answer that should be marked wrong for being too long is
+   * marked right after a round trip. Two shapes trigger it —
+   *
+   *   1. two different limits in one group
+   *   2. one gap limited and another in the same group unlimited  <- likelier
+   *
+   * Until the format can carry a per-question limit, gaps with different
+   * limits must sit in separate groups.
+   */
+  describe("MAXWORDS is lost when a group does not share one limit", () => {
+    const withGaps = (
+      a: { maxWords?: number },
+      b: { maxWords?: number },
+    ): ReadingPaper => ({
+      ...everything,
+      parts: [
+        {
+          ...everything.parts[0],
+          passage: {
+            title: "T",
+            paragraphs: [{ text: "Body with {1} and {2}." }],
+          },
+          groups: [
+            {
+              instruction: "",
+              questions: [
+                { kind: "gap", number: 1, accepted: ["a"], ...a },
+                { kind: "gap", number: 2, accepted: ["b"], ...b },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    it("keeps one limit shared by every gap in the group", () => {
+      const paper = withGaps({ maxWords: 3 }, { maxWords: 3 });
+      expect(serialiseReadingPaper(paper)).toMatch(/^MAXWORDS 3$/m);
+      expect(roundTrip(paper)).toEqual(paper);
+    });
+
+    it("drops two different limits", () => {
+      const paper = withGaps({ maxWords: 2 }, { maxWords: 3 });
+      expect(serialiseReadingPaper(paper)).not.toMatch(/MAXWORDS/);
+      for (const question of roundTrip(paper).parts[0].groups[0].questions) {
+        expect(question).not.toHaveProperty("maxWords");
+      }
+    });
+
+    it("drops a limit set on one gap and not the other", () => {
+      const paper = withGaps({ maxWords: 2 }, {});
+      expect(serialiseReadingPaper(paper)).not.toMatch(/MAXWORDS/);
+      const [first] = roundTrip(paper).parts[0].groups[0].questions;
+      expect(first).not.toHaveProperty("maxWords");
+    });
+
+    it("keeps the limit when the gaps are split into separate groups", () => {
+      const paper: ReadingPaper = {
+        ...everything,
+        parts: [
+          {
+            ...everything.parts[0],
+            passage: {
+              title: "T",
+              paragraphs: [{ text: "Body with {1} and {2}." }],
+            },
+            groups: [
+              {
+                instruction: "",
+                questions: [{ kind: "gap", number: 1, accepted: ["a"], maxWords: 2 }],
+              },
+              {
+                instruction: "Now in three words.",
+                questions: [{ kind: "gap", number: 2, accepted: ["b"], maxWords: 3 }],
+              },
+            ],
+          },
+        ],
+      };
+      expect(roundTrip(paper)).toEqual(paper);
+    });
+  });
+
+  it("survives a second round trip unchanged", () => {
+    const once = serialiseReadingPaper(everything);
+    const twice = serialiseReadingPaper(ok(once));
+    expect(twice).toBe(once);
+  });
+});
+
+describe("what the parser refuses", () => {
+  const minimal = [
+    "TITLE Paper",
+    "SLUG paper",
+    "EXAM ielts-academic",
+    "SKILL reading",
+    "SUMMARY A paper",
+    "MINUTES 60",
+  ].join("\n");
+
+  it("reports problems with a line number", () => {
+    for (const problem of parseReadingPaper(`${minimal}\nNONSENSE here`).problems) {
+      expect(problem.line).toBeGreaterThan(0);
+      expect(problem.message.trim()).not.toBe("");
+    }
+  });
+
+  it("returns no paper when it could not read one", () => {
+    const result = parseReadingPaper("complete nonsense");
+    expect(result.problems.length).toBeGreaterThan(0);
+    expect(result.paper).toBeNull();
+  });
+
+  it("does not throw on an empty source", () => {
+    expect(() => parseReadingPaper("")).not.toThrow();
+    expect(parseReadingPaper("").paper).toBeNull();
+  });
+
+  it("does not throw on anything thrown at it", () => {
+    const nasty = [
+      "=== PART",
+      "=== PART abc",
+      "QUESTIONS",
+      "1 CHOICE",
+      "= ",
+      "* orphan option",
+      "1 UNKNOWNKIND x",
+      "A | ",
+      " ",
+      "=".repeat(500),
+    ];
+    for (const source of nasty) {
+      expect(() => parseReadingPaper(source), source).not.toThrow();
+      expect(() => parseReadingPaper(`${minimal}\n${source}`), source).not.toThrow();
+    }
+  });
+
+  it("handles CRLF line endings", () => {
+    const source = serialiseReadingPaper({
+      slug: "crlf",
+      exam: "ielts-academic",
+      skill: "reading",
+      title: "CRLF",
+      summary: "s",
+      seconds: 3600,
+      parts: [
+        {
+          part: 1,
+          instruction: "Read.",
+          passage: { title: "T", paragraphs: [{ text: "Body." }] },
+          groups: [],
+        },
+      ],
+    });
+    expect(ok(source.replace(/\n/g, "\r\n")).title).toBe("CRLF");
+  });
+});
