@@ -395,10 +395,13 @@ function parsePart(
           continue;
         case "MAXWORDS": {
           const n = Number(d.value);
-          if (!Number.isInteger(n) || n < 1) {
+          if (!Number.isInteger(n) || n < 0) {
             fail(n_line, `MAXWORDS must be a whole number of words — got "${d.value}".`);
           } else {
-            maxWords = n;
+            // Zero lifts the limit, so a group may hold a gap of "no more
+            // than two words" followed by one with no limit at all. Without
+            // it a limit set mid-group could never be turned off again.
+            maxWords = n === 0 ? undefined : n;
           }
           continue;
         }

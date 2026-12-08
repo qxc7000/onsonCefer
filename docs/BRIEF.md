@@ -195,13 +195,15 @@ back, correct and delete papers, and upload media. The platform itself
 contains no AI and no model — everything intelligent happens outside it and
 arrives through those routes.
 
-**What is planned (unbuilt):**
+**What is planned.** Step 1 is built; steps 2, 4 and 6 are not. Step 5 — the
+API and the validator — is built, and so is the panel the drafts land in.
 
-1. **Index a PDF.** Walk the pages for markers — `TEST 2`,
-   `READING PASSAGE 1`, `Questions 1-13` — and build a map of which pages
-   hold which section of which test. Pattern matching, no model involved.
-   Addressed by **PDF page index, never printed page number**, because the
-   offset between them differs in every book.
+1. **Index a PDF.** *(BUILT — `npm run scan book.pdf`.)* Walk the pages for
+   markers — `TEST 2`, `READING PASSAGE 1`, `Questions 1-13` — and build a map
+   of which pages hold which section of which test. Pattern matching, no model
+   involved. Addressed by **PDF page index, never printed page number**,
+   because the offset between them differs in every book. It is IELTS-only,
+   and refuses a PDF that is pictures of pages rather than guessing at it.
 2. **The operator chooses** which of the found tests and sections to take.
 3. **Read the text.** If the PDF has a text layer it is extracted directly and
    exactly, with no model. Only scanned images need a vision model.

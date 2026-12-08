@@ -40,8 +40,6 @@ the engine is finished and correct.
   audio and images. Token-guarded, and cannot publish by design.
 - **A book reader** that finds which pages of an IELTS PDF hold which
   section of which test.
-- **An essay grader** against a local model, proven in scripts and never
-  wired in.
 
 ## What does not
 
@@ -53,21 +51,27 @@ the engine is finished and correct.
 - The book reader is IELTS-only. A multilevel booklet is written differently
   — `Sub-Test 1: Listening`, questions restarting at 1 each section — and
   would get its own reader.
+- **There is no essay grader.** An earlier version of this file claimed one
+  existed "in scripts". It does not, and nothing like it appears anywhere in
+  the history. Writing and Speaking are stored unmarked, as the runners say.
 
-## One known bug, found by the tests
+## Two shapes that are wrong for the multilevel exam
 
-**A gap's word limit is dropped on export when a question group does not
-share one limit.** `MAXWORDS` is written once per group, which is how the
-paper itself states the rule, so a group holding one limited gap and one
-unlimited gap — or two different limits — cannot be expressed and the limits
-are dropped rather than written wrongly.
+Found by checking `spec.ts` against real UZBMB marking material, and **not
+yet fixed** — fixing them changes what a paper is, so it is a decision rather
+than a correction.
 
-That matters because the limit is a *marking* rule: after a round trip, an
-answer that should be marked wrong for being too long is marked right.
+- **Speaking is defined as 3 parts.** That is IELTS's shape. The multilevel
+  exam has **4 stages (1.1, 1.2, 2, 3) covering 8 questions**, each question
+  recorded separately, and is marked as four scores — 5 + 5 + 5 + 6 = 21.
+  `SpeakingRunner` records one take per part, so it currently produces three
+  files where the marking scheme expects eight.
+- **Writing is defined as 2 parts.** The multilevel exam has 2 parts holding
+  **3 tasks**, marked as three scores.
 
-Until the format can carry a per-question limit, **gaps with different limits
-must sit in separate groups.** The behaviour is pinned in
-`src/lib/exam/parse.test.ts` so a fix will show up as those tests changing.
+Neither exam's Writing or Speaking carries a band table, which was right
+while no conversion was known. The multilevel conversion is now known
+(raw → percentage → CEFR, in half points) and would need adding.
 
 ---
 

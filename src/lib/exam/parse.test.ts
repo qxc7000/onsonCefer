@@ -401,21 +401,15 @@ describe("round trip", () => {
   });
 
   /**
-   * MAXWORDS is written once per group, which is how the paper states the
-   * rule. A group whose gaps do not all share one limit cannot be expressed,
-   * so on export the limits are DROPPED rather than written wrongly.
+   * MAXWORDS applies to the gaps that follow it, so it is written whenever
+   * the limit changes. It used to be written once per group, which silently
+   * dropped every limit when a group did not share one — and a word limit is
+   * a marking rule, so a dropped one marks an over-long answer right.
    *
-   * This is a real loss, not a cosmetic one: the word limit is a marking
-   * rule, so an answer that should be marked wrong for being too long is
-   * marked right after a round trip. Two shapes trigger it —
-   *
-   *   1. two different limits in one group
-   *   2. one gap limited and another in the same group unlimited  <- likelier
-   *
-   * Until the format can carry a per-question limit, gaps with different
-   * limits must sit in separate groups.
+   * MAXWORDS 0 lifts the limit, which is how a limited gap can be followed
+   * by an unlimited one inside the same group.
    */
-  describe("MAXWORDS is lost when a group does not share one limit", () => {
+  describe("MAXWORDS survives however the limits are arranged", () => {
     const withGaps = (
       a: { maxWords?: number },
       b: { maxWords?: number },
@@ -441,28 +435,36 @@ describe("round trip", () => {
       ],
     });
 
-    it("keeps one limit shared by every gap in the group", () => {
+    it("writes one shared limit once", () => {
       const paper = withGaps({ maxWords: 3 }, { maxWords: 3 });
+      expect(serialiseReadingPaper(paper).match(/^MAXWORDS /gm)).toHaveLength(1);
+      expect(roundTrip(paper)).toEqual(paper);
+    });
+
+    it("keeps two different limits in one group", () => {
+      const paper = withGaps({ maxWords: 2 }, { maxWords: 3 });
       expect(serialiseReadingPaper(paper)).toMatch(/^MAXWORDS 3$/m);
       expect(roundTrip(paper)).toEqual(paper);
     });
 
-    it("drops two different limits", () => {
-      const paper = withGaps({ maxWords: 2 }, { maxWords: 3 });
-      expect(serialiseReadingPaper(paper)).not.toMatch(/MAXWORDS/);
-      for (const question of roundTrip(paper).parts[0].groups[0].questions) {
-        expect(question).not.toHaveProperty("maxWords");
-      }
-    });
-
-    it("drops a limit set on one gap and not the other", () => {
+    it("keeps a limited gap followed by an unlimited one", () => {
       const paper = withGaps({ maxWords: 2 }, {});
-      expect(serialiseReadingPaper(paper)).not.toMatch(/MAXWORDS/);
-      const [first] = roundTrip(paper).parts[0].groups[0].questions;
-      expect(first).not.toHaveProperty("maxWords");
+      expect(serialiseReadingPaper(paper)).toMatch(/^MAXWORDS 0$/m);
+      expect(roundTrip(paper)).toEqual(paper);
     });
 
-    it("keeps the limit when the gaps are split into separate groups", () => {
+    it("keeps an unlimited gap followed by a limited one", () => {
+      const paper = withGaps({}, { maxWords: 2 });
+      expect(roundTrip(paper)).toEqual(paper);
+    });
+
+    it("writes nothing when no gap in the group has a limit", () => {
+      const paper = withGaps({}, {});
+      expect(serialiseReadingPaper(paper)).not.toMatch(/MAXWORDS/);
+      expect(roundTrip(paper)).toEqual(paper);
+    });
+
+    it("still keeps limits when the gaps sit in separate groups", () => {
       const paper: ReadingPaper = {
         ...everything,
         parts: [
@@ -486,6 +488,16 @@ describe("round trip", () => {
         ],
       };
       expect(roundTrip(paper)).toEqual(paper);
+    });
+
+    it("rejects a negative limit", () => {
+      const source = serialiseReadingPaper(withGaps({ maxWords: 2 }, {})).replace(
+        "MAXWORDS 2",
+        "MAXWORDS -1",
+      );
+      expect(messages(source).join(" ")).toMatch(
+        /MAXWORDS must be a whole number/,
+      );
     });
   });
 
@@ -534,7 +546,7 @@ describe("what the parser refuses", () => {
       "* orphan option",
       "1 UNKNOWNKIND x",
       "A | ",
-      " ",
+      "\u0000",
       "=".repeat(500),
     ];
     for (const source of nasty) {

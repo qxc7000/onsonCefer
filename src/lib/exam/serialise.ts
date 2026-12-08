@@ -64,17 +64,26 @@ function serialisePart(part: ReadingPart): string[] {
       out.push(`GROUP ${group.instruction}`);
     }
 
-    // One MAXWORDS line when every gap in the group shares the same limit,
-    // which is how the paper itself states it.
-    const gaps = group.questions.filter((q) => q.kind === "gap");
-    const limits = new Set(gaps.map((q) => (q.kind === "gap" ? q.maxWords : undefined)));
-    if (gaps.length > 0 && limits.size === 1) {
-      const only = [...limits][0];
-      if (only !== undefined) out.push(`MAXWORDS ${only}`);
-    }
+    /*
+     * MAXWORDS applies to the gaps that follow it, so it is written whenever
+     * the limit changes rather than once per group. Writing it once only
+     * worked while every gap in a group shared one limit; where they did not
+     * the limits were dropped, and a word limit is a marking rule — a dropped
+     * one marks an over-long answer right.
+     *
+     * MAXWORDS 0 means "no limit from here", which is how a limited gap can
+     * be followed by an unlimited one inside the same group.
+     */
+    let limit: number | undefined;
 
     for (const question of group.questions) {
       out.push("");
+
+      if (question.kind === "gap" && question.maxWords !== limit) {
+        limit = question.maxWords;
+        out.push(`MAXWORDS ${limit ?? 0}`);
+      }
+
       switch (question.kind) {
         case "choice":
           out.push(`${question.number} CHOICE ${question.prompt}`);

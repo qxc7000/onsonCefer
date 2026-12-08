@@ -227,7 +227,9 @@ Rules, exactly:
 - **`= a / b`** lists every answer that earns the mark.
 - **`MAXWORDS n`** applies to the gaps that follow it, modelling "NO MORE
   THAN n WORDS". An accepted answer longer than the limit is rejected at
-  import, because it could never be marked right.
+  import, because it could never be marked right. Write it again whenever the
+  limit changes; **`MAXWORDS 0`** lifts it, so a limited gap may be followed
+  by an unlimited one inside the same group. A `GROUP` line also clears it.
 
 ### Listening, Writing, Speaking
 

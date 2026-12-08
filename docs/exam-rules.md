@@ -154,11 +154,13 @@ paste from it into the database.
 
 Two routes, both ending in the same `paperCreateData` in `src/lib/db/write.ts`:
 
-1. **Admin → Tests → pick an exam → Add**, one section at a time. Creates an
+1. **The library at `/admin` → New paper**, one section at a time. Creates an
    empty paper with the right number of parts, straight from `spec.ts`. You
-   then fill it in on the **Build** page — the exam laid out as the candidate
-   sees it, edited in place. Reading has this; the other sections still use
-   the per-part forms.
+   then fill it in in the editor at `/admin/papers/{id}` — the exam laid out
+   as the candidate sees it, edited in place. **All four sections** use this;
+   the old per-part forms, the Build page and the Tests screen were deleted
+   when the panel was rebuilt as two screens, and those URLs now redirect to
+   the library.
 2. **`POST /api/import`.** The whole paper as plain text, parsed by
    `src/lib/exam/parse.ts`. This is how a script or an agent puts one in, and
    it is the only route that does not need a browser. See
@@ -167,7 +169,7 @@ Two routes, both ending in the same `paperCreateData` in `src/lib/db/write.ts`:
 Everything saves as a **draft**. `setPublished` refuses to publish a paper
 with validation errors, so a broken paper cannot reach students.
 
-**Preview** (`/admin/papers/[id]/preview`) renders the draft through the real
+**Preview** (`/admin/papers/[id]/as-candidate`) renders the draft through the real
 `PaperRunner` with `preview={{ backTo }}` — same component the site uses, with
 the cover sheet, fullscreen, clock and submission switched off. There is no
 second layout to keep in step.
