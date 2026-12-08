@@ -10,12 +10,23 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## onsonCefer
 
-Mock tests for the Uzbek national multilevel exam and IELTS Academic.
+An exam platform for the Uzbek national multilevel English exam.
+
+**Read `docs/the-paper-exam.md` first.** The product changed direction in
+December 2026: the exam is sat on paper, so the platform is becoming the
+thing that administers and marks one rather than the thing that delivers it.
+That change is designed, not built — most of the code below is the old shape
+and most of it survives.
 
 **Read `docs/exam-rules.md` before touching `src/lib/exam/`, the runners, or
 anything about timing, navigation or marking.** It records how each section
 actually behaves, which file enforces each rule, and where the platform
 knowingly differs from the real exam.
+
+**Read `docs/marking.md` before touching anything about Writing or Speaking
+scores.** The multilevel scheme anchors each group of questions to a CEFR
+level and caps it there, which is not how IELTS works — and `spec.ts`
+currently holds IELTS's shape for both sections, which is wrong.
 
 **To put a paper in, read `docs/import-api.md`** — `POST /api/import` with a
 bearer token takes a paper in the paper format, validates it exactly as the

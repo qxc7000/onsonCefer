@@ -1,26 +1,42 @@
 # onsonCefer
 
-Mock tests for the Uzbek national multilevel English exam and IELTS Academic.
-A candidate sits a timed paper in the browser and is scored.
+An exam platform for the Uzbek national multilevel English exam.
 
-**Paused, December 2026.** See *Why this stopped* below before picking it up.
+**Changing direction, December 2026.** It was built to deliver mock exams in
+a browser. It is becoming the thing that **administers and marks a paper
+exam**. Read *Why it changed* before touching anything, then
+[the-paper-exam.md](docs/the-paper-exam.md) for the new shape.
+
+The new direction is **designed, not built.** Everything described under
+*What works* is the old product, and almost all of it survives.
 
 ---
 
-## Why this stopped
+## Why it changed
 
 The multilevel exam is **sat on paper, not on a computer**. That was not
-known when this was started, and it undercuts the product: practising a
-paper exam on a screen is worth less than practising a computer exam on a
-screen, because the thing being rehearsed is no longer the thing being sat.
+known when this was started, and it undercut the product: practising a paper
+exam on a screen rehearses the wrong thing. IELTS *is* computer-delivered,
+but it is a smaller market locally and already served — examy.me sells it
+with 22 tests.
 
-IELTS *is* computer-delivered, but it is a smaller market locally and an
-established one — examy.me already sells it, with 22 tests.
+So rather than deliver an exam, the platform moves to where the exam actually
+is:
 
-So the platform is not wrong, and neither is the code. The market
-assumption was. If multilevel moves to computer delivery, or if a paper-first
-market turns out to want screen practice anyway, this is worth restarting —
-the engine is finished and correct.
+```
+candidates sit it ON PAPER, in one 2h45m session
+Speaking is sat separately, at a computer
+answer sheets are photographed and uploaded
+Reading + Listening   marked automatically
+Writing + Speaking    marked by human examiners
+```
+
+**That deletes the problem that stopped it.** The old plan needed dozens of
+original papers and refused to copy any — which is why the catalogue is
+empty. In the new shape the papers come from whoever runs the exam, so no
+content has to be written here at all.
+
+The code was never the thing that was wrong. The market assumption was.
 
 ---
 
@@ -62,18 +78,17 @@ yet fixed** — fixing them changes what a paper is, so it is a decision rather
 than a correction.
 
 - **Speaking is defined as 3 parts.** That is IELTS's shape. The multilevel
-  exam has **4 stages (1.1, 1.2, 2, 3) covering 8 questions**, each question
-  recorded separately, and is marked as four scores — 5 + 5 + 5 + 6 = 21.
-  `SpeakingRunner` records one take per part, so it currently produces three
-  files where the marking scheme expects eight.
-- **Writing is defined as 2 parts.** The multilevel exam has 2 parts holding
-  **3 tasks**, marked as three scores.
+  exam has 4 stages over **8 questions**, each recorded separately, marked as
+  four scores totalling 21. `SpeakingRunner` records one take per part, so it
+  produces three files where the marking scheme expects eight.
+- **Writing is defined as 2 parts** carrying no tasks. The real exam holds
+  **3 tasks** and produces three marks.
 
-Neither exam's Writing or Speaking carries a band table, which was right
-while no conversion was known. The multilevel conversion is now known
-(raw → percentage → CEFR, in half points) and would need adding.
+Neither section carries a band table, which was right while no conversion was
+known. The multilevel conversion is now known and written down.
 
----
+Full scales, the open decision on how to model Speaking, and the
+raw-to-percentage table: **[docs/marking.md](docs/marking.md)**.
 
 ## Running it
 
@@ -86,7 +101,7 @@ npm run dev            # http://localhost:3000, panel at /admin
 Useful scripts:
 
 ```bash
-npm test               # 203 tests, no database needed
+npm test               # 206 tests, no database needed
 npm run test:watch     # the same, on change
 npm run verify         # every stored paper against its section's rules
 npm run inventory      # what is in the database
@@ -117,10 +132,16 @@ anywhere in under a second.
 
 ## Reading the code
 
+Start with the first two if you are picking this up cold.
+
 | | |
 |---|---|
+| `docs/the-paper-exam.md` | **the new direction** — what the platform becomes, what survives, what is still undecided |
+| `docs/marking.md` | **how the exam is really marked** — the level-anchored scales, and where `spec.ts` has the wrong shape |
 | `docs/exam-rules.md` | how each section behaves, and which file enforces it |
 | `docs/import-api.md` | the contract for putting a paper in from outside |
+| `docs/text-to-paper-prompt.md` | the paper format, as a prompt for any model |
+| `docs/BRIEF.md` | the brief the admin panel was designed against. Largely historical — the question it asks has been answered |
 | `src/lib/exam/spec.ts` | the single source of truth for every exam shape |
 | `src/lib/exam/validate.ts` | the only thing that decides if a paper can go live |
 

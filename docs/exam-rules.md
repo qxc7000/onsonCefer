@@ -124,6 +124,12 @@ back. No score is invented.
 
 ## Scores and bands
 
+> **The multilevel Writing and Speaking schemes are in
+> [marking.md](marking.md).** They are level-anchored — each group of
+> questions is capped at a CEFR level — which is unlike anything else here,
+> and `spec.ts` currently holds IELTS's shape for both sections, which is
+> wrong. Read that before changing either.
+
 `bandFor(section, correct)` returns **`null`** where no published conversion
 exists, and callers must render that honestly rather than guessing.
 
