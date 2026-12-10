@@ -74,9 +74,22 @@ function blankPaper(exam: ExamId, skill: SkillId, slug: string, title: string) {
           section.questions > 0
             ? { create: [{ instruction: "", order: 0 }] }
             : undefined,
-        wordTarget: skill === "writing" ? (index === 0 ? 150 : 250) : null,
-        prepSeconds: skill === "speaking" ? 60 : null,
-        speakSeconds: skill === "speaking" ? 120 : null,
+        // Where the exam publishes a per-part shape, a blank part is born
+        // with it. Otherwise a new multilevel Speaking paper would arrive
+        // invalid in six of its eight parts, and a new Writing paper would
+        // ask task 1.1 for IELTS's 150 words instead of about 50.
+        wordTarget:
+          skill === "writing"
+            ? (section.writingTasks?.[index]?.wordsMin ?? (index === 0 ? 150 : 250))
+            : null,
+        prepSeconds:
+          skill === "speaking"
+            ? (section.speakingParts?.[index]?.prepSeconds ?? 60)
+            : null,
+        speakSeconds:
+          skill === "speaking"
+            ? (section.speakingParts?.[index]?.speakSeconds ?? 120)
+            : null,
       })),
     },
   };

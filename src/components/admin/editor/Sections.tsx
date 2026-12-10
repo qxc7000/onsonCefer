@@ -214,6 +214,8 @@ export function Writing({
 export function Speaking({
   part,
   index,
+  total,
+  stage,
   onSavePart,
   onSaveParagraph,
   onAddParagraph,
@@ -222,14 +224,20 @@ export function Speaking({
 }: {
   part: Part;
   index: number;
+  /** How many parts this paper has — 3 for IELTS, 8 for multilevel. */
+  total: number;
+  /** The official stage this part belongs to, where the exam names one. */
+  stage?: string;
   onSavePart: (changed: Record<string, string>) => void;
   onSaveParagraph: (id: string, changed: { text?: string }) => void;
   onAddParagraph: () => void;
   onDeleteParagraph: (id: string) => void;
   problem?: string;
 }) {
-  // IELTS Part 2 is the cue card: one minute to prepare, then talk.
-  const cue = index === 1;
+  // IELTS Part 2 is the cue card: one minute to prepare, then talk. The
+  // multilevel exam has no cue card, and `stage` is only set for exams that
+  // publish their stages, so this stays IELTS's alone.
+  const cue = index === 1 && stage === undefined;
   const time = (seconds: number | null) =>
     seconds === null ? "—" : seconds >= 60 ? `${seconds / 60} min` : `${seconds} s`;
 
@@ -238,7 +246,13 @@ export function Speaking({
       <div className="card">
         <div className="qc m-0">
           <div className="hd">
-            <h3>{cue ? "Cue card" : `Part ${part.number}`}</h3>
+            <h3>
+              {cue
+                ? "Cue card"
+                : stage
+                  ? `Part ${part.number} · stage ${stage}`
+                  : `Part ${part.number}`}
+            </h3>
             <span className="sp" />
             <span className="sm muted">
               {part.prepSeconds ? `Prep ${time(part.prepSeconds)} · ` : ""}
@@ -306,8 +320,8 @@ export function Speaking({
       </div>
 
       <p className="hint">
-        Candidates move through Parts 1 → 2 → 3 and can&rsquo;t go back. Times
-        are set by the exam spec.
+        Candidates move through Parts 1 → {total} in order and can&rsquo;t go
+        back. Times are set by the exam spec.
       </p>
     </section>
   );

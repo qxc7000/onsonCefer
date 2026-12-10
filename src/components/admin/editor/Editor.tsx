@@ -306,6 +306,8 @@ export function Editor({ paper }: { paper: Paper }) {
         <Speaking
           part={part}
           index={index}
+          total={paper.parts.length}
+          stage={section.speakingParts?.[index]?.stage}
           onSavePart={savePart}
           onSaveParagraph={saveParagraph}
           onAddParagraph={() => run(addParagraph, {})}
