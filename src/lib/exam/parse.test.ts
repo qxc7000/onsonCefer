@@ -369,6 +369,111 @@ describe("round trip", () => {
     expect(roundTrip(paper)).toEqual(paper);
   });
 
+  it("survives a Speaking paper with its pictures", () => {
+    const paper: ReadingPaper = {
+      ...everything,
+      skill: "speaking",
+      seconds: 900,
+      parts: [
+        {
+          part: 4,
+          instruction: "Describe what you can see.",
+          layout: "passage",
+          passage: { title: "PART 1.2", paragraphs: [{ text: "Look at the pictures." }] },
+          // Parts 4, 5 and 6 share one pair, so the same two ids repeat
+          // across three parts rather than the parts referring to each other.
+          speaking: {
+            prepSeconds: 0,
+            speakSeconds: 45,
+            imageIds: ["abcdefgh.png", "ijklmnop.jpg"],
+          },
+          groups: [],
+        },
+      ],
+    };
+    expect(roundTrip(paper)).toEqual(paper);
+  });
+
+  it("survives a Speaking paper with a motion and its two lists", () => {
+    const paper: ReadingPaper = {
+      ...everything,
+      skill: "speaking",
+      seconds: 900,
+      parts: [
+        {
+          part: 8,
+          instruction: "Argue for or against.",
+          layout: "passage",
+          passage: {
+            title: "PART 3",
+            paragraphs: [{ text: "Students should study online rather than in classrooms." }],
+          },
+          speaking: {
+            prepSeconds: 60,
+            speakSeconds: 120,
+            argument: {
+              for: ["Saves travel time", "Learn at your own pace"],
+              against: ["Less contact with teachers", "Harder to stay focused"],
+            },
+          },
+          groups: [],
+        },
+      ],
+    };
+    expect(roundTrip(paper)).toEqual(paper);
+  });
+
+  it("keeps the two lists in the order they were written", () => {
+    const paper = roundTrip({
+      ...everything,
+      skill: "speaking",
+      seconds: 900,
+      parts: [
+        {
+          part: 8,
+          instruction: "Argue it.",
+          layout: "passage",
+          passage: { title: "PART 3", paragraphs: [{ text: "A motion." }] },
+          speaking: {
+            prepSeconds: 60,
+            speakSeconds: 120,
+            argument: { for: ["First", "Second", "Third"], against: ["Only one"] },
+          },
+          groups: [],
+        },
+      ],
+    });
+    expect(paper.parts[0].speaking?.argument?.for).toEqual(["First", "Second", "Third"]);
+    expect(paper.parts[0].speaking?.argument?.against).toEqual(["Only one"]);
+  });
+
+  it("keeps a motion and its pictures on the same part", () => {
+    const paper: ReadingPaper = {
+      ...everything,
+      skill: "speaking",
+      seconds: 900,
+      parts: [
+        {
+          part: 7,
+          instruction: "Talk about the topic.",
+          layout: "passage",
+          passage: { title: "PART 2", paragraphs: [{ text: "Working from home." }] },
+          speaking: {
+            prepSeconds: 60,
+            speakSeconds: 120,
+            imageIds: ["abcdefgh.png"],
+            argument: { for: ["Quieter"], against: ["Lonelier"] },
+          },
+          groups: [],
+        },
+      ],
+    };
+    // The validator decides whether a part may carry both. The format must
+    // round-trip whatever it is handed, or an invalid paper cannot be opened
+    // in the editor to be fixed.
+    expect(roundTrip(paper)).toEqual(paper);
+  });
+
   it("keeps a per-group instruction, and the empty first one", () => {
     const paper = roundTrip(everything);
     expect(paper.parts[0].groups[0].instruction).toBe("");
@@ -573,5 +678,73 @@ describe("what the parser refuses", () => {
       ],
     });
     expect(ok(source.replace(/\n/g, "\r\n")).title).toBe("CRLF");
+  });
+});
+
+describe("what the parser refuses about a speaking part", () => {
+  const head = [
+    "TITLE Speaking Paper",
+    "SLUG speaking-paper",
+    "EXAM multilevel",
+    "SKILL speaking",
+    "SUMMARY A paper",
+    "MINUTES 15",
+  ].join("\n");
+
+  const part = (lines: string[]) =>
+    [head, "", "=== PART 1", "INSTRUCTION Answer.", "TITLE PART 1", ...lines, "", "A question?"].join("\n");
+
+  it("refuses a picture that is not an image id", () => {
+    expect(messages(part(["PREP 0", "SPEAK 30", "IMAGES not-an-id"])).join(" ")).toMatch(
+      /IMAGES must be image file ids/,
+    );
+  });
+
+  it("names the offending id when one of several is wrong", () => {
+    expect(
+      messages(part(["PREP 0", "SPEAK 45", "IMAGES abcdefgh.png broken"])).join(" "),
+    ).toMatch(/got "broken"/);
+  });
+
+  it("refuses a picture id that climbs out of the media folder", () => {
+    expect(
+      messages(part(["PREP 0", "SPEAK 45", "IMAGES ../secret.png"])).join(" "),
+    ).toMatch(/IMAGES must be image file ids/);
+  });
+
+  it("refuses pictures on a part that is not a speaking part", () => {
+    expect(messages(part(["IMAGES abcdefgh.png"])).join(" ")).toMatch(
+      /IMAGES belongs to a speaking part, but this part has no SPEAK/,
+    );
+  });
+
+  it("refuses an argument on a part that is not a speaking part", () => {
+    expect(messages(part(["FOR Cheaper", "AGAINST Lonelier"])).join(" ")).toMatch(
+      /FOR and AGAINST belong to a speaking part, but this part has no SPEAK/,
+    );
+  });
+
+  it("refuses a FOR line with nothing on it", () => {
+    expect(messages(part(["PREP 60", "SPEAK 120", "FOR"])).join(" ")).toMatch(
+      /FOR needs the point it is listing/,
+    );
+  });
+
+  it("refuses an AGAINST line with nothing on it", () => {
+    expect(messages(part(["PREP 60", "SPEAK 120", "AGAINST"])).join(" ")).toMatch(
+      /AGAINST needs the point it is listing/,
+    );
+  });
+
+  it("reads several pictures from one line", () => {
+    const paper = ok(part(["PREP 0", "SPEAK 45", "IMAGES abcdefgh.png ijklmnop.jpg"]));
+    expect(paper.parts[0].speaking?.imageIds).toEqual(["abcdefgh.png", "ijklmnop.jpg"]);
+  });
+
+  it("leaves pictures and the argument absent where none were written", () => {
+    // Not empty arrays: an absent field and an empty one must not round-trip
+    // into each other, or every paper grows fields it never had.
+    const paper = ok(part(["PREP 0", "SPEAK 30"]));
+    expect(paper.parts[0].speaking).toEqual({ prepSeconds: 0, speakSeconds: 30 });
   });
 });

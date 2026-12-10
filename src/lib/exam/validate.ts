@@ -5,6 +5,7 @@ import {
   shapeOf,
   specFor,
   supportsViews,
+  wordGuidance,
 } from "./spec";
 import {
   type ReadingPaper,
@@ -404,7 +405,21 @@ function validatePartMedia(
           message: "No word count. Set WORDS to what the task asks for.",
         });
       } else {
-        if (part.writing.wordTarget < 20) {
+        // Where the exam publishes its tasks, the target is checked against
+        // the one this part sets. The multilevel task 1.1 asks for about 50
+        // words, so a flat "under 20 looks wrong" would miss it and a flat
+        // "150 or 250" would be IELTS's answer to a different exam.
+        const task = section.writingTasks?.[part.part - 1];
+        if (task) {
+          const target = part.writing.wordTarget;
+          if (target < task.wordsMin || target > task.wordsMax) {
+            problems.push({
+              level: "error",
+              where: at(),
+              message: `WORDS is ${target}, but task ${task.task} asks for ${wordGuidance(task)}.`,
+            });
+          }
+        } else if (part.writing.wordTarget < 20) {
           problems.push({
             level: "warning",
             where: at(),
@@ -434,11 +449,92 @@ function validatePartMedia(
           where: at(),
           message: "SPEAK must be more than zero — there is nothing to record otherwise.",
         });
+      } else {
+        validateSpeakingPart(part, problems, at, section);
       }
       break;
 
     case "reading":
       break;
+  }
+}
+
+/**
+ * A Speaking part against the shape its exam publishes: the time it allows,
+ * how many pictures it shows, and whether it argues a motion rather than
+ * answering a question. An exam that publishes no per-part shape — IELTS —
+ * is only checked for ids that are actually ids.
+ */
+function validateSpeakingPart(
+  part: ReadingPart,
+  problems: Problem[],
+  at: (extra?: string) => string,
+  section: Section,
+): void {
+  const task = part.speaking;
+  if (!task) return;
+
+  const pictures = task.imageIds ?? [];
+  for (const id of pictures) {
+    if (!isImageId(id)) {
+      problems.push({
+        level: "error",
+        where: at(),
+        message: `"${id}" is not an image file id.`,
+      });
+    }
+  }
+
+  if (task.argument) {
+    if (task.argument.for.length === 0 || task.argument.against.length === 0) {
+      problems.push({
+        level: "error",
+        where: at(),
+        message: "An argument needs points on both sides — add FOR and AGAINST lines.",
+      });
+    }
+  }
+
+  const shape = section.speakingParts?.find((p) => p.part === part.part);
+  if (!shape) return;
+
+  if (task.prepSeconds !== shape.prepSeconds) {
+    problems.push({
+      level: "error",
+      where: at(),
+      message: `PREP is ${task.prepSeconds}s, but part ${shape.part} of the exam allows ${shape.prepSeconds}s.`,
+    });
+  }
+  if (task.speakSeconds !== shape.speakSeconds) {
+    problems.push({
+      level: "error",
+      where: at(),
+      message: `SPEAK is ${task.speakSeconds}s, but part ${shape.part} of the exam allows ${shape.speakSeconds}s.`,
+    });
+  }
+  if (pictures.length !== shape.images) {
+    problems.push({
+      level: "error",
+      where: at(),
+      message:
+        shape.images === 0
+          ? `Part ${shape.part} shows no pictures, but ${pictures.length} ${pictures.length === 1 ? "is" : "are"} set.`
+          : `Part ${shape.part} shows ${shape.images} ${shape.images === 1 ? "picture" : "pictures"}, but ${pictures.length} ${pictures.length === 1 ? "is" : "are"} set.`,
+    });
+  }
+  if (shape.argument && !task.argument) {
+    problems.push({
+      level: "error",
+      where: at(),
+      message: `Part ${shape.part} argues a motion. Add the FOR and AGAINST lines it is argued from.`,
+    });
+  }
+  if (!shape.argument && task.argument) {
+    problems.push({
+      level: "error",
+      where: at(),
+      message: `Part ${shape.part} asks a question rather than arguing a motion, so it takes no FOR or AGAINST lines.`,
+    });
   }
 }
 

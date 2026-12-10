@@ -102,9 +102,9 @@ A marking sheet shows three columns per candidate and a total — for example
 > for Writing is image-only so it could not be read. Confirm the per-task
 > maximum and the conversion before using it.
 
-This is the second place `spec.ts` has the wrong shape: it defines Writing as
-**2 parts** carrying no tasks, which is IELTS's shape. See *Where the code is
-wrong* below.
+`spec.ts` used to define Writing as **2 parts** carrying no tasks, which is
+IELTS's shape. It now holds the three tasks and the length each asks for —
+see *Where the code was wrong* below.
 
 ---
 
@@ -138,35 +138,57 @@ lookup table, not a formula.** Do not interpolate it.
 
 ---
 
-## Where the code is wrong
+## Where the code was wrong, and what it says now
 
-Both are recorded rather than fixed, because changing them changes what a
-paper is.
+`spec.ts` carried IELTS's shape for both of these sections. Both are fixed.
 
-**Speaking.** `spec.ts` defines multilevel Speaking as `parts: 3`. That is
-IELTS's shape — interview, long turn, discussion. The multilevel exam is 4
-stages over 8 questions. `SpeakingRunner` records one take per part, so it
-currently produces **three** recordings where the marking scheme expects
-**eight**.
+**Speaking** was `parts: 3` — IELTS's interview, long turn and discussion. It
+is now **8 parts**, one recording each, with the four official stages held
+beside them in `speakingStages` so the marking screen can group parts 1–3,
+4–6, 7 and 8 back into the four marks. That was the decision: the runner
+stays simple and records one take per part, and nothing has to know about
+questions nested inside a part.
 
-The open decision is how to model it:
+Each part now also carries its own official time, and the parts that show
+pictures say how many:
 
-```
-8 parts, one recording each      the runner stays simple; the
-                                 marking screen groups them 3/3/1/1
+| Part | Stage | Prep | Speaking | Pictures |
+|---|---|---|---|---|
+| 1–3 | 1.1 | — | 30 s | — |
+| 4 | 1.2 | — | 45 s | 2 |
+| 5–6 | 1.2 | — | 30 s | the same 2 |
+| 7 | 2 | 60 s | 120 s | 1 |
+| 8 | 3 | 60 s | 120 s | — |
 
-4 parts, with 3/3/1/1 questions  matches the official stages, but the
-                                 runner must then know about questions
-                                 inside a part, which it does not
-```
+Part 8 argues a motion rather than answering a question, so it carries the
+**for** and **against** lists instead of pictures. All of this is checked by
+`validate.ts` against `spec.ts`, which is the only thing that decides a paper
+may be published.
 
-**Writing.** `spec.ts` defines multilevel Writing as `parts: 2` with no
-tasks. The real exam holds three tasks and produces three marks.
+**Writing** was `parts: 2` with no tasks. It is now **3 tasks**, and each one
+declares the length it asks for — 50 words, 120–150, 180–200 — which the
+validator checks `WORDS` against. The old warning ("the real tasks ask for
+150 or 250") was IELTS's answer to a different exam and would have passed a
+50-word task as suspicious and a 150-word one as fine.
 
-**Neither Writing nor Speaking has a band table.** `bandFor` returns `null`
-for both, which was correct while no conversion was known. The conversion
-above is now known for Speaking and would need adding — as a lookup, with
-`bandCaveat` set, like every other table in `spec.ts`.
+### The conversions
+
+**Speaking** now has the table above as a lookup in `spec.ts`
+(`speakingScore75`). It is keyed on exact half marks and returns null for
+anything else — a quarter mark is not a mark this exam gives, and rounding it
+would report a figure UZBMB never published.
+
+**Listening and Reading** convert through `listeningReadingScore75`, which
+interpolates inside UZBMB's four bands. Everything built on it carries
+`LR_SCORE_CAVEAT`, because the real exam scores with a Rasch model against
+everyone who sat the session.
+
+**Writing still has no conversion.** `writingScore75` returns null for every
+mark, and the three task maximums are `null`. This is the one thing in the
+marking path still waiting on the operator: the official criteria file is on
+the UZBMB site (`gov.uz/oz/uzbmb/sections/view/49531`, *yozish bo'limi uchun
+baholash mezonlari yangi format*). Until it is in, the marking screen takes
+raw marks and the result says the conversion is not set. Nothing estimates it.
 
 ---
 

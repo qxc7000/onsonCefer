@@ -332,40 +332,50 @@ and every React component.
 
 ## 9. What is wrong — read before changing anything
 
-### Two exam shapes are wrong, and fixing them is a decision
+### The two wrong exam shapes have been fixed
 
-Found by checking `spec.ts` against real UZBMB marking material. **Not fixed,
-because changing them changes what a paper is.**
+`spec.ts` carried IELTS's shape for two multilevel sections. Both were found
+by checking it against real UZBMB marking material, and both are now
+corrected. **The decision was option A: Speaking is 8 parts, one recording
+each**, and the marking screen groups them back into the official four stages.
 
-**Speaking.** `spec.ts` says multilevel Speaking is **3 parts**. That is
-IELTS's shape — interview, long turn, discussion. The real multilevel exam is
-**4 stages (1.1, 1.2, 2, 3) covering 8 questions**, each recorded separately,
-marked as four scores: **5 + 5 + 5 + 6 = 21**.
+| | Was | Is |
+|---|---|---|
+| Speaking | 3 parts | **8 parts** · 4 stages · 5 + 5 + 5 + 6 = 21 |
+| Writing | 2 parts, no tasks | **3 tasks** · 1.1, 1.2, 2 |
 
-`SpeakingRunner` records one take per part, so it currently produces **three**
-files where the marking scheme expects **eight**.
+`spec.ts` now also holds, per Speaking part, the prep and speaking time, how
+many pictures it shows, and whether it argues a motion. Parts 4–6 show the
+same two pictures, part 7 shows one, and part 8 carries the for/against
+lists. `validate.ts` checks every multilevel Speaking part against that
+shape, and checks each Writing task's `WORDS` against the length that task
+asks for.
 
-The open decision:
+**The model grew two fields** to make this possible: `SpeakingTask.imageIds`
+and `SpeakingTask.argument`. The paper format grew three directives to match —
+`IMAGES`, `FOR` and `AGAINST` — which round-trip through parse/serialise and
+are refused on any non-Speaking part. See **[import-api.md](import-api.md)**.
+
+**Scoring now exists, out of 75 for every section:**
 
 ```
-A  8 parts, one recording each
-   the runner already does "one take per part" — it just works.
-   the marking screen groups them 3/3/1/1.
-   ← recommended
-
-B  4 parts matching the official stages, 3/3/1/1 questions inside
-   matches the exam's own language, but the runner must learn
-   about questions inside a part, which it does not currently do
+speakingScore75(raw)            UZBMB's published lookup, exact half
+                                marks only, null for anything else —
+                                never interpolated
+listeningReadingScore75(n)      interpolated inside UZBMB's four bands,
+                                always shown with LR_SCORE_CAVEAT
+writingScore75(raw)             null, always. See below.
+levelFor75(score)               C1 65+, B2 51+, B1 38+, else "Below B1"
 ```
 
-**Writing.** `spec.ts` says multilevel Writing is **2 parts** carrying no
-tasks. The real exam has 2 parts holding **3 tasks**, marked as three scores.
-
-**Neither Writing nor Speaking has a band table.** `bandFor` returns `null`
-for both, which was correct while no conversion was known. **The multilevel
-conversion is now known** and written down in **[marking.md](marking.md)** —
-including the full point-to-CEFR table and the raw-to-percentage lookup
-(21 raw = 75%, half points, non-linear, **do not interpolate**).
+**Writing has no conversion, and that is the one gap left in marking.** The
+official criteria for the three-task format are not in the repo, so the three
+task maximums are `null` and `writingScore75` returns null for every mark.
+The marking screen must then take raw marks and the result must say
+"Official conversion not set". The file is on the UZBMB site:
+`gov.uz/oz/uzbmb/sections/view/49531`, *yozish bo'limi uchun baholash
+mezonlari yangi format*. **Do not estimate it.** The full scales and the
+raw-to-percentage lookup are in **[marking.md](marking.md)**.
 
 ### Known behaviours, documented not fixed
 
@@ -465,43 +475,72 @@ printing with codes   so a photographed sheet files itself
 
 ## 12. Open decisions
 
-Do not guess at these in code.
+Four of the five that used to be here have been answered by
+**[centre-build.md](centre-build.md)**, which is now the live plan. What it
+decided:
 
 ```
-1  Speaking: 8 parts or 4            ← blocks the spec fix
-2  how gap answers come off paper    typed by a person, or a
-                                     vision model proposing and
-                                     a person confirming
-3  blind marking                     does an examiner see the
-                                     candidate's name? recommended
-                                     no. costs nothing to build.
-4  double marking                    two markers + a third on
-                                     disagreement, as real boards do
-5  who photographs, and when         decides per-candidate vs
-                                     batch upload
+Speaking: 8 parts or 4        → 8 parts, one recording each. DONE,
+                                in spec.ts, with tests
+blind marking                 → yes. teachers see a candidate
+                                number, never the name
+double marking                → no. single marking. a teacher's
+                                marks are final when submitted,
+                                and only the super admin reopens
+                                them, logged
+who photographs, and when     → the operator, per student, from
+                                the admin panel
+gap answers off paper         → does not arise. Listening and
+                                Reading are sat on the computer
+                                now, so there is no answer sheet
+                                to read. OMR and handwriting OCR
+                                are out of scope
+```
+
+**What is still genuinely open, and must not be guessed:**
+
+```
+1  Writing task maximums and the Writing
+   conversion to 75                        from the official UZBMB
+                                           criteria file. until then
+                                           null, raw marks only
+2  where the site runs                      one machine in the centre
+                                           with the PCs on the LAN, or
+                                           hosted. build for both:
+                                           everything from env, and
+                                           the Telegram bot on long
+                                           polling
+3  how papers are written and added         a separate instruction,
+                                           not yet given. the existing
+                                           editor stays as it is
 ```
 
 ---
 
 ## 13. Where to start
 
+**Read [centre-build.md](centre-build.md) first.** It is the current
+instruction and it carries its own build order. The short version of where
+things stand:
+
 ```
-1  git remote. 23 commits exist in exactly one place.
-   gh repo create onsonCefer --private --source=. --push
+DONE  spec.ts: Speaking 8 parts, Writing 3 tasks, images and
+      the for/against lists on Speaking parts, the Speaking and
+      L/R conversions to 75, levels. 272 tests pass.
 
-2  get decision 1 from the author, then fix the two spec
-   shapes and add the Writing/Speaking band tables from
-   marking.md, with tests
+NEXT  users, roles, login, server-side permission checks and
+      the AuditLog
+      then Telegram bot + QR login
+      then sittings and the student flow
+      then admin sittings + Writing photo upload
+      then the teachers screen
+      then the two marking queues
+      then result calculation and the Telegram send
 
-3  then the new direction, in this order:
-     roles and the candidate record    ← everything hangs off this
-     answer-sheet upload + linking
-     the marking screens
-     the audit trail (from the first result, not later)
+TODO  git remote. 25 commits exist in exactly one place, and
+      `gh` is not installed on this machine.
+      gh repo create onsonCefer --private --source=. --push
 ```
-
-**Everything else is blocked behind step 2, and step 2 is blocked behind one
-answer from a human.**
 
 ---
 
@@ -509,8 +548,9 @@ answer from a human.**
 
 | | |
 |---|---|
-| [the-paper-exam.md](the-paper-exam.md) | the new direction, in full |
-| [marking.md](marking.md) | how the exam is really marked, and where `spec.ts` is wrong |
+| [centre-build.md](centre-build.md) | **the live plan** — what is being built now, and in what order |
+| [the-paper-exam.md](the-paper-exam.md) | the direction change that led here. narrowed by centre-build.md: only Writing is on paper now |
+| [marking.md](marking.md) | how the exam is really marked, and what `spec.ts` now holds |
 | [exam-rules.md](exam-rules.md) | how each section behaves and which file enforces it |
 | [import-api.md](import-api.md) | the contract for machines |
 | [text-to-paper-prompt.md](text-to-paper-prompt.md) | the paper format, as a prompt |

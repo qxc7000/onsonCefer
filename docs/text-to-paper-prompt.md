@@ -130,9 +130,26 @@ IMAGE  e5f6a7b8.png     (optional, a chart the task refers to)
 ```
 SKILL speaking
 === PART 2
-PREP   60
-SPEAK  120
+PREP    60
+SPEAK   120
+IMAGES  e5f6a7b8.png f1a2b3c4.png   (pictures beside the question)
+FOR     Saves travel time           (one point per line, repeatable)
+AGAINST Less contact with teachers
 ```
+
+On a **multilevel** Speaking paper every part's times, pictures and lists are
+fixed, and a paper that does not match is refused:
+
+| Part | Stage | PREP | SPEAK | Pictures | FOR / AGAINST |
+|---|---|---|---|---|---|
+| 1–3 | 1.1 | 0 | 30 | — | — |
+| 4 | 1.2 | 0 | 45 | 2 | — |
+| 5–6 | 1.2 | 0 | 30 | 2 (the same two as part 4) | — |
+| 7 | 2 | 60 | 120 | 1 | — |
+| 8 | 3 | 60 | 120 | — | required |
+
+On a **multilevel** Writing paper `WORDS` is fixed per task: part 1 asks for
+50, part 2 for 120–150, part 3 for 180–200.
 
 ## Rules you must follow
 
@@ -143,8 +160,10 @@ SPEAK  120
    - multilevel listening: 6 parts, 35 questions
    - ielts-academic reading: 3 parts, 40 questions
    - ielts-academic listening: 4 parts, 40 questions
-   - writing: 2 tasks, no questions
-   - speaking: 3 parts, no questions
+   - multilevel writing: 3 tasks, no questions
+   - ielts-academic writing: 2 tasks, no questions
+   - multilevel speaking: 8 parts, no questions
+   - ielts-academic speaking: 3 parts, no questions
 3. **Matching questions need spare options.** Always supply more letters than
    questions, and never use a letter twice in one part.
 4. **Every non-CHOICE question needs its `=` answer line.** A missing answer is

@@ -39,6 +39,13 @@ function serialisePart(part: ReadingPart): string[] {
   if (part.speaking) {
     out.push(`PREP ${part.speaking.prepSeconds}`);
     out.push(`SPEAK ${part.speaking.speakSeconds}`);
+    const pictures = part.speaking.imageIds;
+    if (pictures && pictures.length > 0) out.push(`IMAGES ${pictures.join(" ")}`);
+    const argument = part.speaking.argument;
+    if (argument) {
+      for (const point of argument.for) out.push(`FOR ${point}`);
+      for (const point of argument.against) out.push(`AGAINST ${point}`);
+    }
   }
 
   if (part.options && part.options.length > 0) {

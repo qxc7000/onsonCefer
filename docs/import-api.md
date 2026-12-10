@@ -254,7 +254,14 @@ SKILL speaking
 === PART 2
 PREP     60               thinking time, seconds
 SPEAK    120              how long they talk
+IMAGES   e5f6a7b8.png f1a2b3c4.png    pictures shown beside the question
+FOR      Saves travel time            a point in favour, repeatable
+AGAINST  Less contact with teachers   a point against, repeatable
 ```
+
+`IMAGES`, `FOR` and `AGAINST` belong to Speaking and are refused on any other
+part. Which parts may carry them is not up to you — see **the multilevel
+Speaking shape** below.
 
 Writing and Speaking parts have a `TITLE` and body text like any other part —
 **the body is the task** — and no `QUESTIONS` section at all. A question in a
@@ -274,12 +281,43 @@ you get a 422.
 |---|---|---|
 | Listening | 6 parts · **35** questions · 35 min | 4 parts · **40** questions · 30 min |
 | Reading | 5 parts · **35** questions · 60 min | 3 passages · **40** questions · 60 min |
-| Writing | 2 tasks · 0 questions · 60 min | 2 tasks · 0 questions · 60 min |
-| Speaking | 3 parts · 0 questions · 15 min | 3 parts · 0 questions · 14 min |
+| Writing | **3** tasks · 0 questions · 60 min | 2 tasks · 0 questions · 60 min |
+| Speaking | **8** parts · 0 questions · 15 min | 3 parts · 0 questions · 14 min |
 
 **Question totals are per paper, not per part.** IELTS Reading's 40 may split
 13/13/14 across the three passages, or any other way. Only the total is
 checked, and the part count is exact.
+
+### The multilevel Speaking shape
+
+Multilevel Speaking is the one section where **each part has its own fixed
+shape**, and the validator checks every part against it. Eight parts are sat;
+four marks are given. IELTS publishes no such table, so its Speaking parts are
+only checked for ids that are actually ids.
+
+| Part | Stage | PREP | SPEAK | IMAGES | FOR / AGAINST |
+|---|---|---|---|---|---|
+| 1 | 1.1 | 0 | 30 | — | — |
+| 2 | 1.1 | 0 | 30 | — | — |
+| 3 | 1.1 | 0 | 30 | — | — |
+| 4 | 1.2 | 0 | **45** | 2 | — |
+| 5 | 1.2 | 0 | 30 | 2 | — |
+| 6 | 1.2 | 0 | 30 | 2 | — |
+| 7 | 2 | 60 | 120 | 1 | — |
+| 8 | 3 | 60 | 120 | — | **required** |
+
+Parts 4, 5 and 6 show **the same two pictures**, so repeat the same two ids on
+all three parts. A part does not refer to another part's media.
+
+### The multilevel Writing lengths
+
+`WORDS` is checked against the task, not against a general rule:
+
+| Part | Task | WORDS must be |
+|---|---|---|
+| 1 | 1.1 informal letter | 50 |
+| 2 | 1.2 formal letter | 120–150 |
+| 3 | 2 forum post | 180–200 |
 
 ---
 

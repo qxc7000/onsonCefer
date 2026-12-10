@@ -209,6 +209,9 @@ function parsePart(
   const options: MatchOption[] = [];
   const paragraphs: Paragraph[] = [];
   const groups: QuestionGroup[] = [];
+  /** The two lists of a speaking part that argues a motion. */
+  const argumentFor: string[] = [];
+  const argumentAgainst: string[] = [];
 
   type Mode = "head" | "options" | "passage" | "questions";
   let mode: Mode = "head";
@@ -369,11 +372,24 @@ function parsePart(
         case "SECONDS":
         case "WORDS":
         case "IMAGE":
+        case "IMAGES":
         case "PREP":
         case "SPEAK":
           if (mode === "passage") flushParagraph();
           meta[d.key] = d.value;
           metaLine[d.key] = n_line;
+          continue;
+        // Repeatable, one point per line, so a long point stays readable.
+        case "FOR":
+        case "AGAINST":
+          if (mode === "passage") flushParagraph();
+          if (d.value === "") {
+            fail(n_line, `${d.key} needs the point it is listing.`);
+          } else if (d.key === "FOR") {
+            argumentFor.push(d.value);
+          } else {
+            argumentAgainst.push(d.value);
+          }
           continue;
         case "OPTIONS-TITLE":
           meta.OPTIONS_TITLE = d.value;
@@ -509,6 +525,18 @@ function parsePart(
     fail(metaLine.IMAGE ?? chunk.start, `IMAGE must be an image file id, like "e5f6a7b8.png" — got "${meta.IMAGE}".`);
   }
 
+  /** IMAGES holds several ids on one line, separated by spaces. */
+  const imageIds: string[] = [];
+  if (meta.IMAGES) {
+    for (const id of meta.IMAGES.split(/\s+/).filter((x) => x !== "")) {
+      if (isImageId(id)) {
+        imageIds.push(id);
+      } else {
+        fail(metaLine.IMAGES ?? chunk.start, `IMAGES must be image file ids, like "e5f6a7b8.png" — got "${id}".`);
+      }
+    }
+  }
+
   const wordTarget = positive("WORDS");
   if (wordTarget !== undefined) {
     const imageId = meta.IMAGE && isImageId(meta.IMAGE) ? meta.IMAGE : undefined;
@@ -524,7 +552,20 @@ function parsePart(
     } else {
       // PREP may legitimately be none; SPEAK may not.
       const prep = meta.PREP === undefined || meta.PREP.trim() === "0" ? 0 : positive("PREP");
-      extras.speaking = { prepSeconds: prep ?? 0, speakSeconds };
+      const hasArgument = argumentFor.length > 0 || argumentAgainst.length > 0;
+      extras.speaking = {
+        prepSeconds: prep ?? 0,
+        speakSeconds,
+        ...(imageIds.length > 0 ? { imageIds } : {}),
+        ...(hasArgument ? { argument: { for: argumentFor, against: argumentAgainst } } : {}),
+      };
+    }
+  } else {
+    if (meta.IMAGES) {
+      fail(metaLine.IMAGES ?? chunk.start, "IMAGES belongs to a speaking part, but this part has no SPEAK.");
+    }
+    if (argumentFor.length > 0 || argumentAgainst.length > 0) {
+      fail(chunk.start, "FOR and AGAINST belong to a speaking part, but this part has no SPEAK.");
     }
   }
 

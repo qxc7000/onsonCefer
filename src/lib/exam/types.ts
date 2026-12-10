@@ -148,6 +148,24 @@ export type SpeakingTask = {
   prepSeconds: number;
   /** How long they are expected to speak for. */
   speakSeconds: number;
+  /**
+   * Stored file ids of the pictures shown beside the question. The multilevel
+   * exam shows two for each of parts 4-6 — the same pair all three times, so
+   * the ids repeat — and one for part 7. Absent where the part shows none.
+   */
+  imageIds?: string[];
+  /**
+   * The two lists shown beside a motion, for the part that argues one rather
+   * than answering a question. Part 8 of the multilevel exam only.
+   */
+  argument?: SpeakingArgument;
+};
+
+export type SpeakingArgument = {
+  /** Points in favour, as the paper prints them. */
+  for: string[];
+  /** Points against. */
+  against: string[];
 };
 
 /**

@@ -16,8 +16,8 @@ number appears anywhere else, that is a bug.
 |---|---|---|
 | Listening | 6 parts · 35 Q · 35 min | 4 parts · 40 Q · 30 min |
 | Reading | 5 parts · 35 Q · 60 min | 3 passages · 40 Q · 60 min |
-| Writing | 2 tasks · 60 min | 2 tasks · 60 min |
-| Speaking | 3 parts · 15 min | 3 parts · 14 min |
+| Writing | 3 tasks · 60 min | 2 tasks · 60 min |
+| Speaking | 8 questions · 4 stages · 15 min | 3 parts · 14 min |
 
 Question counts are checked **per paper, not per part** — `validate.ts:311`.
 A 3-passage IELTS Reading paper may split its 40 questions 13/13/14 or any

@@ -44,6 +44,72 @@ export type Section = {
   bands?: ScoreBand[];
   /** Printed under the result, so a figure is never passed off as official. */
   bandCaveat?: string;
+
+  /**
+   * SPEAKING: every part, in the order it is sat. Present only where the exam
+   * publishes a per-part shape — the multilevel exam does, IELTS does not.
+   */
+  speakingParts?: SpeakingPartShape[];
+  /** SPEAKING: the official stages the parts group back into for marking. */
+  speakingStages?: SpeakingStageShape[];
+  /** WRITING: every task the paper sets, in order. */
+  writingTasks?: WritingTaskShape[];
+};
+
+/**
+ * The official stage a Speaking part belongs to. Eight parts are sat, but only
+ * four marks are given — one per stage.
+ */
+export type SpeakingStage = "1.1" | "1.2" | "2" | "3";
+
+/** One Speaking part, as the candidate meets it. */
+export type SpeakingPartShape = {
+  /** 1-based, the order it is sat in. */
+  part: number;
+  stage: SpeakingStage;
+  /** Thinking time before recording starts. Zero where there is none. */
+  prepSeconds: number;
+  /** How long the recording runs for. */
+  speakSeconds: number;
+  /**
+   * How many pictures the part shows. Parts 4-6 show the same two, so the
+   * count repeats rather than the parts referring to one another — a part
+   * stays readable on its own.
+   */
+  images: number;
+  /**
+   * True where the part shows a motion with a "for" and an "against" list
+   * instead of a question. Part 8 only.
+   */
+  argument: boolean;
+};
+
+/** One Speaking stage: which parts it covers, and what it is marked out of. */
+export type SpeakingStageShape = {
+  stage: SpeakingStage;
+  /** The parts it covers, by 1-based part number. */
+  parts: number[];
+  /** Its maximum mark. The four sum to 21. */
+  max: number;
+};
+
+/** One Writing task, as the paper sets it. */
+export type WritingTaskShape = {
+  /** The official label: "1.1", "1.2", "2". */
+  task: string;
+  /** What kind of writing it asks for. */
+  name: string;
+  /** The shortest acceptable length, in words. */
+  wordsMin: number;
+  /** The longest. Equal to `wordsMin` where the task names one figure. */
+  wordsMax: number;
+  /**
+   * What the task is marked out of, or null while that is unknown. The
+   * official UZBMB criteria for the three-task format have not been supplied,
+   * and a maximum invented here would end up on a candidate's result. A null
+   * means the marking screen takes a raw mark and says the maximum is unset.
+   */
+  max: number | null;
 };
 
 /** Raw-mark range mapped to a reported level or band. */
@@ -101,6 +167,154 @@ const CEFR_BANDS: ScoreBand[] = [
 
 const UZBMB_CAVEAT =
   "UZBMB's own approximate guide for Listening and Reading. The real exam scores each session with the Rasch method and standardises against everyone who sat it, which cannot be reproduced from a raw mark.";
+
+/**
+ * The eight Speaking parts of the multilevel exam, with the time each one
+ * allows. Four of them carry pictures: parts 4, 5 and 6 share one pair, and
+ * part 7 has its own.
+ */
+const MULTILEVEL_SPEAKING_PARTS: SpeakingPartShape[] = [
+  { part: 1, stage: "1.1", prepSeconds: 0, speakSeconds: 30, images: 0, argument: false },
+  { part: 2, stage: "1.1", prepSeconds: 0, speakSeconds: 30, images: 0, argument: false },
+  { part: 3, stage: "1.1", prepSeconds: 0, speakSeconds: 30, images: 0, argument: false },
+  { part: 4, stage: "1.2", prepSeconds: 0, speakSeconds: 45, images: 2, argument: false },
+  { part: 5, stage: "1.2", prepSeconds: 0, speakSeconds: 30, images: 2, argument: false },
+  { part: 6, stage: "1.2", prepSeconds: 0, speakSeconds: 30, images: 2, argument: false },
+  { part: 7, stage: "2", prepSeconds: 60, speakSeconds: 120, images: 1, argument: false },
+  { part: 8, stage: "3", prepSeconds: 60, speakSeconds: 120, images: 0, argument: true },
+];
+
+/**
+ * Eight recordings, four marks. Full marks on an early stage mean "above A2"
+ * and nothing more — each stage is anchored to a level and capped there, which
+ * is what makes this unlike a single IELTS scale. See docs/marking.md.
+ */
+const MULTILEVEL_SPEAKING_STAGES: SpeakingStageShape[] = [
+  { stage: "1.1", parts: [1, 2, 3], max: 5 },
+  { stage: "1.2", parts: [4, 5, 6], max: 5 },
+  { stage: "2", parts: [7], max: 5 },
+  { stage: "3", parts: [8], max: 6 },
+];
+
+/** The three tasks the multilevel Writing paper sets, officially across two parts. */
+const MULTILEVEL_WRITING_TASKS: WritingTaskShape[] = [
+  { task: "1.1", name: "Informal letter", wordsMin: 50, wordsMax: 50, max: null },
+  { task: "1.2", name: "Formal letter", wordsMin: 120, wordsMax: 150, max: null },
+  { task: "2", name: "Forum post", wordsMin: 180, wordsMax: 200, max: null },
+];
+
+/**
+ * Raw Speaking mark out of 21 to the reported score out of 75, as UZBMB
+ * publishes it. The curve is not linear and does not pass through the origin
+ * in a straight line — half a mark is already 10 — so this is a lookup and
+ * must never be interpolated.
+ */
+const SPEAKING_75: ReadonlyArray<readonly [number, number]> = [
+  [21, 75], [20.5, 73], [20, 71], [19.5, 69], [19, 67], [18.5, 65],
+  [18, 64], [17.5, 63], [17, 61], [16.5, 59], [16, 57], [15.5, 56],
+  [15, 54], [14.5, 52], [14, 51], [13.5, 50], [13, 49], [12.5, 47],
+  [12, 46], [11.5, 45], [11, 43], [10.5, 42], [10, 40], [9.5, 39],
+  [9, 38], [8.5, 37], [8, 35], [7.5, 33], [7, 32], [6.5, 30],
+  [6, 29], [5.5, 27], [5, 26], [4.5, 24], [4, 23], [3.5, 21],
+  [3, 19], [2.5, 17], [2, 15], [1.5, 13], [1, 11], [0.5, 10],
+  [0, 0],
+];
+
+const SPEAKING_SCORE_75 = new Map<number, number>(SPEAKING_75);
+
+/**
+ * The reported Speaking score out of 75 for a raw mark out of 21, or null
+ * where the raw mark is not one this table covers. Half marks are allowed;
+ * quarters are not, and a caller handed one must show the raw mark rather
+ * than round into a figure UZBMB never published.
+ */
+export function speakingScore75(raw: number): number | null {
+  return SPEAKING_SCORE_75.get(raw) ?? null;
+}
+
+export const SPEAKING_RAW_MAX = 21;
+
+/**
+ * Correct answers out of 35 to a score out of 75, interpolated inside each of
+ * UZBMB's four bands. Approximate: the real exam uses a Rasch model that
+ * standardises against everyone who sat the session, which a raw count cannot
+ * reproduce. Every result built on this carries LR_SCORE_CAVEAT.
+ */
+const LR_75: ReadonlyArray<{ from: number; to: number; low: number; high: number }> = [
+  { from: 28, to: 35, low: 65, high: 75 },
+  { from: 18, to: 27, low: 51, high: 64 },
+  { from: 10, to: 17, low: 38, high: 50 },
+  { from: 0, to: 9, low: 0, high: 37 },
+];
+
+export const LR_SCORE_CAVEAT =
+  "Approximate. UZBMB scores Listening and Reading with the Rasch method against everyone who sat the session, which cannot be reproduced from a count of right answers.";
+
+/**
+ * The reported Listening or Reading score out of 75 for a count of correct
+ * answers. Always approximate — show it with LR_SCORE_CAVEAT beside it.
+ */
+export function listeningReadingScore75(correct: number): number {
+  const clamped = Math.min(Math.max(correct, 0), 35);
+  const band = LR_75.find((b) => clamped >= b.from && clamped <= b.to) ?? LR_75[LR_75.length - 1];
+  const span = band.to - band.from;
+  if (span === 0) return band.high;
+  const within = (clamped - band.from) / span;
+  return Math.round(band.low + within * (band.high - band.low));
+}
+
+/**
+ * UZBMB's Writing conversion, once someone supplies it. Null, deliberately:
+ * the official criteria for the three-task format are not in the repo, and
+ * an estimate here would end up on a candidate's result. The table goes in
+ * here and nothing else changes — see docs/marking.md.
+ */
+const WRITING_SCORE_75: ReadonlyMap<number, number> | null = null;
+
+/**
+ * The Writing score out of 75 for a raw mark, or null while no official
+ * conversion is known — which is always, for now. A null means the result
+ * shows the raw Writing mark and says the conversion is not set.
+ */
+export function writingScore75(raw: number): number | null {
+  return WRITING_SCORE_75?.get(raw) ?? null;
+}
+
+/** Whether a Writing raw mark can be reported out of 75 at all. */
+export function hasWritingConversion(): boolean {
+  return WRITING_SCORE_75 !== null;
+}
+
+/** The level a score out of 75 reports, highest first. */
+export const LEVELS_FROM_75: ScoreBand[] = [
+  { label: "C1", from: 65, to: 75 },
+  { label: "B2", from: 51, to: 64 },
+  { label: "B1", from: 38, to: 50 },
+  { label: "Below B1", from: 0, to: 37 },
+];
+
+/**
+ * The level a score out of 75 reports. Below 38 this is "Below B1", which is
+ * a statement that the exam awarded no level rather than a level itself.
+ */
+export function levelFor75(score: number): string {
+  const band =
+    LEVELS_FROM_75.find((b) => score >= b.from && score <= b.to) ??
+    LEVELS_FROM_75[LEVELS_FROM_75.length - 1];
+  return band.label;
+}
+
+/** Whether a score out of 75 earns a level at all. */
+export function hasLevel(score: number): boolean {
+  return score >= 38;
+}
+
+/** What a Writing task asks for, in the words the paper prints. */
+export function wordGuidance(task: WritingTaskShape): string {
+  return task.wordsMin === task.wordsMax
+    ? `about ${task.wordsMin} words`
+    : `${task.wordsMin}–${task.wordsMax} words`;
+}
 
 /**
  * The figures Cambridge prints in its practice books for Academic Reading,
@@ -164,28 +378,39 @@ export const MULTILEVEL: ExamSpec = {
     {
       id: "writing",
       name: "Writing",
-      summary: "A letter, then a longer essay.",
-      shape: "2 tasks · 1 hour",
+      summary: "Two letters, then a forum post.",
+      shape: "3 tasks · 1 hour",
       marking: CRITERIA,
-      parts: 2,
+      // Officially two parts holding three tasks between them. The paper
+      // carries one part per task, because three tasks produce three marks
+      // and each is written and marked on its own.
+      parts: 3,
       questions: 0,
       seconds: 60 * 60,
       transferSeconds: 0,
       audioPlays: 0,
+      writingTasks: MULTILEVEL_WRITING_TASKS,
+      // Deliberately no bands. The official per-task maximums and the
+      // conversion to 75 have not been supplied — see writingScore75.
     },
     {
       id: "speaking",
       name: "Speaking",
-      summary: "Three spoken tasks, recorded.",
-      shape: "3 parts",
+      summary: "Eight questions, recorded one at a time.",
+      shape: "8 questions · 4 stages · about 15 minutes",
       marking: CRITERIA,
-      parts: 3,
+      // Eight parts, one recording each. The official exam describes four
+      // stages, and the marking screen groups the parts back into them; the
+      // runner stays simple and records one take per part.
+      parts: 8,
       // No single official figure for the whole section; the time that counts
       // is per task, and each part carries its own.
       questions: 0,
       seconds: 15 * 60,
       transferSeconds: 0,
       audioPlays: 0,
+      speakingParts: MULTILEVEL_SPEAKING_PARTS,
+      speakingStages: MULTILEVEL_SPEAKING_STAGES,
     },
   ],
   trueFalse: {

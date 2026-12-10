@@ -12,14 +12,18 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 An exam platform for the Uzbek national multilevel English exam.
 
-**Read `docs/HANDOFF.md` first** — it is the complete picture, written
-for exactly this situation.
+**Read `docs/centre-build.md` first** — it is the live plan: a learning
+centre running mock exams on its own computers, with Telegram login, Writing
+on paper and photographed, and two teachers marking. It carries its own build
+order and its own list of decisions that must not be reopened.
 
-**Then `docs/the-paper-exam.md`.** The product changed direction in
-December 2026: the exam is sat on paper, so the platform is becoming the
-thing that administers and marks one rather than the thing that delivers it.
-That change is designed, not built — most of the code below is the old shape
-and most of it survives.
+**Then `docs/HANDOFF.md`** — the complete picture of what already exists,
+written for exactly this situation.
+
+**`docs/the-paper-exam.md`** is the direction change that led here, kept for
+its reasoning. `centre-build.md` narrows it: Listening, Reading and Speaking
+are sat on the computer, and only Writing is on paper, so OMR and handwriting
+OCR are out of scope.
 
 **Read `docs/exam-rules.md` before touching `src/lib/exam/`, the runners, or
 anything about timing, navigation or marking.** It records how each section

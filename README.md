@@ -71,24 +71,34 @@ The code was never the thing that was wrong. The market assumption was.
   existed "in scripts". It does not, and nothing like it appears anywhere in
   the history. Writing and Speaking are stored unmarked, as the runners say.
 
-## Two shapes that are wrong for the multilevel exam
+## The two wrong shapes, now fixed
 
-Found by checking `spec.ts` against real UZBMB marking material, and **not
-yet fixed** — fixing them changes what a paper is, so it is a decision rather
-than a correction.
+`spec.ts` carried IELTS's shape for two multilevel sections. Checking it
+against real UZBMB marking material found both, and both are now corrected —
+the decision was to model Speaking as **8 parts, one recording each**, with
+the marking screen grouping them back into the official four stages.
 
-- **Speaking is defined as 3 parts.** That is IELTS's shape. The multilevel
-  exam has 4 stages over **8 questions**, each recorded separately, marked as
-  four scores totalling 21. `SpeakingRunner` records one take per part, so it
-  produces three files where the marking scheme expects eight.
-- **Writing is defined as 2 parts** carrying no tasks. The real exam holds
-  **3 tasks** and produces three marks.
+| | Was | Is |
+|---|---|---|
+| Speaking | 3 parts | **8 parts** · 4 stages · 5 + 5 + 5 + 6 = 21 marks |
+| Writing | 2 parts, no tasks | **3 tasks** · 1.1, 1.2 and 2 |
 
-Neither section carries a band table, which was right while no conversion was
-known. The multilevel conversion is now known and written down.
+Speaking parts now carry **pictures** — two on each of parts 4–6, one on
+part 7 — and part 8 carries the **for/against lists** its motion is argued
+from. The validator checks every multilevel Speaking part against the
+published times, picture count and lists, and checks each Writing task's
+`WORDS` against the length that task asks for.
 
-Full scales, the open decision on how to model Speaking, and the
-raw-to-percentage table: **[docs/marking.md](docs/marking.md)**.
+**Scoring.** Every section reports out of 75. Speaking uses UZBMB's published
+lookup — not a formula, and never interpolated. Listening and Reading are
+interpolated inside UZBMB's four bands and are labelled approximate wherever
+they appear, because the real exam uses a Rasch model. **Writing has no
+conversion**: the official criteria for the three-task format have not been
+supplied, so `writingScore75` returns null and a result shows the raw mark
+and says so. No band is invented anywhere.
+
+Full scales and the raw-to-percentage table:
+**[docs/marking.md](docs/marking.md)**.
 
 ## Running it
 
@@ -136,8 +146,9 @@ Start with the first two if you are picking this up cold.
 
 | | |
 |---|---|
+| `docs/centre-build.md` | **the live plan** — what is being built now, and in what order |
 | `docs/HANDOFF.md` | **everything, for someone picking this up cold** |
-| `docs/the-paper-exam.md` | **the new direction** — what the platform becomes, what survives, what is still undecided |
+| `docs/the-paper-exam.md` | the direction change that led here. Narrowed by `centre-build.md`: only Writing is on paper now |
 | `docs/marking.md` | **how the exam is really marked** — the level-anchored scales, and where `spec.ts` has the wrong shape |
 | `docs/exam-rules.md` | how each section behaves, and which file enforces it |
 | `docs/import-api.md` | the contract for putting a paper in from outside |

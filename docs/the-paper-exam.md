@@ -2,6 +2,13 @@
 
 **Decided December 2026. Designed here, not yet built.**
 
+> **Narrowed since.** [centre-build.md](centre-build.md) is the live plan, and
+> it keeps Listening, Reading and Speaking **on the computer** — only Writing
+> is on paper. That removes the whole answer-sheet problem below: there is no
+> sheet to read, so OMR, handwriting OCR and the QR-coded printed pages are
+> out of scope. The reasoning in those sections is kept because it is the
+> right design *if* the written sections ever go back onto paper.
+
 This document describes a change of product, not a change of code. Nothing in
 it is implemented. It exists so the decision is written down while the
 reasoning is still fresh, and so whoever picks this up knows which parts are
@@ -43,6 +50,11 @@ WRITTEN — one session, 2 hours 45 minutes, on paper
 SPEAKING — a separate session, at a computer, ~15 min
   4 stages: 1.1, 1.2, 2, 3 — 8 questions, recorded one at a time
 ```
+
+**Decided since.** Speaking is modelled as **8 parts, one recording each**,
+and the marking screen groups them back into the four official stages. That
+and the three-task Writing shape are now in `spec.ts` — see
+[marking.md](marking.md).
 
 Speaking is officially taken apart from the written components, so splitting
 them is not a compromise — it is what the exam does.
@@ -204,9 +216,6 @@ candidate already identified, so the link exists at the moment of creation.
 ## Still open
 
 None of these should be guessed at in code before being decided.
-
-**How Speaking is modelled** — 8 parts with one recording each, or 4 parts
-matching the official stages. See [marking.md](marking.md).
 
 **How gap answers are read** — typed by a person, or read by a model and
 confirmed.

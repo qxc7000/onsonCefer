@@ -64,9 +64,26 @@ function validPaper(
 
     const part = bodyPart(questions, i + 1);
     if (skill === "listening") part.audio = { id: AUDIO, seconds: 300 };
-    if (skill === "writing") part.writing = { wordTarget: i === 0 ? 150 : 250 };
+    if (skill === "writing") {
+      // Where the exam publishes its tasks, the target has to be one that
+      // task actually asks for. IELTS publishes none, so 150 then 250.
+      const task = section.writingTasks?.[i];
+      part.writing = { wordTarget: task ? task.wordsMin : i === 0 ? 150 : 250 };
+    }
     if (skill === "speaking") {
-      part.speaking = { prepSeconds: 60, speakSeconds: 120 };
+      const shape = section.speakingParts?.[i];
+      part.speaking = shape
+        ? {
+            prepSeconds: shape.prepSeconds,
+            speakSeconds: shape.speakSeconds,
+            ...(shape.images > 0
+              ? { imageIds: Array.from({ length: shape.images }, () => IMAGE) }
+              : {}),
+            ...(shape.argument
+              ? { argument: { for: ["Cheaper"], against: ["Lonelier"] } }
+              : {}),
+          }
+        : { prepSeconds: 60, speakSeconds: 120 };
     }
     parts.push(part);
   }
@@ -782,5 +799,163 @@ describe("hasErrors", () => {
 
   it("is true as soon as one error is present", () => {
     expect(hasErrors([problem("warning"), problem("error")])).toBe(true);
+  });
+});
+
+/**
+ * The multilevel Speaking shape — eight parts, fixed times, pictures on four
+ * of them, one motion argued — is held in spec.ts, and the validator is the
+ * only thing that stops a paper being published against it. One block per
+ * way of getting it wrong.
+ */
+describe("a multilevel Speaking part against the published shape", () => {
+  /** A correct multilevel paper for one skill, with one part altered. */
+  const bend = (
+    skill: SkillId,
+    partIndex: number,
+    fn: (part: ReadingPart) => void,
+  ): ReadingPaper => {
+    const paper = validPaper("multilevel", skill);
+    const parts = structuredClone(paper.parts);
+    fn(parts[partIndex]);
+    return { ...paper, parts };
+  };
+
+  it("accepts the correct paper, so these tests mean something", () => {
+    expect(validateReadingPaper(validPaper("multilevel", "speaking"))).toEqual([]);
+  });
+
+  it("rejects thinking time where the exam allows none", () => {
+    // Part 1 gets no preparation. Giving it 60 seconds makes the mock easier
+    // than the exam it rehearses.
+    expect(
+      errors(bend("speaking", 0, (p) => (p.speaking!.prepSeconds = 60))).join(" "),
+    ).toMatch(/PREP is 60s, but part 1 of the exam allows 0s/);
+  });
+
+  it("rejects missing thinking time where the exam allows it", () => {
+    expect(
+      errors(bend("speaking", 6, (p) => (p.speaking!.prepSeconds = 0))).join(" "),
+    ).toMatch(/PREP is 0s, but part 7 of the exam allows 60s/);
+  });
+
+  it("rejects the wrong speaking time", () => {
+    expect(
+      errors(bend("speaking", 3, (p) => (p.speaking!.speakSeconds = 30))).join(" "),
+    ).toMatch(/SPEAK is 30s, but part 4 of the exam allows 45s/);
+  });
+
+  it("rejects a part with no pictures where the exam shows two", () => {
+    expect(
+      errors(bend("speaking", 3, (p) => delete p.speaking!.imageIds)).join(" "),
+    ).toMatch(/Part 4 shows 2 pictures, but 0 are set/);
+  });
+
+  it("rejects one picture where the exam shows two", () => {
+    expect(
+      errors(bend("speaking", 4, (p) => (p.speaking!.imageIds = [IMAGE]))).join(" "),
+    ).toMatch(/Part 5 shows 2 pictures, but 1 is set/);
+  });
+
+  it("rejects pictures on a part that shows none", () => {
+    expect(
+      errors(bend("speaking", 0, (p) => (p.speaking!.imageIds = [IMAGE]))).join(" "),
+    ).toMatch(/Part 1 shows no pictures, but 1 is set/);
+  });
+
+  it("accepts the one picture part seven shows", () => {
+    expect(
+      validateReadingPaper(
+        bend("speaking", 6, (p) => (p.speaking!.imageIds = [IMAGE])),
+      ),
+    ).toEqual([]);
+  });
+
+  it("rejects a picture that is not an image id", () => {
+    expect(
+      errors(bend("speaking", 3, (p) => (p.speaking!.imageIds = [IMAGE, AUDIO]))).join(" "),
+    ).toMatch(/is not an image file id/);
+  });
+
+  it("rejects a picture id that climbs out of the media folder", () => {
+    expect(
+      errors(bend("speaking", 6, (p) => (p.speaking!.imageIds = ["../x.png"]))).join(" "),
+    ).toMatch(/is not an image file id/);
+  });
+
+  it("rejects the motion part with no lists to argue it from", () => {
+    expect(
+      errors(bend("speaking", 7, (p) => delete p.speaking!.argument)).join(" "),
+    ).toMatch(/Part 8 argues a motion\. Add the FOR and AGAINST lines/);
+  });
+
+  it("rejects an argument on a part that asks a question", () => {
+    expect(
+      errors(
+        bend("speaking", 2, (p) => (p.speaking!.argument = { for: ["a"], against: ["b"] })),
+      ).join(" "),
+    ).toMatch(/Part 3 asks a question rather than arguing a motion/);
+  });
+
+  it("rejects an argument with only one side", () => {
+    for (const argument of [
+      { for: ["Cheaper"], against: [] },
+      { for: [], against: ["Lonelier"] },
+      { for: [], against: [] },
+    ]) {
+      expect(
+        errors(bend("speaking", 7, (p) => (p.speaking!.argument = argument))).join(" "),
+      ).toMatch(/An argument needs points on both sides/);
+    }
+  });
+
+  it("still sits eight parts", () => {
+    const paper = validPaper("multilevel", "speaking");
+    expect(paper.parts).toHaveLength(8);
+    expect(errors({ ...paper, parts: paper.parts.slice(0, 3) }).join(" ")).toMatch(
+      /3 parts — a Multilevel Speaking paper has 8/,
+    );
+  });
+});
+
+describe("a multilevel Writing task against the published lengths", () => {
+  const bend = (partIndex: number, wordTarget: number): ReadingPaper => {
+    const paper = validPaper("multilevel", "writing");
+    const parts = structuredClone(paper.parts);
+    parts[partIndex].writing = { wordTarget };
+    return { ...paper, parts };
+  };
+
+  it("accepts the length each task asks for", () => {
+    for (const [index, target] of [[0, 50], [1, 135], [2, 190]] as const) {
+      expect(validateReadingPaper(bend(index, target)), `part ${index + 1}`).toEqual([]);
+    }
+  });
+
+  it("accepts both ends of a task's range", () => {
+    expect(validateReadingPaper(bend(1, 120))).toEqual([]);
+    expect(validateReadingPaper(bend(1, 150))).toEqual([]);
+  });
+
+  it("rejects a target the task does not ask for", () => {
+    // 150 words is IELTS Task 1. On this paper it is task 1.1, which asks
+    // for about 50 — the old warning would have let this through.
+    expect(errors(bend(0, 150)).join(" ")).toMatch(
+      /WORDS is 150, but task 1\.1 asks for about 50 words/,
+    );
+    expect(errors(bend(1, 250)).join(" ")).toMatch(
+      /WORDS is 250, but task 1\.2 asks for 120–150 words/,
+    );
+    expect(errors(bend(2, 100)).join(" ")).toMatch(
+      /WORDS is 100, but task 2 asks for 180–200 words/,
+    );
+  });
+
+  it("still sets three tasks", () => {
+    const paper = validPaper("multilevel", "writing");
+    expect(paper.parts).toHaveLength(3);
+    expect(errors({ ...paper, parts: paper.parts.slice(0, 2) }).join(" ")).toMatch(
+      /2 parts — a Multilevel Writing paper has 3/,
+    );
   });
 });
