@@ -136,6 +136,7 @@ Start with the first two if you are picking this up cold.
 
 | | |
 |---|---|
+| `docs/HANDOFF.md` | **everything, for someone picking this up cold** |
 | `docs/the-paper-exam.md` | **the new direction** — what the platform becomes, what survives, what is still undecided |
 | `docs/marking.md` | **how the exam is really marked** — the level-anchored scales, and where `spec.ts` has the wrong shape |
 | `docs/exam-rules.md` | how each section behaves, and which file enforces it |

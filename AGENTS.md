@@ -12,7 +12,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 An exam platform for the Uzbek national multilevel English exam.
 
-**Read `docs/the-paper-exam.md` first.** The product changed direction in
+**Read `docs/HANDOFF.md` first** — it is the complete picture, written
+for exactly this situation.
+
+**Then `docs/the-paper-exam.md`.** The product changed direction in
 December 2026: the exam is sat on paper, so the platform is becoming the
 thing that administers and marks one rather than the thing that delivers it.
 That change is designed, not built — most of the code below is the old shape
