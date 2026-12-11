@@ -20,6 +20,7 @@ export type PaperSummary = {
   exam: string;
   seconds: number;
   published: boolean;
+  inUse: boolean;
   parts: number;
   questions: number;
   /** Parts with anything in them, for the sections that have no questions. */
@@ -139,6 +140,7 @@ export async function listAllPapers(): Promise<PaperSummary[]> {
       exam: EXAM_FROM_DB[row.exam],
       seconds: row.seconds,
       published: row.published,
+      inUse: row.inUse,
       parts: row.parts.length,
       questions: row.parts.reduce(
         (total, part) =>

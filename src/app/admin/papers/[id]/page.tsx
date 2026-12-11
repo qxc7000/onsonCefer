@@ -40,6 +40,7 @@ export default async function PaperPage({
         summary: row.summary,
         seconds: row.seconds,
         published: row.published,
+        inUse: row.inUse,
         exam: domain.exam,
         skill: domain.skill,
         problems,

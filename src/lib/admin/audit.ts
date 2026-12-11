@@ -27,6 +27,7 @@ export type AuditAction =
   | "result.send"
   | "result.resend"
   | "paper.in-use"
+  | "paper.unpublish"
   | "student.sign-in"
   | "sitting.start";
 

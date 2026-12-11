@@ -44,6 +44,8 @@ export type Paper = {
   summary: string;
   seconds: number;
   published: boolean;
+  /** The paper a new sitting of this section is given. */
+  inUse: boolean;
   exam: ExamId;
   skill: SkillId;
   parts: Part[];

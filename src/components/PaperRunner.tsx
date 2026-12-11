@@ -74,7 +74,7 @@ export function PaperRunner({
    * Admin preview: the same page a candidate sees, with the exam machinery
    * off. No cover sheet, no fullscreen, no clock, nothing submitted.
    */
-  preview?: { backTo: string };
+  preview?: { backTo: string; backLabel?: string };
   /** Centre PCs: hide all marking from the candidate and hand the count back. */
   centre?: { onFinish: (result: CentreFinish) => void | Promise<void> };
 }) {
@@ -387,7 +387,7 @@ export function PaperRunner({
             </span>
             {!submitted && !preview ? <ClockPill remaining={remaining} label={phase === "transfer" ? "Transfer" : undefined} /> : null}
             {preview ? (
-              <Link href={preview.backTo} className={backButton}>Back to editing</Link>
+              <Link href={preview.backTo} className={backButton}>{preview.backLabel ?? "Back to editing"}</Link>
             ) : submitted ? (
               <Link href={sectionPath(paper.exam, paper.skill)} className={backButton}>Back</Link>
             ) : (

@@ -19,7 +19,9 @@ import {
   patchQuestion,
   saveOptions,
   saveParagraphs,
+  markPaperInUse,
   setPublished,
+  unpublishPaper,
   updateGroup,
   updatePaper,
   updatePart,
@@ -223,13 +225,24 @@ export function Editor({ paper }: { paper: Paper }) {
               type="button"
               onClick={() => setPreview(option.on)}
               disabled={live && !option.on}
-              title="Ctrl/⌘ E"
+              title={
+                live && !option.on
+                  ? "Live papers can't be edited. Unpublish first."
+                  : "Ctrl/⌘ E"
+              }
               className={preview === option.on ? "on" : undefined}
             >
               {option.label}
             </button>
           ))}
         </div>
+        {/* Said in words, not only as a disabled button: a control that does
+            nothing and does not say why is the thing people report as a bug. */}
+        {live && (
+          <span className="sm muted whitespace-nowrap">
+            Live papers can&rsquo;t be edited. Unpublish first.
+          </span>
+        )}
 
         <div className="pw">
           <button
@@ -246,7 +259,17 @@ export function Editor({ paper }: { paper: Paper }) {
               paper={paper}
               minutes={Math.round(section.seconds / 60)}
               live={live}
+              inUse={paper.inUse}
               onClose={() => setPop(null)}
+              onUnpublished={() => {
+                setPop(null);
+                setPreview(false);
+                setToast("Unpublished — you can edit it again");
+              }}
+              onInUse={() => {
+                setPop(null);
+                setToast("Marked as In use");
+              }}
             />
           )}
         </div>
@@ -523,14 +546,44 @@ function Settings({
   paper,
   minutes,
   live,
+  inUse,
   onClose,
+  onUnpublished,
+  onInUse,
 }: {
   reveal: Reveal;
   paper: Paper;
   minutes: number;
   live: boolean;
+  inUse: boolean;
   onClose: () => void;
+  onUnpublished: () => void;
+  onInUse: () => void;
 }) {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState<null | "unpublish" | "inuse">(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const run = async (what: "unpublish" | "inuse") => {
+    setBusy(what);
+    setError(null);
+    const body = new FormData();
+    body.set("id", paper.id);
+    try {
+      if (what === "unpublish") {
+        await unpublishPaper(body);
+        onUnpublished();
+      } else {
+        await markPaperInUse(body);
+        onInUse();
+      }
+    } catch (e) {
+      if (e && typeof e === "object" && "digest" in e && String((e as { digest?: unknown }).digest).startsWith("NEXT_REDIRECT")) throw e;
+      setBusy(null);
+      setError(e instanceof Error ? e.message : "That didn't work.");
+    }
+  };
+
   return (
     <div className="pop ui-pop" {...reveal}>
       <h4>Paper settings</h4>
@@ -573,6 +626,79 @@ function Settings({
           </button>
         </div>
       </form>
+
+      {live && (
+        <>
+          <div className="sep" />
+          {error && <p className="sm err mb-2">{error}</p>}
+
+          {confirming ? (
+            <div>
+              <p className="sm">
+                {inUse
+                  ? "This paper is In use. Unpublishing takes it off /centre until you publish it again."
+                  : "Candidates will no longer be able to take it. Scores already given stay as they are."}
+              </p>
+              <div className="ft">
+                <button
+                  type="button"
+                  onClick={() => setConfirming(false)}
+                  disabled={busy !== null}
+                  className="btn out sm"
+                >
+                  Keep it live
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void run("unpublish")}
+                  disabled={busy !== null}
+                  className="btn pri sm"
+                >
+                  {busy === "unpublish" ? (
+                    <>
+                      <Spinner />
+                      Unpublishing…
+                    </>
+                  ) : (
+                    "Unpublish"
+                  )}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {inUse ? (
+                <p className="sm muted mb-1.5">
+                  In use — new sittings of this section get this paper.
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void run("inuse")}
+                  disabled={busy !== null}
+                  className="btn gh sm w-full justify-start"
+                >
+                  {busy === "inuse" ? (
+                    <>
+                      <Spinner />
+                      Marking…
+                    </>
+                  ) : (
+                    "Mark as In use"
+                  )}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setConfirming(true)}
+                className="btn gh sm w-full justify-start"
+              >
+                Unpublish
+              </button>
+            </>
+          )}
+        </>
+      )}
 
       {!live && (
         <>

@@ -19,6 +19,9 @@ export default async function AsCandidate({
 
   const paper = found.domain;
   const back = `/admin/papers/${id}`;
+  // A live paper opens locked, so "Back to editing" would be a promise the
+  // next screen does not keep.
+  const backLabel = found.row.published ? "Back to paper" : "Back to editing";
 
   if (paper.skill === "writing") {
     // The same screen a candidate meets, with nothing behind the button.
@@ -27,5 +30,5 @@ export default async function AsCandidate({
   if (paper.skill === "speaking") {
     return <SpeakingPreview paper={paper} />;
   }
-  return <PaperRunner paper={paper} preview={{ backTo: back }} />;
+  return <PaperRunner paper={paper} preview={{ backTo: back, backLabel }} />;
 }

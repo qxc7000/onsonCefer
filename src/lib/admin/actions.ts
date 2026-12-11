@@ -190,9 +190,83 @@ export async function setPublished(formData: FormData) {
 export async function deletePaper(formData: FormData) {
   await requireSuperAdmin();
   const id = String(formData.get("id"));
+
+  // A paper somebody has sat is evidence. Deleting it would take the
+  // questions out from under scores that were given for them, so it can be
+  // unpublished and never removed.
+  const sat = await prisma.sittingSection.count({ where: { paperId: id } });
+  if (sat > 0) {
+    throw new Error(
+      `${sat} sitting${sat > 1 ? "s have" : " has"} used this paper, so it cannot be deleted. Unpublish it instead.`,
+    );
+  }
+  const paper = await prisma.paper.findUnique({ where: { id }, select: { published: true } });
+  if (paper?.published) {
+    throw new Error("A live paper cannot be deleted. Unpublish it first.");
+  }
+
   await prisma.paper.delete({ where: { id } });
   refresh();
   redirect("/admin/papers");
+}
+
+/**
+ * Takes a paper off the site.
+ *
+ * Allowed while the paper is In use — the operator may simply want to fix a
+ * word — but refused while somebody is actually sitting it, because the
+ * questions would change under them mid-exam. Scores already given are not
+ * touched: unpublishing is not re-marking.
+ */
+export async function unpublishPaper(formData: FormData) {
+  const staff = await requireSuperAdmin();
+  const id = String(formData.get("id"));
+
+  const paper = await prisma.paper.findUnique({
+    where: { id },
+    select: { id: true, title: true, published: true, inUse: true },
+  });
+  if (!paper) throw new Error("No such paper.");
+  if (!paper.published) return;
+
+  const running = await prisma.sittingSection.count({
+    where: { paperId: id, state: "IN_PROGRESS" },
+  });
+  if (running > 0) {
+    throw new Error(
+      "Someone is sitting this paper right now. Unpublish after they finish.",
+    );
+  }
+
+  await prisma.$transaction(async (tx) => {
+    // In use goes with it. A paper that is not published cannot be handed
+    // to a candidate, so leaving the flag set would be a lie.
+    await tx.paper.update({
+      where: { id },
+      data: { published: false, inUse: false },
+    });
+    await record(
+      {
+        userId: staff.id,
+        action: "paper.unpublish",
+        entity: "Paper",
+        entityId: id,
+        before: { published: true, inUse: paper.inUse },
+        after: { published: false, inUse: false, title: paper.title },
+      },
+      tx,
+    );
+  });
+  refresh(id);
+}
+
+/** Makes this the paper a new sitting of its section is given. */
+export async function markPaperInUse(formData: FormData) {
+  const staff = await requireSuperAdmin();
+  const id = String(formData.get("id"));
+  const { setPaperInUse } = await import("@/lib/centre/papers");
+  await setPaperInUse(id, staff.id);
+  refresh(id);
 }
 
 /* ------------------------------------------------------------------ part -- */
