@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
-import { SiteHeader } from "@/components/SiteHeader";
+import { cn } from "@/components/admin/ui";
 
 /**
  * The parts every section's runner needs: a cover sheet, a clock, and
- * fullscreen. Reading, Listening, Writing and Speaking differ in what sits
- * between the header and the submit button, not in how a paper starts and is
- * timed — so that much lives here once.
+ * fullscreen. Same exports and props as before — only the look changed, to
+ * match the admin panel (zinc neutrals, one blue, Geist; Source Serif for the
+ * exam's own words).
  */
 
 export type Phase = "ready" | "running" | "done";
@@ -87,16 +87,38 @@ export function useLeaveFullscreenOnUnmount(): void {
   useEffect(() => () => void leaveFullscreen(), []);
 }
 
-export function ClockPill({ remaining }: { remaining: number }) {
+/** The exam's own words are set in serif; the interface stays in Geist. */
+export const examText = "[font-family:var(--font-exam),Georgia,serif]";
+
+export function ClockPill({ remaining, label }: { remaining: number; label?: string }) {
+  // The last five minutes, as the invigilator would warn.
+  const late = remaining <= 300;
   return (
     <span
-      className={`min-w-[66px] rounded-full border border-line bg-tint px-3 py-1.5 text-center text-[13.5px] font-semibold tabular-nums ${
-        // The last five minutes, as the real paper's invigilator would say.
-        remaining <= 300 ? "text-red-600" : ""
-      }`}
+      className={cn(
+        "inline-flex h-9 min-w-[84px] items-center justify-center gap-2 rounded-lg px-3 text-[15px] font-semibold tabular-nums ring-1 ring-inset",
+        late ? "bg-red-50 text-red-700 ring-red-600/20" : "bg-zinc-50 text-zinc-950 ring-zinc-950/10",
+      )}
+      aria-label={`${formatClock(remaining)} left`}
     >
+      {label ? <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">{label}</span> : null}
       {formatClock(remaining)}
     </span>
+  );
+}
+
+/** The small mark used on every student screen. */
+export function Brand({ sub }: { sub?: string }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="grid size-8 place-items-center rounded-lg bg-zinc-950 text-[11px] font-bold tracking-tight text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.15)]">
+        oC
+      </span>
+      <div className="leading-tight">
+        <div className="text-sm font-semibold text-zinc-950">onsonCefer</div>
+        {sub ? <div className="text-xs text-zinc-500">{sub}</div> : null}
+      </div>
+    </div>
   );
 }
 
@@ -127,37 +149,41 @@ export function ExamCover({
   extra?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-full flex-col">
-      <SiteHeader />
-      <main className="mx-auto w-full max-w-2xl flex-1 px-6 py-14">
-        <p className="text-[13px] font-medium tracking-wide text-muted uppercase">
-          {section}
-        </p>
-        <h1 className="mt-2 text-[32px] font-medium tracking-[-0.035em]">
-          {title}
-        </h1>
+    <div className="flex min-h-screen flex-col bg-zinc-50/70 font-sans text-zinc-900 antialiased">
+      <header className="flex h-16 items-center border-b border-zinc-950/[0.06] bg-white px-6">
+        <Brand sub="Mock exam" />
+      </header>
+      <main className="grid flex-1 place-items-center px-6 py-10">
+        <div className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgb(15_23_42/0.04),0_8px_24px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/[0.08]">
+          <div className="px-8 pb-6 pt-8">
+            <span className="inline-flex h-6 items-center rounded-md bg-blue-50 px-2 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-600/15">
+              {section}
+            </span>
+            <h1 className="mt-3 text-[28px] font-semibold leading-tight tracking-[-0.02em] text-zinc-950">{title}</h1>
+            <p className="mt-3 text-[15px] leading-relaxed text-zinc-600">{blurb}</p>
+          </div>
 
-        <dl className="mt-8 divide-y divide-line border-y border-line text-[14.5px]">
-          {rows.map((row) => (
-            <div key={row.label} className="flex justify-between py-3">
-              <dt className="text-muted">{row.label}</dt>
-              <dd className="font-medium">{row.value}</dd>
-            </div>
-          ))}
-        </dl>
+          <dl className="divide-y divide-zinc-950/[0.06] border-y border-zinc-950/[0.06] bg-zinc-50/60 px-8 text-sm">
+            {rows.map((row) => (
+              <div key={row.label} className="flex items-center justify-between gap-6 py-3">
+                <dt className="text-zinc-500">{row.label}</dt>
+                <dd className="text-right font-medium text-zinc-950">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
 
-        <p className="mt-8 text-[14.5px] leading-[1.6] text-muted">{blurb}</p>
-
-        {extra}
-
-        <button
-          type="button"
-          onClick={onStart}
-          className="mt-9 rounded-full bg-accent px-7 py-3.5 text-[15px] font-medium text-accent-ink transition-colors hover:bg-accent-hover"
-        >
-          {startLabel}
-        </button>
-        <p className="mt-4 text-[13px] leading-6 text-muted">{note}</p>
+          <div className="px-8 pb-8 pt-6">
+            {extra}
+            <button
+              type="button"
+              onClick={onStart}
+              className="mt-2 inline-flex h-11 w-full items-center justify-center rounded-lg bg-blue-600 text-[15px] font-medium text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(15_23_42/0.18)] ring-1 ring-blue-700/60 outline-none transition-colors hover:bg-blue-600/90 focus-visible:ring-[3px] focus-visible:ring-blue-500/40"
+            >
+              {startLabel}
+            </button>
+            <p className="mt-3 text-center text-[13px] leading-relaxed text-zinc-500">{note}</p>
+          </div>
+        </div>
       </main>
     </div>
   );
@@ -173,6 +199,7 @@ export function RunnerHeader({
   tabs,
 }: {
   title: string;
+  /** Where the title links to. Pass "" on the centre PCs, where there is nowhere to go back to. */
   backHref: string;
   /** A short progress line, e.g. "3 of 5 answered". */
   status?: ReactNode;
@@ -182,18 +209,16 @@ export function RunnerHeader({
   tabs?: ReactNode;
 }) {
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-panel/85 backdrop-blur-xl">
-      <div className="flex h-12 items-center justify-between gap-3 px-4">
-        <Link href={backHref} className="text-[14.5px] font-semibold">
-          {title}
-        </Link>
+    <header className="sticky top-0 z-10 border-b border-zinc-950/[0.08] bg-white/90 font-sans backdrop-blur-xl">
+      <div className="flex h-14 items-center justify-between gap-4 px-5">
+        {backHref ? (
+          <Link href={backHref} className="truncate text-[15px] font-semibold text-zinc-950">{title}</Link>
+        ) : (
+          <span className="truncate text-[15px] font-semibold text-zinc-950">{title}</span>
+        )}
         <div className="flex items-center gap-3">
-          {status && (
-            <span className="hidden text-[13px] text-muted sm:inline">
-              {status}
-            </span>
-          )}
-          {remaining !== null && <ClockPill remaining={remaining} />}
+          {status ? <span className="hidden text-[13px] tabular-nums text-zinc-500 sm:inline">{status}</span> : null}
+          {remaining !== null ? <ClockPill remaining={remaining} /> : null}
           {action}
         </div>
       </div>
@@ -219,35 +244,34 @@ export function PartTabs({
   noteFor: (index: number) => string;
 }) {
   return (
-    <nav
-      aria-label="Parts"
-      className="flex gap-1.5 overflow-x-auto border-t border-line px-4 py-2"
-    >
-      {parts.map((p, index) => (
-        <button
-          key={p.part}
-          type="button"
-          onClick={() => onPick(index)}
-          aria-current={index === current}
-          className={`rounded-full border px-3 py-1 text-[12.5px] font-medium whitespace-nowrap transition-colors ${
-            index === current
-              ? "border-accent bg-accent text-accent-ink"
-              : "border-line bg-tint hover:border-foreground/20"
-          }`}
-        >
-          {labelFor(index)}
-          <span className={index === current ? "opacity-70" : "text-muted"}>
-            {" "}
-            {noteFor(index)}
-          </span>
-        </button>
-      ))}
+    <nav aria-label="Parts" className="flex gap-1 overflow-x-auto px-4">
+      {parts.map((p, index) => {
+        const on = index === current;
+        return (
+          <button
+            key={p.part}
+            type="button"
+            onClick={() => onPick(index)}
+            aria-current={on}
+            className={cn(
+              "relative flex h-11 items-center gap-2 whitespace-nowrap px-3 text-[13px] font-medium outline-none transition-colors focus-visible:text-blue-700",
+              on ? "text-zinc-950" : "text-zinc-500 hover:text-zinc-900",
+            )}
+          >
+            {labelFor(index)}
+            <span className={cn("rounded-md px-1.5 py-0.5 text-[11px] tabular-nums", on ? "bg-blue-50 text-blue-700" : "bg-zinc-100 text-zinc-500")}>
+              {noteFor(index)}
+            </span>
+            {on ? <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-blue-600" /> : null}
+          </button>
+        );
+      })}
     </nav>
   );
 }
 
 export const submitButton =
-  "rounded-full bg-accent px-4 py-1.5 text-[13px] font-medium text-accent-ink transition-colors hover:bg-accent-hover";
+  "inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(15_23_42/0.18)] ring-1 ring-blue-700/60 transition-colors hover:bg-blue-600/90 disabled:opacity-50";
 
 export const backButton =
-  "rounded-full border border-line bg-tint px-4 py-1.5 text-[13px] font-medium transition-colors hover:border-foreground/20";
+  "inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-white px-4 text-sm font-medium text-zinc-900 shadow-[0_1px_2px_rgb(15_23_42/0.05)] ring-1 ring-zinc-950/10 transition-colors hover:bg-zinc-50";

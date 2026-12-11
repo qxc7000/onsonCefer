@@ -67,13 +67,10 @@ export async function signOut() {
 function refresh(paperId?: string) {
   revalidatePath("/admin");
   if (paperId) revalidatePath(`/admin/papers/${paperId}`);
-  revalidatePath("/test");
-  // Every exam and section list, since a publish can change any of them.
-  revalidatePath("/test/[exam]", "page");
-  revalidatePath("/test/[exam]/[skill]", "page");
-  revalidatePath("/faq");
   revalidatePath("/admin/papers");
-  revalidatePath("/admin/tests/[exam]", "page");
+  // The centre PCs read which paper is in use, and a publish can change it.
+  revalidatePath("/centre");
+  revalidatePath("/faq");
 }
 
 /**

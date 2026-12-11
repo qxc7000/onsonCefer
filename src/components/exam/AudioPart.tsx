@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Lock, Play, Volume2 } from "lucide-react";
+import { cn } from "@/components/admin/ui";
 import { formatClock } from "@/components/exam/shell";
 
 /**
@@ -11,6 +13,8 @@ import { formatClock } from "@/components/exam/shell";
  * plays each recording twice and IELTS plays it once, and neither lets you
  * rewind. So the element is driven from here, there is no seek bar, and the
  * play button stops working once the allowance is used up.
+ *
+ * Same props and behaviour as before; restyled to the admin panel's look.
  */
 export function AudioPart({
   src,
@@ -38,11 +42,9 @@ export function AudioPart({
   const spent = played >= plays;
   const disabled = spent || locked === true;
 
-  // Keeps the elapsed time in step with the element, which is the real clock.
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
-
     const onTime = () => setAt(Math.floor(element.currentTime));
     const onMeta = () => {
       if (Number.isFinite(element.duration)) setLength(Math.floor(element.duration));
@@ -52,9 +54,7 @@ export function AudioPart({
       setAt(0);
       setPlayed((previous) => previous + 1);
     };
-    const onError = () =>
-      setError("The recording did not load. Check your connection and reload the page.");
-
+    const onError = () => setError("The recording did not load. Tell the desk.");
     element.addEventListener("timeupdate", onTime);
     element.addEventListener("loadedmetadata", onMeta);
     element.addEventListener("ended", onEnd);
@@ -85,86 +85,75 @@ export function AudioPart({
     void element
       .play()
       .then(() => setPlaying(true))
-      .catch(() =>
-        setError("The browser would not start the recording. Press play again."),
-      );
+      .catch(() => setError("The browser would not start the recording. Press play again."));
   }, [disabled]);
 
   const remaining = Math.max(0, length - at);
   const progress = length > 0 ? Math.min(100, (at / length) * 100) : 0;
 
   return (
-    <div className="rounded-site border border-line bg-tint p-5">
+    <div className="rounded-xl bg-white p-4 font-sans shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/[0.08]">
       {/* Driven from the code above; the element itself is never shown. */}
       <audio ref={ref} src={src} preload="auto" className="hidden" />
 
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-[12px] font-semibold tracking-[0.06em] text-muted uppercase">
-          Recording
-        </p>
-        <p className="text-[12.5px] text-muted">
-          {plays === 1 ? "Played once only" : `Played ${plays} times`} ·{" "}
-          {played} of {plays} used
-        </p>
-      </div>
-
-      <div className="mt-4 flex items-center gap-4">
+      <div className="flex items-center gap-4">
         <button
           type="button"
           onClick={play}
           disabled={disabled || playing}
-          aria-label={playing ? "Playing" : `Play the recording for this part`}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent text-accent-ink transition-colors hover:bg-accent-hover disabled:bg-line disabled:text-muted"
-        >
-          {playing ? (
-            <span aria-hidden="true" className="text-[15px] font-semibold tabular-nums">
-              ▮▮
-            </span>
-          ) : (
-            <span aria-hidden="true" className="ml-0.5 text-[18px]">
-              ▶
-            </span>
+          aria-label={playing ? "Playing" : "Play the recording for this part"}
+          className={cn(
+            "grid size-12 shrink-0 place-items-center rounded-full outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-blue-500/40",
+            playing
+              ? "bg-blue-50 text-blue-600 ring-1 ring-inset ring-blue-600/20"
+              : disabled
+                ? "bg-zinc-100 text-zinc-400"
+                : "bg-blue-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(15_23_42/0.18)] hover:bg-blue-600/90",
           )}
+        >
+          {playing ? <Volume2 className="size-5" /> : disabled ? <Lock className="size-4" /> : <Play className="ml-0.5 size-5" fill="currentColor" />}
         </button>
 
         <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-sm font-medium text-zinc-950">
+              {playing ? "Playing" : spent ? "Finished" : "Recording"}
+            </span>
+            <span className="text-xs tabular-nums text-zinc-500">
+              {playing ? `${formatClock(remaining)} left` : length > 0 ? formatClock(length) : ""}
+            </span>
+          </div>
           <div
             role="progressbar"
             aria-valuenow={Math.round(progress)}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label="How far through the recording"
-            className="h-1.5 w-full overflow-hidden rounded-full bg-panel"
+            className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-100"
           >
-            <div
-              className="h-full bg-accent transition-[width] duration-200"
-              style={{ width: `${progress}%` }}
-            />
+            <div className="h-full rounded-full bg-blue-600 transition-[width] duration-200" style={{ width: `${progress}%` }} />
           </div>
-          <p className="mt-2 text-[12.5px] text-muted tabular-nums">
-            {playing
-              ? `${formatClock(remaining)} left`
-              : length > 0
-                ? `${formatClock(length)} long`
-                : "Length unknown"}
-          </p>
+          <div className="mt-2 flex items-center gap-1.5" aria-label={`${played} of ${plays} plays used`}>
+            {Array.from({ length: plays }, (_, i) => (
+              <span key={i} className={cn("h-1 w-5 rounded-full", i < played ? "bg-zinc-300" : "bg-blue-600")} />
+            ))}
+            <span className="ml-1 text-xs text-zinc-500">
+              {plays === 1 ? "Plays once" : plays === 2 ? "Plays twice" : `Plays ${plays} times`} · {Math.max(0, plays - played)} left
+            </span>
+          </div>
         </div>
       </div>
 
-      <p className="mt-4 text-[13px] leading-6 text-muted">
-        {error ? (
-          <span className="font-medium text-red-700">{error}</span>
-        ) : locked ? (
-          lockedReason ?? "The listening part of the paper is over."
-        ) : spent ? (
-          plays === 1
-            ? "That was the only play. As in the exam, it cannot be played again."
-            : `You have played this ${plays} times. As in the exam, it cannot be played again.`
-        ) : playing ? (
-          "Answer as you listen. There is no way to rewind."
-        ) : (
-          "Press play when you are ready. It plays straight through — you cannot pause or rewind."
-        )}
+      <p className={cn("mt-3 border-t border-zinc-950/[0.06] pt-3 text-[13px] leading-relaxed", error ? "font-medium text-red-700" : "text-zinc-500")}>
+        {error
+          ? error
+          : locked
+            ? (lockedReason ?? "The listening part of the paper is over.")
+            : spent
+              ? "As in the exam, it cannot be played again."
+              : playing
+                ? "Answer as you listen. There is no way to pause or rewind."
+                : "Press play when you are ready. It plays straight through."}
       </p>
     </div>
   );

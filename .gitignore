@@ -53,3 +53,7 @@ next-env.d.ts
 
 # Uploaded audio and images
 /media
+
+# the bundle sent to the designer; a copy of src/, not source
+ui-for-designer/
+ui-for-designer*.zip

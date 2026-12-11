@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { PaperRunner } from "@/components/PaperRunner";
-import { SpeakingRunner } from "@/components/SpeakingRunner";
-import { WritingRunner } from "@/components/WritingRunner";
+import { SpeakingPreview, WritingPreview } from "./PreviewClient";
 import { getPaperForEdit } from "@/lib/db/admin";
 
 export const dynamic = "force-dynamic";
@@ -22,10 +21,11 @@ export default async function AsCandidate({
   const back = `/admin/papers/${id}`;
 
   if (paper.skill === "writing") {
-    return <WritingRunner paper={paper} />;
+    // The same screen a candidate meets, with nothing behind the button.
+    return <WritingPreview paper={paper} />;
   }
   if (paper.skill === "speaking") {
-    return <SpeakingRunner paper={paper} />;
+    return <SpeakingPreview paper={paper} />;
   }
   return <PaperRunner paper={paper} preview={{ backTo: back }} />;
 }

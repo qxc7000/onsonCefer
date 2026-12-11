@@ -1,15 +1,14 @@
 import Link from "next/link";
 
-const pages = [
-  { label: "Tests", href: "/test" },
-  { label: "FAQ", href: "/faq" },
-];
+// "Tests" and "Sign in" are gone: candidates sit the exam at the centre on
+// /centre, not here, and there is no student account to sign in to.
+const pages = [{ label: "FAQ", href: "/faq" }];
 
 /**
- * Header for every page that is not the landing page. Same three-part layout
- * as the landing nav — brand left, pages centre, account right — and the same
- * rounded pills, in their light form. On white there is nothing to frost, so
- * the pills are a faint wash and a hairline instead of glass.
+ * Header for every page that is not the landing page. Brand left, pages
+ * centre, and the same rounded pills as the landing nav in their light form.
+ * On white there is nothing to frost, so the pills are a faint wash and a
+ * hairline instead of glass.
  */
 export function SiteHeader() {
   return (
@@ -37,12 +36,7 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <Link
-          href="/account"
-          className="justify-self-end rounded-full bg-accent px-[15px] py-[7px] text-[13px] font-medium whitespace-nowrap text-accent-ink transition-colors hover:bg-accent-hover"
-        >
-          Sign in
-        </Link>
+        <span />
       </div>
     </header>
   );

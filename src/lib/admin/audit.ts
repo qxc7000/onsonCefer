@@ -25,7 +25,10 @@ export type AuditAction =
   | "pages.reorder"
   | "pages.send"
   | "result.send"
-  | "result.resend";
+  | "result.resend"
+  | "paper.in-use"
+  | "student.sign-in"
+  | "sitting.start";
 
 export type AuditEntry = {
   /** Null where the system acted rather than a person — seeding, say. */

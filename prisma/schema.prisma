@@ -75,7 +75,13 @@ model Paper {
   /// Sittings that were sat against this paper.
   sittingSections SittingSection[]
 
+  /// The one published paper per section a new sitting is given. Only one
+  /// may be true per exam and skill, which setPaperInUse enforces — the
+  /// database cannot, because it is a partial uniqueness rule.
+  inUse Boolean @default(false)
+
   @@index([skill, published])
+  @@index([exam, skill, inUse])
 }
 
 model Part {
@@ -333,6 +339,7 @@ model Student {
   createdAt  DateTime @default(now())
 
   sittings Sitting[]
+  tokens   LoginToken[]
 }
 
 /// One visit to the centre: a full mock, or a single section.
@@ -434,4 +441,28 @@ model TelegramSend {
   ok        Boolean
   error     String?
   at        DateTime @default(now())
+}
+
+/// How far a QR login has got.
+enum LoginTokenStatus {
+  PENDING
+  CONFIRMED
+  USED
+  EXPIRED
+}
+
+/// One attempt to sign a student in on a centre PC.
+///
+/// The PC shows a QR code for this token, the student opens it in Telegram,
+/// and the bot marks it confirmed. It lasts two minutes and works once, so a
+/// code photographed off someone's screen is worth nothing a moment later.
+model LoginToken {
+  token     String           @id
+  status    LoginTokenStatus @default(PENDING)
+  studentId String?
+  student   Student?         @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  expiresAt DateTime
+  createdAt DateTime         @default(now())
+
+  @@index([status, expiresAt])
 }

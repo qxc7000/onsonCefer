@@ -31,12 +31,13 @@ export default function Home() {
       palette={PALETTE}
       glyph="arrow"
       // Pages, not sections — the centre of the nav.
-      navLinks={[
-        { label: "Tests", href: "/test" },
-        { label: "FAQ", href: "/faq" },
-      ]}
-      register={{ label: "Sign in", href: "/account" }}
-      heroCta={{ label: "Start a mock test", href: "/test" }}
+      navLinks={[{ label: "FAQ", href: "/faq" }]}
+      // No sign-in and no hero button. Candidates sit the exam at the centre,
+      // on /centre, and there is nothing here for them to start or log in to.
+      // These are left off rather than pointed somewhere else, because any
+      // other destination would be a promise the site cannot keep.
+      register={undefined}
+      heroCta={undefined}
       // The event date slot: empty, so it is hidden.
       date=""
       city=""

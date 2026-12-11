@@ -1,20 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, Check, Loader2, X } from "lucide-react";
+import { cn } from "@/components/admin/ui";
 import { AudioPart } from "@/components/exam/AudioPart";
 import { SpeakerTest } from "@/components/exam/SpeakerTest";
 import {
+  ClockPill,
   ExamCover,
+  PartTabs,
+  backButton,
   enterFullscreen,
-  formatClock,
+  examText,
   leaveFullscreen,
+  submitButton,
 } from "@/components/exam/shell";
-import {
-  type AnswerSheet,
-  type QuestionResult,
-  gradePaper,
-} from "@/lib/exam/grade";
+import { type AnswerSheet, type QuestionResult, gradePaper } from "@/lib/exam/grade";
 import { sectionPath } from "@/lib/exam/paths";
 import { shapeOf, specFor } from "@/lib/exam/spec";
 import {
@@ -29,27 +31,33 @@ import {
 } from "@/lib/exam/types";
 
 /**
+ * Listening and Reading. Same logic as before; restyled, plus a `centre` mode
+ * for the centre PCs: no result is ever shown to the candidate, nothing links
+ * back to the public site, and when the paper is in, `onFinish` is called
+ * once with the count of right answers.
+ *
  * "transfer" is the Listening paper's extra ten minutes: the audio is over,
  * nothing more can be played, and the candidate copies their answers across.
- * Reading has no such phase and goes straight from running to done.
  */
 type Phase = "ready" | "running" | "transfer" | "done";
+
+export type CentreFinish = { correct: number; total: number; sheet: AnswerSheet };
 
 function Outcome({ outcome }: { outcome: QuestionResult }) {
   if (outcome.correct) {
     return (
-      <p className="mt-1 text-[13px] font-semibold text-green-800">
-        <span aria-hidden="true">{"\u2713"} </span>Correct
+      <p className="mt-1.5 flex items-center gap-1.5 text-[13px] font-medium text-blue-700">
+        <Check className="size-3.5" />Correct
       </p>
     );
   }
   return (
-    <p className="mt-1 text-[13px] font-semibold text-red-700">
-      <span aria-hidden="true">{"\u2717"} </span>
-      {outcome.givenLabel === undefined
-        ? "Not answered"
-        : `Incorrect (you wrote "${outcome.givenLabel}")`}{" "}
-      — correct answer: {outcome.expectedLabel}
+    <p className="mt-1.5 flex items-start gap-1.5 text-[13px] font-medium text-red-700">
+      <X className="mt-0.5 size-3.5 shrink-0" />
+      <span>
+        {outcome.givenLabel === undefined ? "Not answered" : `Incorrect (you wrote "${outcome.givenLabel}")`} — correct answer:{" "}
+        {outcome.expectedLabel}
+      </span>
     </p>
   );
 }
@@ -57,32 +65,28 @@ function Outcome({ outcome }: { outcome: QuestionResult }) {
 export function PaperRunner({
   paper,
   preview,
+  centre,
 }: {
   paper: ReadingPaper;
   /**
    * Admin preview: the same page a candidate sees, with the exam machinery
-   * off. No cover sheet, no fullscreen, no clock, nothing submitted. It is
-   * the real component rather than a copy of it, so what you check here is
-   * exactly what they will sit. `backTo` is where the Back button returns.
+   * off. No cover sheet, no fullscreen, no clock, nothing submitted.
    */
   preview?: { backTo: string };
+  /** Centre PCs: hide all marking from the candidate and hand the count back. */
+  centre?: { onFinish: (result: CentreFinish) => void | Promise<void> };
 }) {
   const allQuestions = useMemo(() => questionsOfPaper(paper), [paper]);
-  // Wording and band table come from the paper's own exam, so an IELTS paper
-  // prints "Not Given" where a multilevel one prints "No Information".
   const spec = useMemo(() => specFor(paper.exam), [paper.exam]);
-  // The section decides how many plays a recording gets, whether there is
-  // transfer time at the end, and what the band table is.
   const section = useMemo(() => shapeOf(spec, paper.skill), [spec, paper.skill]);
   const listening = paper.skill === "listening";
   const [sheet, setSheet] = useState<AnswerSheet>({});
   const [phase, setPhase] = useState<Phase>(preview ? "running" : "ready");
   const [remaining, setRemaining] = useState(paper.seconds);
   const [partIndex, setPartIndex] = useState(0);
+  const [confirming, setConfirming] = useState(false);
 
   const submitted = phase === "done";
-  // Answers can still be written during the transfer minutes; only the audio
-  // stops. So "live" is wider than "running".
   const live = phase === "running" || phase === "transfer";
   const part = paper.parts[partIndex];
 
@@ -92,6 +96,7 @@ export function PaperRunner({
   }, []);
 
   const submit = useCallback(() => {
+    setConfirming(false);
     setPhase("done");
     setPartIndex(0);
     void leaveFullscreen();
@@ -103,10 +108,7 @@ export function PaperRunner({
       setRemaining((previous) => {
         if (previous > 1) return previous - 1;
         clearInterval(id);
-
-        // Listening is not over when the audio is: the official paper gives
-        // ten more minutes to copy answers across. Reading has none, so it
-        // goes straight in.
+        // Listening gets ten more minutes to copy answers across.
         if (phase === "running" && section.transferSeconds > 0) {
           setPhase("transfer");
           return section.transferSeconds;
@@ -119,13 +121,29 @@ export function PaperRunner({
     return () => clearInterval(id);
   }, [phase, live, preview, section.transferSeconds]);
 
-  // Leaving the page mid-paper should not strand the browser in fullscreen.
   useEffect(() => () => void leaveFullscreen(), []);
 
-  const result = useMemo(
-    () => (submitted ? gradePaper(paper, sheet) : null),
-    [submitted, sheet, paper],
-  );
+  // Marked for the candidate only off the centre PCs.
+  const result = useMemo(() => (submitted && !centre ? gradePaper(paper, sheet) : null), [submitted, sheet, paper, centre]);
+
+  // Centre: hand the count back exactly once, however the paper ended.
+  const finished = useRef(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const finish = useCallback(async () => {
+    if (!centre) return;
+    const graded = gradePaper(paper, sheet);
+    try {
+      setSaveError(null);
+      await centre.onFinish({ correct: graded.score, total: graded.total, sheet });
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : "Your answers did not save.");
+    }
+  }, [centre, paper, sheet]);
+  useEffect(() => {
+    if (!submitted || !centre || finished.current) return;
+    finished.current = true;
+    void finish();
+  }, [submitted, centre, finish]);
 
   const answered = (q: Question) => {
     const value = sheet[q.number];
@@ -138,30 +156,18 @@ export function PaperRunner({
     setSheet((previous) => ({ ...previous, [questionNumber]: value }));
   }
 
-  const outcomeFor = (number: number) =>
-    result?.results.find((r) => r.question.number === number);
+  const outcomeFor = (number: number) => result?.results.find((r) => r.question.number === number);
 
   /** Within a part, a lettered option may be chosen only once. */
   function takenBy(currentPart: ReadingPart, letter: string): number | undefined {
-    const hit = questionsOfPart(currentPart).find(
-      (q) => q.kind === "match" && sheet[q.number] === letter,
-    );
-    return hit?.number;
+    return questionsOfPart(currentPart).find((q) => q.kind === "match" && sheet[q.number] === letter)?.number;
   }
 
   function GapInput({ number }: { number: number }) {
     const outcome = outcomeFor(number);
-    const state = !outcome
-      ? "border-field"
-      : outcome.correct
-        ? "border-green-700 text-green-800"
-        : "border-red-600 text-red-700";
-
     return (
-      <span className="inline-flex items-baseline gap-1 align-baseline">
-        <span className="text-[12px] font-semibold text-muted">
-          ({number})
-        </span>
+      <span className="inline-flex items-baseline gap-1 align-baseline font-sans">
+        <span className="text-[11px] font-semibold tabular-nums text-zinc-400">{number}</span>
         <input
           type="text"
           value={sheet[number] ?? ""}
@@ -170,30 +176,14 @@ export function PaperRunner({
           aria-label={`Gap ${number}`}
           autoComplete="off"
           spellCheck={false}
-          className={`w-[9ch] rounded-md border-b-2 bg-tint px-1.5 py-0.5 text-center text-[14px] ${state}`}
+          className={cn(
+            "h-7 w-[11ch] rounded-md bg-white px-2 text-center text-[14px] text-zinc-950 shadow-[0_1px_2px_rgb(15_23_42/0.04)] outline-none ring-1 ring-inset transition-shadow focus:ring-2 focus:ring-blue-600 disabled:bg-zinc-50",
+            !outcome ? "ring-zinc-950/15" : outcome.correct ? "ring-blue-600" : "ring-red-500",
+          )}
         />
-        {/*
-         * A mark as well as a colour. Red-green colour deficiency affects
-         * roughly one man in twelve, and a green border against a red one is
-         * the only difference these inputs would otherwise carry.
-         */}
-        {outcome && (
-          <span
-            aria-hidden="true"
-            className={`text-[13px] font-bold ${
-              outcome.correct ? "text-green-800" : "text-red-700"
-            }`}
-          >
-            {outcome.correct ? "\u2713" : "\u2717"}
-          </span>
-        )}
-        {outcome && (
-          <span className="sr-only">
-            {outcome.correct
-              ? " correct"
-              : ` incorrect, the answer is ${outcome.expectedLabel}`}
-          </span>
-        )}
+        {outcome ? (
+          outcome.correct ? <Check aria-label="correct" className="size-3.5 self-center text-blue-700" /> : <X aria-label={`incorrect, the answer is ${outcome.expectedLabel}`} className="size-3.5 self-center text-red-600" />
+        ) : null}
       </span>
     );
   }
@@ -201,33 +191,23 @@ export function PaperRunner({
   /** Splits a paragraph on `{n}` markers and drops an input into each gap. */
   function ParagraphBody({ paragraph }: { paragraph: Paragraph }) {
     const pieces = paragraph.text.split(/\{(\d+)\}/);
-    return (
-      <>
-        {pieces.map((piece, index) =>
-          index % 2 === 1 ? (
-            <GapInput key={index} number={Number(piece)} />
-          ) : (
-            <span key={index}>{piece}</span>
-          ),
-        )}
-      </>
-    );
+    return <>{pieces.map((piece, index) => (index % 2 === 1 ? <GapInput key={index} number={Number(piece)} /> : <span key={index}>{piece}</span>))}</>;
   }
+
+  const qNum = (n: number) => (
+    <span className="mr-2 inline-grid h-6 min-w-6 place-items-center rounded-md bg-zinc-100 px-1.5 text-xs font-semibold tabular-nums text-zinc-700">{n}</span>
+  );
 
   function renderQuestion(currentPart: ReadingPart, question: Question) {
     const given = sheet[question.number];
     const outcome = outcomeFor(question.number);
 
-    // Gaps inside the passage are answered there, not here. Before submitting
-    // there is nothing to show; afterwards, the marking.
+    // Gaps inside the passage are answered there, not here.
     if (question.kind === "gap" && !question.sentence) {
       if (!outcome) return null;
       return (
-        <div key={question.number} className="mb-3">
-          <p className="text-[14px]">
-            <span className="font-semibold">{question.number}.</span>{" "}
-            {outcome.givenLabel ?? "—"}
-          </p>
+        <div key={question.number} className="py-3">
+          <p className="text-[15px]">{qNum(question.number)}{outcome.givenLabel ?? "—"}</p>
           <Outcome outcome={outcome} />
         </div>
       );
@@ -236,106 +216,90 @@ export function PaperRunner({
     if (question.kind === "gap") {
       const pieces = (question.sentence ?? "").split(/\{(\d+)\}/);
       return (
-        <div key={question.number} className="mb-5">
-          <p className="text-[14px] leading-8">
-            <span className="font-semibold">{question.number}.</span>{" "}
-            {pieces.map((piece, index) =>
-              index % 2 === 1 ? (
-                <GapInput key={index} number={Number(piece)} />
-              ) : (
-                <span key={index}>{piece}</span>
-              ),
-            )}
+        <div key={question.number} className="py-3">
+          <p className="text-[15px] leading-9">
+            {qNum(question.number)}
+            {pieces.map((piece, index) => (index % 2 === 1 ? <GapInput key={index} number={Number(piece)} /> : <span key={index}>{piece}</span>))}
           </p>
-          {outcome && <Outcome outcome={outcome} />}
+          {outcome ? <Outcome outcome={outcome} /> : null}
         </div>
       );
     }
 
     if (question.kind === "match") {
       return (
-        <div key={question.number} className="mb-3">
+        <div key={question.number} className="py-3">
           <div className="flex flex-wrap items-center gap-3">
-            <label
-              className="text-[14px]"
-              htmlFor={`q${question.number}`}
-            >
-              <span className="font-semibold">{question.number}.</span>{" "}
+            <label className="flex-1 text-[15px]" htmlFor={`q${question.number}`}>
+              {qNum(question.number)}
               {question.label}
             </label>
-            <select
-              id={`q${question.number}`}
-              value={given ?? ""}
-              disabled={submitted}
-              onChange={(event) => write(question.number, event.target.value)}
-              className="max-w-full rounded-md border border-field bg-panel px-2.5 py-1.5 text-[14px] disabled:text-muted"
-            >
-              <option value="">— choose —</option>
-              {(currentPart.options ?? []).map((option) => {
-                const owner = takenBy(currentPart, option.letter);
-                return (
-                  <option
-                    key={option.letter}
-                    value={option.letter}
-                    disabled={owner !== undefined && owner !== question.number}
-                  >
-                    {option.letter}) {option.text}
-                  </option>
-                );
-              })}
-            </select>
+            <div className="relative">
+              <select
+                id={`q${question.number}`}
+                value={given ?? ""}
+                disabled={submitted}
+                onChange={(event) => write(question.number, event.target.value)}
+                className="h-9 w-24 appearance-none rounded-lg bg-white pl-3 pr-8 text-sm font-semibold text-zinc-950 shadow-[0_1px_2px_rgb(15_23_42/0.04)] outline-none ring-1 ring-inset ring-zinc-950/15 focus:ring-2 focus:ring-blue-600 disabled:bg-zinc-50"
+              >
+                <option value="">—</option>
+                {(currentPart.options ?? []).map((option) => {
+                  const owner = takenBy(currentPart, option.letter);
+                  return (
+                    <option key={option.letter} value={option.letter} disabled={owner !== undefined && owner !== question.number}>
+                      {option.letter}
+                    </option>
+                  );
+                })}
+              </select>
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-zinc-400">▼</span>
+            </div>
           </div>
-          {outcome && <Outcome outcome={outcome} />}
+          {outcome ? <Outcome outcome={outcome} /> : null}
         </div>
       );
     }
 
     const options =
       question.kind === "choice"
-        ? question.options.map((text, index) => ({
-            value: String(index),
-            label: `${LETTERS[index]}) ${text}`,
-          }))
-        : trueFalseOptions(spec, question.variant).map((o) => ({
-            value: o.value,
-            label: o.label,
-          }));
+        ? question.options.map((text, index) => ({ value: String(index), letter: LETTERS[index], label: text }))
+        : trueFalseOptions(spec, question.variant).map((o) => ({ value: o.value, letter: "", label: o.label }));
 
     return (
-      <fieldset key={question.number} className="mb-5 border-0 p-0">
-        <legend className="mb-1.5 text-[14px] leading-6">
-          <span className="font-semibold">{question.number}.</span>{" "}
+      <div key={question.number} className="py-3" role="radiogroup" aria-labelledby={`q${question.number}-label`}>
+        <p id={`q${question.number}-label`} className="mb-2.5 text-[15px] leading-relaxed">
+          {qNum(question.number)}
           {question.prompt}
-        </legend>
-        <div
-          className={
-            question.kind === "trueFalse"
-              ? "flex flex-wrap gap-x-5 gap-y-1"
-              : ""
-          }
-        >
-          {options.map((option) => (
-            <label
-              key={option.value}
-              className={`flex items-start gap-2 py-0.5 text-[14px] leading-6 ${
-                submitted ? "cursor-default" : "cursor-pointer"
-              }`}
-            >
-              <input
-                type="radio"
-                name={`q${question.number}`}
-                value={option.value}
-                checked={given === option.value}
-                disabled={submitted}
-                onChange={() => write(question.number, option.value)}
-                className="mt-1.5"
-              />
-              <span>{option.label}</span>
-            </label>
-          ))}
+        </p>
+        <div className={question.kind === "trueFalse" ? "flex flex-wrap gap-2" : "grid gap-1.5"}>
+          {options.map((option) => {
+            const on = given === option.value;
+            return (
+              <label
+                key={option.value}
+                className={cn(
+                  "flex items-start gap-2.5 rounded-lg px-3 py-2 text-[14px] leading-snug ring-1 ring-inset transition-colors",
+                  submitted ? "cursor-default" : "cursor-pointer",
+                  on ? "bg-blue-50 text-zinc-950 ring-blue-600/40" : "bg-white text-zinc-700 ring-zinc-950/10 hover:bg-zinc-50",
+                )}
+              >
+                <input
+                  type="radio"
+                  name={`q${question.number}`}
+                  value={option.value}
+                  checked={on}
+                  disabled={submitted}
+                  onChange={() => write(question.number, option.value)}
+                  className="mt-0.5 size-4 accent-blue-600"
+                />
+                {option.letter ? <span className="font-semibold text-zinc-500">{option.letter}</span> : null}
+                <span>{option.label}</span>
+              </label>
+            );
+          })}
         </div>
-        {outcome && <Outcome outcome={outcome} />}
-      </fieldset>
+        {outcome ? <Outcome outcome={outcome} /> : null}
+      </div>
     );
   }
 
@@ -344,298 +308,215 @@ export function PaperRunner({
     return (
       <ExamCover
         section={section.name}
-        title={paper.title}
+        title={centre ? section.name : paper.title}
         rows={[
           { label: "Parts", value: String(paper.parts.length) },
           { label: "Questions", value: String(allQuestions.length) },
           {
-            label: "Time allowed",
+            label: "Time",
             value:
               section.transferSeconds > 0
-                ? `${Math.round(paper.seconds / 60)} minutes, then ${Math.round(section.transferSeconds / 60)} to transfer answers`
+                ? `${Math.round(paper.seconds / 60)} min + ${Math.round(section.transferSeconds / 60)} to transfer`
                 : `${Math.round(paper.seconds / 60)} minutes`,
           },
-          { label: "Marks", value: "One per question" },
         ]}
         blurb={
           listening ? (
             <>
-              Each recording is played{" "}
-              {section.audioPlays === 1 ? "once only" : `${section.audioPlays} times`}
-              , straight through, with no way to pause or rewind — the same as
-              the real paper. Answer as you listen. When the recordings are
-              over you get{" "}
-              {Math.round(section.transferSeconds / 60)} more minutes to check
-              and transfer your answers.
+              Each recording plays {section.audioPlays === 1 ? "once only" : section.audioPlays === 2 ? "twice" : `${section.audioPlays} times`}, straight through, with no pause or rewind. Answer as
+              you listen. Afterwards you get {Math.round(section.transferSeconds / 60)} more minutes to check your answers.
             </>
           ) : (
             <>
-              {Math.round(paper.seconds / 60)} minutes for all{" "}
-              {paper.parts.length} parts, with no extra time to transfer
-              answers — the same as the real paper. Move between parts freely;
-              nothing is marked until you submit.
+              {Math.round(paper.seconds / 60)} minutes for all {paper.parts.length} parts. Move between parts freely; your answers are handed in when you finish
+              or when time runs out.
             </>
           )
         }
         extra={listening ? <SpeakerTest /> : undefined}
         onStart={() => void start()}
-        note={
-          <>
-            This fills the screen and starts the timer.{" "}
-            {section.transferSeconds > 0
-              ? "When the time runs out the paper is submitted for you."
-              : "When the time runs out the paper is submitted for you."}{" "}
-            Press Esc to leave fullscreen — the clock keeps running, as it
-            would in the exam.
-          </>
-        }
+        startLabel={`Start ${section.name}`}
+        note="The screen goes fullscreen and the clock starts. When time runs out your answers are handed in for you."
       />
     );
   }
 
-  return (
-    <div className="flex min-h-full flex-col">
-      <header className="sticky top-0 z-10 border-b border-line bg-panel/85 backdrop-blur-xl">
-        <div className="flex h-12 items-center justify-between gap-3 px-4">
-          {preview ? (
-            <span className="flex items-center gap-2.5 text-[14.5px] font-semibold">
-              {paper.title}
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold tracking-[0.05em] text-amber-900 uppercase">
-                Preview
-              </span>
-            </span>
+  // ---- centre: handed in ---------------------------------------------------
+  if (submitted && centre) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-zinc-50/70 px-6 font-sans">
+        <div className="w-full max-w-sm rounded-2xl bg-white p-8 text-center shadow-[0_8px_24px_rgb(15_23_42/0.06)] ring-1 ring-zinc-950/[0.08]">
+          {saveError ? (
+            <>
+              <p className="text-base font-semibold text-red-700">Your answers did not save</p>
+              <p className="mt-2 text-sm text-zinc-500">{saveError} Don&apos;t close this screen — tell the desk.</p>
+              <button type="button" onClick={() => void finish()} className={cn(submitButton, "mt-5 w-full")}>Try again</button>
+            </>
           ) : (
-            <Link href={sectionPath(paper.exam, paper.skill)} className="text-[14.5px] font-semibold">
-              {paper.title}
-            </Link>
+            <>
+              <Loader2 className="mx-auto size-6 animate-spin text-blue-600" />
+              <p className="mt-3 text-base font-semibold text-zinc-950">Handing in {section.name}…</p>
+              <p className="mt-1 text-sm text-zinc-500">{answeredTotal} of {allQuestions.length} answered</p>
+            </>
           )}
+        </div>
+      </div>
+    );
+  }
+
+  const isLast = partIndex === paper.parts.length - 1;
+
+  return (
+    <div className="flex min-h-screen flex-col bg-white font-sans text-zinc-900 antialiased">
+      <header className="sticky top-0 z-10 border-b border-zinc-950/[0.08] bg-white/90 backdrop-blur-xl">
+        <div className="flex h-14 items-center justify-between gap-4 px-5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            {preview || centre ? (
+              <span className="truncate text-[15px] font-semibold text-zinc-950">{centre ? section.name : paper.title}</span>
+            ) : (
+              <Link href={sectionPath(paper.exam, paper.skill)} className="truncate text-[15px] font-semibold text-zinc-950">{paper.title}</Link>
+            )}
+            {preview ? <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-amber-800 ring-1 ring-inset ring-amber-600/20">Preview · answers aren&apos;t saved</span> : null}
+          </div>
           <div className="flex items-center gap-3">
-            <span className="hidden text-[13px] text-muted sm:inline">
+            <span className="hidden text-[13px] tabular-nums text-zinc-500 sm:inline">
               {answeredTotal} of {allQuestions.length} answered
             </span>
-            {!submitted && !preview && (
-              <span
-                className={`min-w-[66px] rounded-full border border-line bg-tint px-3 py-1.5 text-center text-[13.5px] font-semibold tabular-nums ${
-                  // The last five minutes, as an invigilator would warn.
-                  remaining <= 300 ? "text-red-600" : ""
-                }`}
-              >
-                {phase === "transfer" && (
-                  <span className="mr-1.5 text-[11px] font-semibold tracking-[0.06em] text-muted uppercase">
-                    Transfer
-                  </span>
-                )}
-                {formatClock(remaining)}
-              </span>
-            )}
+            {!submitted && !preview ? <ClockPill remaining={remaining} label={phase === "transfer" ? "Transfer" : undefined} /> : null}
             {preview ? (
-              <Link
-                href={preview.backTo}
-                className="rounded-full border border-line bg-tint px-4 py-1.5 text-[13px] font-medium transition-colors hover:border-foreground/20"
-              >
-                Back to editing
-              </Link>
+              <Link href={preview.backTo} className={backButton}>Back to editing</Link>
             ) : submitted ? (
-              <Link
-                href={sectionPath(paper.exam, paper.skill)}
-                className="rounded-full border border-line bg-tint px-4 py-1.5 text-[13px] font-medium transition-colors hover:border-foreground/20"
-              >
-                Back
-              </Link>
+              <Link href={sectionPath(paper.exam, paper.skill)} className={backButton}>Back</Link>
             ) : (
-              <button
-                type="button"
-                onClick={submit}
-                className="rounded-full bg-accent px-4 py-1.5 text-[13px] font-medium text-accent-ink transition-colors hover:bg-accent-hover"
-              >
-                Submit paper
-              </button>
+              <button type="button" onClick={() => setConfirming(true)} className={submitButton}>Finish {section.name}</button>
             )}
           </div>
         </div>
-
-        {/* Part navigation */}
-        <nav
-          aria-label="Parts"
-          className="flex gap-1.5 overflow-x-auto border-t border-line px-4 py-2"
-        >
-          {paper.parts.map((p, index) => {
-            const questions = questionsOfPart(p);
-            const done = questions.filter(answered).length;
+        <PartTabs
+          parts={paper.parts}
+          current={partIndex}
+          onPick={setPartIndex}
+          labelFor={(index) => `Part ${paper.parts[index].part}`}
+          noteFor={(index) => {
+            const qs = questionsOfPart(paper.parts[index]);
             const partScore = result?.parts[index];
-            return (
-              <button
-                key={p.part}
-                type="button"
-                onClick={() => setPartIndex(index)}
-                aria-current={index === partIndex}
-                className={`rounded-full border px-3 py-1 text-[12.5px] font-medium whitespace-nowrap transition-colors ${
-                  index === partIndex
-                    ? "border-accent bg-accent text-accent-ink"
-                    : "border-line bg-tint hover:border-foreground/20"
-                }`}
-              >
-                Part {p.part}
-                <span
-                  className={
-                    index === partIndex ? "opacity-70" : "text-muted"
-                  }
-                >
-                  {" "}
-                  {partScore
-                    ? `${partScore.score}/${partScore.total}`
-                    : `${done}/${questions.length}`}
-                </span>
-              </button>
-            );
-          })}
-        </nav>
+            return partScore ? `${partScore.score}/${partScore.total}` : `${qs.filter(answered).length}/${qs.length}`;
+          }}
+        />
       </header>
 
-      {result && (
-        <div className="border-b border-line bg-tint px-4 py-4">
-          <p className="text-[19px] font-semibold">
-            {result.score} out of {result.total} correct
-            {result.band && (
-              <span className="ml-3 rounded-full bg-panel px-3 py-1 align-middle text-[14px] font-medium">
-                {result.band.label}
-              </span>
-            )}
+      {confirming ? (
+        <div className="fixed inset-0 z-30 grid place-items-center bg-zinc-950/40 px-6" role="dialog" aria-modal="true" aria-label={`Finish ${section.name}?`}>
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-[0_20px_50px_rgb(15_23_42/0.25)] ring-1 ring-zinc-950/10">
+            <p className="text-base font-semibold text-zinc-950">Finish {section.name}?</p>
+            <p className="mt-1.5 text-sm text-zinc-500">
+              You have answered {answeredTotal} of {allQuestions.length}. You can&apos;t come back to it.
+            </p>
+            <div className="mt-5 flex gap-2">
+              <button type="button" onClick={() => setConfirming(false)} className={cn(backButton, "flex-1")}>Keep working</button>
+              <button type="button" onClick={submit} className={cn(submitButton, "flex-1")}>Finish</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {result ? (
+        <div className="border-b border-zinc-950/[0.06] bg-zinc-50/70 px-5 py-4">
+          <p className="flex flex-wrap items-center gap-3 text-lg font-semibold text-zinc-950">
+            {result.score} of {result.total} correct
+            {result.band ? <span className="rounded-md bg-blue-50 px-2 py-0.5 text-sm font-medium text-blue-700 ring-1 ring-inset ring-blue-600/15">{result.band.label}</span> : null}
           </p>
-          <p className="mt-2 max-w-3xl text-[13px] leading-6 text-muted">
+          <p className="mt-1.5 max-w-3xl text-[13px] leading-relaxed text-zinc-500">
             {result.band ? (
               <>
-                {result.band.from}–{result.band.to} correct corresponds to{" "}
-                {result.band.label}
-                {result.band.reported ? ` (${result.band.reported} reported)` : ""}.{" "}
-                {result.bandCaveat}
+                {result.band.from}–{result.band.to} correct corresponds to {result.band.label}
+                {result.band.reported ? ` (${result.band.reported} reported)` : ""}. {result.bandCaveat}
               </>
             ) : (
-              // No published conversion for this section. A guessed band would
-              // be worse than none, so the raw mark stands on its own.
-              <>
-                The exam board does not publish a conversion from a raw mark to
-                a band for this section, so your mark is shown as it is.
-              </>
+              <>The exam board does not publish a conversion for this section, so your mark is shown as it is.</>
             )}
           </p>
         </div>
-      )}
+      ) : null}
 
-      {phase === "transfer" && (
-        <div className="border-b border-line bg-tint px-4 py-3">
-          <p className="text-[13.5px] leading-6">
-            <span className="font-semibold">The recordings are over.</span> You
-            have {Math.round(section.transferSeconds / 60)} minutes to check
-            and transfer your answers. Nothing can be played again.
-          </p>
+      {phase === "transfer" ? (
+        <div className="border-b border-amber-600/15 bg-amber-50 px-5 py-3 text-sm text-amber-900">
+          <span className="font-semibold">The recordings are over.</span> You have {Math.round(section.transferSeconds / 60)} minutes to check your answers.
+          Nothing can be played again.
         </div>
-      )}
+      ) : null}
 
-      <div className="flex flex-1 flex-col lg:grid lg:grid-cols-2 lg:gap-px lg:bg-line">
-        <section className="overflow-y-auto bg-panel p-6 lg:max-h-[calc(100vh-6.1rem)]">
-          <h1 className="text-center text-[16px] font-semibold tracking-wide">
-            {part.passage.title}
-          </h1>
+      <div className="flex flex-1 flex-col lg:grid lg:grid-cols-2">
+        <section className="overflow-y-auto border-zinc-950/[0.06] px-8 py-7 lg:max-h-[calc(100vh-6.25rem)] lg:border-r">
+          <div className="mx-auto max-w-[68ch]">
+            {part.audio ? (
+              <div className="mb-6">
+                <AudioPart
+                  key={part.part}
+                  src={`/api/media/${part.audio.id}`}
+                  plays={section.audioPlays}
+                  seconds={part.audio.seconds}
+                  locked={phase !== "running"}
+                  lockedReason={submitted ? "The paper is over." : "The listening time is over — these minutes are for checking your answers."}
+                />
+              </div>
+            ) : null}
+            {part.passage.title ? <h1 className={cn(examText, "text-center text-[22px] font-semibold leading-snug text-zinc-950")}>{part.passage.title}</h1> : null}
+            {part.passage.intro ? <p className={cn(examText, "mt-4 text-[16px] italic leading-relaxed text-zinc-700")}>{part.passage.intro}</p> : null}
 
-          {part.audio && (
-            <div className="mt-5">
-              <AudioPart
-                // Keyed by part, so moving between parts gives each its own
-                // player rather than carrying one part's play count to the next.
-                key={part.part}
-                src={`/api/media/${part.audio.id}`}
-                plays={section.audioPlays}
-                seconds={part.audio.seconds}
-                locked={phase !== "running"}
-                lockedReason={
-                  submitted
-                    ? "The paper is over."
-                    : "The listening time is over — these minutes are for transferring your answers."
-                }
-              />
-            </div>
-          )}
-          {part.passage.intro && (
-            <p className="mt-4 text-[14px] leading-7 italic">
-              {part.passage.intro}
-            </p>
-          )}
-
-          {part.layout === "texts" ? (
-            <div className="mt-4 space-y-3">
-              {part.passage.paragraphs.map((paragraph, index) => (
-                <div
-                  key={index}
-                  className="rounded-site border border-line p-4"
-                >
-                  {paragraph.label && (
-                    <p className="mb-1 text-[13px] font-semibold text-muted">
-                      {paragraph.label}
-                    </p>
-                  )}
-                  <p className="text-[14px] leading-7">
+            {part.layout === "texts" ? (
+              <div className="mt-5 space-y-3">
+                {part.passage.paragraphs.map((paragraph, index) => (
+                  <div key={index} className="rounded-xl bg-white p-4 shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/[0.08]">
+                    {paragraph.label ? <p className="mb-1.5 font-sans text-xs font-semibold uppercase tracking-wider text-zinc-400">{paragraph.label}</p> : null}
+                    <p className={cn(examText, "text-[16px] leading-[1.75] text-zinc-900")}><ParagraphBody paragraph={paragraph} /></p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-5 space-y-4">
+                {part.passage.paragraphs.map((paragraph, index) => (
+                  <p key={index} className={cn(examText, "text-[16px] leading-[1.8] text-zinc-900")}>
+                    {paragraph.label ? <span className="mr-2 font-sans text-sm font-semibold text-zinc-400">{paragraph.label}</span> : null}
                     <ParagraphBody paragraph={paragraph} />
                   </p>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="mt-4 space-y-3">
-              {part.passage.paragraphs.map((paragraph, index) => (
-                <p key={index} className="text-[14px] leading-8">
-                  {paragraph.label && (
-                    <span className="mr-2 font-semibold">
-                      {paragraph.label}.
-                    </span>
-                  )}
-                  <ParagraphBody paragraph={paragraph} />
-                </p>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
+          </div>
         </section>
 
-        <section className="overflow-y-auto border-t border-line bg-panel p-6 lg:max-h-[calc(100vh-6.1rem)] lg:border-t-0">
-          <p className="mb-4 text-[13px] leading-6">{part.instruction}</p>
+        <section className="overflow-y-auto bg-zinc-50/60 px-8 py-7 lg:max-h-[calc(100vh-6.25rem)]">
+          <div className="mx-auto max-w-[68ch]">
+            {part.instruction ? <p className="mb-5 text-sm font-medium leading-relaxed text-zinc-700">{part.instruction}</p> : null}
 
-          {part.options && (
-            <div className="mb-6 rounded-site border border-line bg-tint p-4">
-              {part.optionsTitle && (
-                <p className="mb-2 text-center text-[14px] font-semibold">
-                  {part.optionsTitle}
-                </p>
-              )}
-              <ul className="space-y-0.5 text-[14px]">
-                {part.options.map((option) => (
-                  <li key={option.letter}>
-                    {option.letter}) {option.text}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+            {part.options ? (
+              <div className="mb-6 rounded-xl bg-white p-4 shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/[0.08]">
+                {part.optionsTitle ? <p className="mb-2 text-sm font-semibold text-zinc-950">{part.optionsTitle}</p> : null}
+                <ul className="space-y-1 text-[14px] text-zinc-800">
+                  {part.options.map((option) => (
+                    <li key={option.letter} className="flex gap-2.5">
+                      <span className="w-4 shrink-0 font-semibold text-zinc-500">{option.letter}</span>
+                      <span>{option.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
 
-          {part.groups.map((group, index) => (
-            <div key={index} className="mb-8 last:mb-0">
-              {group.instruction && (
-                <p className="mb-4 text-[13.5px] font-semibold leading-6">
-                  {group.instruction}
-                </p>
-              )}
-              {group.questions.map((question) => renderQuestion(part, question))}
-            </div>
-          ))}
+            {part.groups.map((group, index) => (
+              <div key={index} className="mb-6 rounded-xl bg-white px-5 py-2 shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/[0.08] last:mb-0">
+                {group.instruction ? <p className="border-b border-zinc-950/[0.06] py-3 text-[13px] font-semibold leading-relaxed text-zinc-950">{group.instruction}</p> : null}
+                <div className="divide-y divide-zinc-950/[0.06]">{group.questions.map((question) => renderQuestion(part, question))}</div>
+              </div>
+            ))}
 
-          {partIndex < paper.parts.length - 1 && (
-            <button
-              type="button"
-              onClick={() => setPartIndex(partIndex + 1)}
-              className="mt-6 rounded-full border border-line bg-tint px-5 py-2.5 text-[14px] font-medium transition-colors hover:border-foreground/20"
-            >
-              Next part →
-            </button>
-          )}
+            {!isLast ? (
+              <button type="button" onClick={() => setPartIndex(partIndex + 1)} className={cn(backButton, "mt-6")}>
+                Next part<ArrowRight className="size-4" />
+              </button>
+            ) : null}
+          </div>
         </section>
       </div>
     </div>
