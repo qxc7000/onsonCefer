@@ -24,6 +24,8 @@ import {
   updatePaper,
   updatePart,
 } from "@/lib/admin/actions";
+import { Toast, useToast } from "@/components/admin/ui";
+import { useReveal } from "@/components/ui/reveal";
 import { shapeOf, specFor, trueFalseLabels } from "@/lib/exam/spec";
 
 /** Which part a problem is about, from the place the validator names it. */
@@ -58,6 +60,12 @@ export function Editor({ paper }: { paper: Paper }) {
   const [index, setIndex] = useState(0);
   const [preview, setPreview] = useState(paper.published);
   const [pop, setPop] = useState<null | "meta" | "pub">(null);
+  // The panel's own toast, so "Published" is said the same way here as
+  // everywhere else in the admin.
+  const { msg: toast, say: setToast } = useToast();
+  // Both popovers open and close the same way as every other surface.
+  const meta = useReveal(pop === "meta");
+  const pub = useReveal(pop === "pub");
   /** Errors stay quiet until a field has been left, or Publish was pressed. */
   const [touched, setTouched] = useState<Set<string>>(new Set());
   const [showAll, setShowAll] = useState(false);
@@ -232,8 +240,9 @@ export function Editor({ paper }: { paper: Paper }) {
           >
             <More />
           </button>
-          {pop === "meta" && (
+          {meta.rendered && (
             <Settings
+              reveal={meta.props}
               paper={paper}
               minutes={Math.round(section.seconds / 60)}
               live={live}
@@ -260,8 +269,9 @@ export function Editor({ paper }: { paper: Paper }) {
               Publish
             </button>
           )}
-          {pop === "pub" && (
+          {pub.rendered && (
             <Publish
+              reveal={pub.props}
               paperId={paper.id}
               errors={errors}
               warnings={warnings}
@@ -270,6 +280,10 @@ export function Editor({ paper }: { paper: Paper }) {
                 setPop(null);
               }}
               onClose={() => setPop(null)}
+              onPublished={() => {
+                setPop(null);
+                setToast("Published");
+              }}
             />
           )}
         </div>
@@ -496,6 +510,7 @@ export function Editor({ paper }: { paper: Paper }) {
           </section>
         </div>
       )}
+      <Toast message={toast} />
     </>
   );
 }
@@ -504,18 +519,20 @@ export function Editor({ paper }: { paper: Paper }) {
 
 /** Slug and summary, in a popover rather than a screen of their own. */
 function Settings({
+  reveal,
   paper,
   minutes,
   live,
   onClose,
 }: {
+  reveal: Reveal;
   paper: Paper;
   minutes: number;
   live: boolean;
   onClose: () => void;
 }) {
   return (
-    <div className="pop">
+    <div className="pop ui-pop" {...reveal}>
       <h4>Paper settings</h4>
       <div className="h-2.5" />
       <form action={updatePaper}>
@@ -578,19 +595,50 @@ function Settings({
  * Each problem is a button that takes you to its part, because an error you
  * cannot find is not much better than no error message at all.
  */
+type Reveal = ReturnType<typeof useReveal>["props"];
+
 function Publish({
+  reveal,
   paperId,
   errors,
   warnings,
   onJump,
   onClose,
+  onPublished,
 }: {
+  reveal: Reveal;
   paperId: string;
   errors: { where: string; message: string }[];
   warnings: { where: string; message: string }[];
   onJump: (part: number | null) => void;
   onClose: () => void;
+  onPublished: () => void;
 }) {
+  const [publishing, setPublishing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const publish = async () => {
+    setPublishing(true);
+    setError(null);
+    const body = new FormData();
+    body.set("id", paperId);
+    body.set("publish", "true");
+    try {
+      await setPublished(body);
+      // Only now does the box close. It used to be a plain form post, which
+      // left it open over a paper that had already gone live.
+      onPublished();
+    } catch (e) {
+      // A server action that redirects throws; that is a navigation, not a
+      // failure, so it is passed on rather than shown as an error.
+      if (e && typeof e === "object" && "digest" in e && String((e as { digest?: unknown }).digest).startsWith("NEXT_REDIRECT")) {
+        throw e;
+      }
+      setPublishing(false);
+      setError(e instanceof Error ? e.message : "That didn't publish. Try again.");
+    }
+  };
+
   const list = (items: { where: string; message: string }[]) =>
     items.map((problem, i) => (
       <button
@@ -614,7 +662,7 @@ function Publish({
 
   if (errors.length > 0) {
     return (
-      <div className="pop w-[380px]">
+      <div className="pop ui-pop w-[380px]" {...reveal}>
         <h4>
           {errors.length} issue{errors.length > 1 ? "s" : ""} to fix
         </h4>
@@ -628,25 +676,56 @@ function Publish({
   }
 
   return (
-    <div className="pop w-[360px]">
+    <div className="pop ui-pop w-[360px]" {...reveal}>
       <h4>Publish this paper?</h4>
       <p className="sm muted">
         Candidates will be able to take it on the site.
       </p>
       {notes}
-      <form action={setPublished} className="ft">
-        <input type="hidden" name="id" value={paperId} />
-        <input type="hidden" name="publish" value="true" />
-        <button type="button" onClick={onClose} className="btn out sm">
+      {error && <p className="sm err mt-2">{error}</p>}
+      <div className="ft">
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={publishing}
+          className="btn out sm"
+        >
           Cancel
         </button>
-        <button type="submit" className="btn pri sm">
-          Publish
+        <button
+          type="button"
+          onClick={publish}
+          disabled={publishing}
+          className="btn pri sm"
+        >
+          {publishing ? (
+            <>
+              <Spinner />
+              Publishing…
+            </>
+          ) : (
+            "Publish"
+          )}
         </button>
-      </form>
+      </div>
     </div>
   );
 }
+
+const Spinner = () => (
+  <svg
+    width="13"
+    height="13"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="3"
+    className="ui-spin"
+    aria-hidden
+  >
+    <path d="M12 3a9 9 0 1 0 9 9" strokeLinecap="round" />
+  </svg>
+);
 
 const Back = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>

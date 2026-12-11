@@ -1,4 +1,6 @@
 "use client";
+
+import { useReveal } from "@/components/ui/reveal";
 // Writing at the centre: the tasks on screen, the answers on paper.
 // Nothing is typed. The clock runs for the section's time; when the candidate
 // hands in (or time runs out) `onFinish` is called once.
@@ -14,6 +16,7 @@ export function WritingOnPaper({ paper, onFinish }: { paper: ReadingPaper; onFin
   const tasks = section?.writingTasks ?? [];
   const [phase, setPhase] = useState<"ready" | "running" | "done">("ready");
   const [confirming, setConfirming] = useState(false);
+  const dialog = useReveal(confirming);
   const [error, setError] = useState<string | null>(null);
   const sent = useRef(false);
 
@@ -136,9 +139,9 @@ export function WritingOnPaper({ paper, onFinish }: { paper: ReadingPaper; onFin
         </div>
       </div>
 
-      {confirming ? (
-        <div className="fixed inset-0 z-30 grid place-items-center bg-zinc-950/40 px-6" role="dialog" aria-modal="true" aria-label="Finish Writing?">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-[0_20px_50px_rgb(15_23_42/0.25)] ring-1 ring-zinc-950/10">
+      {dialog.rendered ? (
+        <div className="ui-backdrop fixed inset-0 z-30 grid place-items-center bg-zinc-950/40 px-6" role="dialog" aria-modal="true" aria-label="Finish Writing?" {...dialog.props}>
+          <div className="ui-pop w-full max-w-sm rounded-2xl bg-white p-6 shadow-[0_20px_50px_rgb(15_23_42/0.25)] ring-1 ring-zinc-950/10" data-state={dialog.props["data-state"]}>
             <p className="text-base font-semibold text-zinc-950">Finished writing?</p>
             <p className="mt-1.5 text-sm text-zinc-500">Check your name is on every page, then hand your paper to the desk.</p>
             <div className="mt-5 flex gap-2">

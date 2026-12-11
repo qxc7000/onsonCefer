@@ -1,5 +1,7 @@
 "use client";
 
+import { useReveal } from "@/components/ui/reveal";
+
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, Loader2, X } from "lucide-react";
@@ -85,6 +87,7 @@ export function PaperRunner({
   const [remaining, setRemaining] = useState(paper.seconds);
   const [partIndex, setPartIndex] = useState(0);
   const [confirming, setConfirming] = useState(false);
+  const dialog = useReveal(confirming);
 
   const submitted = phase === "done";
   const live = phase === "running" || phase === "transfer";
@@ -405,9 +408,9 @@ export function PaperRunner({
         />
       </header>
 
-      {confirming ? (
-        <div className="fixed inset-0 z-30 grid place-items-center bg-zinc-950/40 px-6" role="dialog" aria-modal="true" aria-label={`Finish ${section.name}?`}>
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-[0_20px_50px_rgb(15_23_42/0.25)] ring-1 ring-zinc-950/10">
+      {dialog.rendered ? (
+        <div className="ui-backdrop fixed inset-0 z-30 grid place-items-center bg-zinc-950/40 px-6" role="dialog" aria-modal="true" aria-label={`Finish ${section.name}?`} {...dialog.props}>
+          <div className="ui-pop w-full max-w-sm rounded-2xl bg-white p-6 shadow-[0_20px_50px_rgb(15_23_42/0.25)] ring-1 ring-zinc-950/10" data-state={dialog.props["data-state"]}>
             <p className="text-base font-semibold text-zinc-950">Finish {section.name}?</p>
             <p className="mt-1.5 text-sm text-zinc-500">
               You have answered {answeredTotal} of {allQuestions.length}. You can&apos;t come back to it.

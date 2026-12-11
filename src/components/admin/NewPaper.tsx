@@ -1,5 +1,7 @@
 "use client";
 
+import { useReveal } from "@/components/ui/reveal";
+
 import { useEffect, useRef, useState } from "react";
 import { createPaper } from "@/lib/admin/actions";
 import { ALL_EXAMS, ALL_SKILLS } from "@/lib/exam/spec";
@@ -21,6 +23,7 @@ const NAME: Record<string, string> = {
  */
 export function NewPaper() {
   const [open, setOpen] = useState(false);
+  const panel = useReveal(open);
   const [exam, setExam] = useState(ALL_EXAMS[0].id);
   const [skill, setSkill] = useState<string>("reading");
   const box = useRef<HTMLDivElement>(null);
@@ -55,8 +58,8 @@ export function NewPaper() {
         New paper
       </button>
 
-      {open && (
-        <div className="pop">
+      {panel.rendered && (
+        <div className="pop ui-pop" {...panel.props}>
           <h4>New paper</h4>
           <p className="sm muted mb-3.5">
             Parts are created from the exam&rsquo;s spec.

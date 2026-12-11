@@ -116,6 +116,49 @@ html.admin body {
 
 html.admin :focus-visible { outline: 2px solid var(--pri); outline-offset: 2px; }
 
+/* ------------------------------------------------------------- motion -- */
+
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+.ui-spin { animation: ui-spin 700ms linear infinite; }
+
+
+/*
+ * How every popover, menu, dialog and toast in the app opens and closes.
+ * One place, so the whole thing moves the same way. The mounting half is
+ * useReveal in components/ui/reveal.tsx, which keeps a node alive long
+ * enough for its closing animation to run.
+ *
+ * Nothing here is bouncy and nothing lasts longer than 200ms: these are
+ * acknowledgements, not performances, and a candidate under exam conditions
+ * should never wait on one.
+ */
+@keyframes ui-pop-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ui-pop-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(4px) scale(0.97); }
+}
+@keyframes ui-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ui-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes ui-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Popovers, menus and dialog panels. */
+.ui-pop[data-state="open"] { animation: ui-pop-in 150ms ease-out; }
+.ui-pop[data-state="closed"] { animation: ui-pop-out 120ms ease-in forwards; }
+
+/* A dialog's backdrop: the same timings, fading only. */
+.ui-backdrop[data-state="open"] { animation: ui-fade-in 150ms ease-out; }
+.ui-backdrop[data-state="closed"] { animation: ui-fade-out 120ms ease-in forwards; }
+
+/* Toasts rise a little further and take slightly longer coming in. */
+.ui-toast[data-state="open"] { animation: ui-toast-in 200ms ease-out; }
+.ui-toast[data-state="closed"] { animation: ui-fade-out 120ms ease-in forwards; }
+
 /* ---------------------------------------------------------- controls -- */
 
 .input {
@@ -732,9 +775,22 @@ html.admin :focus-visible { outline: 2px solid var(--pri); outline-offset: 2px; 
   .paper { padding: 24px 16px; }
 }
 
+/*
+ * Someone who has asked for less motion gets effectively none, everywhere —
+ * the student side as much as the admin.
+ *
+ * Durations are crushed to 1ms rather than set to "none" on purpose. A
+ * closing popover unmounts itself when its animation ends, and an animation
+ * that never runs never ends: "animation: none" would leave every dialog in
+ * the app on screen forever for exactly the people who asked for less.
+ */
 @media (prefers-reduced-motion: reduce) {
-  html.admin *, html.admin *::before, html.admin *::after {
-    animation: none !important;
-    transition: none !important;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
   }
 }
