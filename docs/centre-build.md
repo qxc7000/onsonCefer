@@ -24,11 +24,12 @@ Open it and click through all four views before you write any code.
 **Covered here:** students taking mocks at the centre, Telegram login, Writing
 photo upload, teacher marking, scoring, and sending results.
 
-**Not covered here.** This is a separate instruction that will come later:
+**Not covered here.**
 - How papers (tests) are written and added. This is the Papers screen and
   the editor.
-- PDF import, OCR, OMR.
-- Payments.
+- **PDF import** — now its own instruction, [import-build.md](import-build.md).
+  It is built after step 3 of the build order below, before step 4.
+- OCR of answer sheets, OMR, payments.
 
 Until then, the existing paper editor stays as it is. Do not redesign it in
 this task.
@@ -339,8 +340,32 @@ Students never see scores on the PC.
 
 ## 9. Super admin screens
 
-A sidebar with three items: **Sittings**, **Papers**, **Teachers**. Nothing
-else. No dashboard.
+### The sidebar
+
+The old "no sidebar" rule is replaced. The super admin now has three areas,
+so he needs one.
+
+- Left sidebar, **220px** wide, full height, **zinc-50** background, 1px
+  border on the right.
+- Top: the logo square and "onsonCefer".
+- Three items, each a `lucide-react` icon and a label:
+  **Sittings** (list) · **Papers** (file) · **Teachers** (users).
+- Sittings carries a small **amber count**: how many sittings still need
+  Writing photos. **Hidden when it is zero** — a zero is not work to do.
+- The active item is white, 1px border, small shadow, dark text. The others
+  are grey, with a grey hover.
+- At the bottom: the user's name, "Super admin" under it, and **Log out**.
+- Under **760px** the sidebar becomes a row of tabs across the top.
+- Copy the look from the centre prototype, view "Super admin".
+
+Nothing else goes in it. No dashboard, no settings, no extra links.
+
+**Teachers get no nav sidebar.** Their screen is their queue list on the
+left, as in the prototype, with their name and Log out at the bottom of it.
+
+**Import from PDF is full screen, with no sidebar.** Its top bar reads
+"Papers / **Import from PDF**", and Papers goes back. See
+[import-build.md](import-build.md).
 
 ### Sittings (home screen after login)
 

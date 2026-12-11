@@ -1,27 +1,10 @@
-import type { Metadata } from "next";
-import { Library } from "@/components/admin/Library";
-import { AdminTheme } from "@/app/admin/AdminTheme";
-import { listAllPapers } from "@/lib/db/admin";
-import { toRow } from "@/lib/admin/library";
-
-export const metadata: Metadata = { title: "onsonCefer admin" };
-export const dynamic = "force-dynamic";
+import { redirect } from "next/navigation";
 
 /**
- * The home screen: every paper, one row each.
- *
- * There is no dashboard. A count of how many drafts exist is not work you
- * can do, and the table says it anyway.
+ * The super admin's three areas each have their own path, so /admin is only
+ * a door. It opens on Papers because that is the only one built; it becomes
+ * Sittings at step 5 of docs/centre-build.md, which is the real home screen.
  */
-export default async function LibraryPage() {
-  const rows = (await listAllPapers())
-    .map(toRow)
-    .filter((row): row is NonNullable<typeof row> => row !== null);
-
-  return (
-    <>
-      <AdminTheme />
-      <Library rows={rows} />
-    </>
-  );
+export default function AdminHome() {
+  redirect("/admin/papers");
 }

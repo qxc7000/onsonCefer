@@ -17,6 +17,11 @@ centre running mock exams on its own computers, with Telegram login, Writing
 on paper and photographed, and two teachers marking. It carries its own build
 order and its own list of decisions that must not be reopened.
 
+**Then `docs/import-build.md`** — how a paper is built from a PDF or from
+photographs. It runs after centre-build's step 3 and before its step 4. Its
+hard rule: **no model ever judges another model's output.** Every check
+after the reading stage is plain code.
+
 **Then `docs/HANDOFF.md`** — the complete picture of what already exists,
 written for exactly this situation.
 

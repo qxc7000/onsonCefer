@@ -147,6 +147,7 @@ Start with the first two if you are picking this up cold.
 | | |
 |---|---|
 | `docs/centre-build.md` | **the live plan** — what is being built now, and in what order |
+| `docs/import-build.md` | building a paper out of a PDF or photographs, and the review it must pass |
 | `docs/HANDOFF.md` | **everything, for someone picking this up cold** |
 | `docs/the-paper-exam.md` | the direction change that led here. Narrowed by `centre-build.md`: only Writing is on paper now |
 | `docs/marking.md` | **how the exam is really marked** — the level-anchored scales, and where `spec.ts` has the wrong shape |

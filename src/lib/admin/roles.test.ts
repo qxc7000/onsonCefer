@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   ALL_ROLES,
   type Area,
-  type Role,
   areaOf,
   canAccess,
   homeFor,

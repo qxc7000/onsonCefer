@@ -62,7 +62,9 @@ export async function seedSuperAdmin(): Promise<{ created: boolean }> {
 
   const user = await prisma.user.create({
     data: {
-      name: "Super admin",
+      // Not "Super admin": the sidebar prints the role under the name, and
+      // "Super admin / Super admin" reads like a bug.
+      name: "Administrator",
       login: "admin",
       passwordHash: await hashPassword(password),
       role: "SUPERADMIN",

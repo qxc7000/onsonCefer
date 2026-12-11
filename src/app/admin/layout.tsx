@@ -1,4 +1,7 @@
 import type { ReactNode } from "react";
+import { Shell } from "@/components/admin/Shell";
+import { currentStaff } from "@/lib/admin/auth";
+import { awaitingWritingUpload } from "@/lib/admin/sittings";
 import { AdminTheme } from "./AdminTheme";
 
 /**
@@ -27,12 +30,20 @@ const APPLY_THEME = `
 })();
 `;
 
-export default function AdminLayout({ children }: { children: ReactNode }) {
+export default async function AdminLayout({ children }: { children: ReactNode }) {
+  // Null on the sign-in page, and for a teacher who wandered in — neither
+  // gets the sidebar. The middleware has already turned the teacher away by
+  // the time any of this renders; this only decides what is drawn.
+  const staff = await currentStaff();
+  const name = staff?.role === "SUPERADMIN" ? staff.name : null;
+
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: APPLY_THEME }} />
       <AdminTheme />
-      {children}
+      <Shell name={name} awaitingUpload={await awaitingWritingUpload()}>
+        {children}
+      </Shell>
     </>
   );
 }

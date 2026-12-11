@@ -28,15 +28,9 @@ export function Library({ rows }: { rows: Row[] }) {
 
   return (
     <>
-      <header className="appbar">
-        <span className="brand">
-          <span className="logo">oC</span>
-          onsonCefer
-        </span>
-        <span className="sp" />
-      </header>
-
-      <main className="lib">
+      {/* No app bar: the sidebar carries the brand, and two of them looked
+          like a mistake. */}
+      <div className="lib">
         <div className="ph">
           <h1>Papers</h1>
           <span className="sp" />
@@ -143,7 +137,7 @@ export function Library({ rows }: { rows: Row[] }) {
             </table>
           )}
         </div>
-      </main>
+      </div>
     </>
   );
 }
