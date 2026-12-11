@@ -1,9 +1,20 @@
 "use client";
-// Sittings: filters, table, and the details panel with Writing photo upload.
-import { useMemo, useRef, useState } from "react";
+// Sittings: toolbar filters, table, and the details panel with Writing photo upload.
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, Send, Trash2, Upload, RotateCcw } from "lucide-react";
-import { Badge, Button, Card, Input, PageHeader, Select, Toast, cn } from "./ui";
+import {
+  BookOpen,
+  Headphones,
+  ImageUp,
+  Inbox,
+  Mic,
+  PenLine,
+  RotateCcw,
+  Search,
+  Send,
+  X,
+} from "lucide-react";
+import { Avatar, Badge, Button, Card, Empty, Input, PageHeader, Select, Toast, cn, useToast } from "./ui";
 import { SECTION_NAME, SECTION_ORDER, type Section, type SectionState, type SittingRow } from "./types";
 
 type Status = "all" | "upload" | "marking" | "sent";
@@ -17,12 +28,13 @@ export type SittingsActions = {
   resendResult: (sittingId: string) => Promise<void>;
 };
 
+const SECTION_ICON: Record<Section, typeof Headphones> = { L: Headphones, R: BookOpen, W: PenLine, S: Mic };
+
 const todayISO = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
-const fmtDate = (iso: string) =>
-  new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const fmtDate = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 const mockName = (s: SittingRow) => {
   const ks = SECTION_ORDER.filter((k) => s.sections[k]);
   return ks.length === 4 ? "Full mock" : `${SECTION_NAME[ks[0]]} only`;
@@ -32,16 +44,16 @@ const scoreText = (x: SectionState) =>
 
 function SectionChip({ k, x }: { k: Section; x: SectionState }) {
   const n = SECTION_NAME[k];
-  if (x.state === "done") return <Badge tone="done" title={n}>{k} {scoreText(x)}</Badge>;
-  if (x.state === "awaiting_upload") return <Badge tone="action" title={`${n}: photos needed`}>{k} upload</Badge>;
-  if (x.state === "marking") return <Badge title={`${n}: with teacher`}>{k} marking</Badge>;
-  return <Badge title={`${n}: in progress`}>{k} …</Badge>;
+  if (x.state === "done") return <Badge tone="done" title={`${n}: marked`}>{k} · {scoreText(x)}</Badge>;
+  if (x.state === "awaiting_upload") return <Badge tone="action" dot title={`${n}: photos needed`}>{k} · upload</Badge>;
+  if (x.state === "marking") return <Badge tone="muted" title={`${n}: with teacher`}>{k} · marking</Badge>;
+  return <Badge tone="muted" title={`${n}: in progress`}>{k} · …</Badge>;
 }
 
 function ResultBadge({ s }: { s: SittingRow }) {
-  if (s.result.status === "sent") return <Badge tone="solid"><Send size={11} />Sent</Badge>;
-  if (s.result.status === "failed") return <Badge tone="danger">Not sent</Badge>;
-  return <Badge>Waiting</Badge>;
+  if (s.result.status === "sent") return <Badge tone="solid"><Send />Sent</Badge>;
+  if (s.result.status === "failed") return <Badge tone="danger" dot>Not sent</Badge>;
+  return <Badge tone="neutral" dot>Waiting</Badge>;
 }
 
 export function SittingsView({
@@ -57,13 +69,7 @@ export function SittingsView({
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<Status>("all");
   const [selId, setSelId] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const say = (m: string) => {
-    setToast(m);
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 2600);
-  };
+  const { msg, say } = useToast();
 
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -79,83 +85,105 @@ export function SittingsView({
   }, [sittings, date, q, status]);
 
   // Derived rather than synced with an effect: setState inside useEffect
-  // triggers a cascading render, and the rule is the same either way —
-  // default to the first row, keep whatever was clicked.
-  const shownId = selId ?? list[0]?.id ?? null;
+  // triggers a cascading render. Same rule either way — show what was
+  // clicked, unless the filter has hidden it, and otherwise the first row.
+  const shownId = (selId && list.some((s) => s.id === selId) ? selId : list[0]?.id) ?? null;
   const sel = sittings.find((s) => s.id === shownId) ?? null;
+
+  const filtered = Boolean(q || status !== "all" || date);
 
   return (
     <>
-      <PageHeader title="Sittings" />
-      <div className="mb-3 flex flex-wrap gap-2">
+      <PageHeader title="Sittings" description="Everyone who took a mock, their sections, and their result." />
+
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <Input type="date" aria-label="Date" value={date} onChange={(e) => setDate(e.target.value)} className="w-[160px]" />
-        <Button variant="ghost" size="sm" className="h-[34px]" onClick={() => setDate(date ? "" : todayISO())}>
-          {date ? "All dates" : "Today"}
-        </Button>
         <div className="relative">
-          <Search size={16} className="pointer-events-none absolute left-2.5 top-[9px] text-zinc-400" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or number" className="w-60 pl-8" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or number" className="w-64 pl-9" />
         </div>
-        <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as Status)} className="w-[210px]">
+        <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as Status)} className="w-[212px]">
           <option value="all">All statuses</option>
           <option value="upload">Writing photos needed</option>
           <option value="marking">Being marked</option>
           <option value="sent">Result sent</option>
         </Select>
+        {filtered ? (
+          <Button variant="ghost" size="sm" onClick={() => { setDate(""); setQ(""); setStatus("all"); }}>
+            <X />Clear filters
+          </Button>
+        ) : null}
+        <div className="flex-1" />
+        <span className="text-[13px] tabular-nums text-zinc-500">
+          {list.length} {list.length === 1 ? "sitting" : "sittings"}
+        </span>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_400px] items-start gap-4 max-lg:grid-cols-1">
+      <div className="grid grid-cols-[minmax(0,1fr)_380px] items-start gap-5 max-xl:grid-cols-1">
         <Card className="overflow-hidden">
           {list.length ? (
-            <table className="w-full border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-zinc-200 text-left text-xs font-medium text-zinc-500">
-                  <th className="px-3.5 py-2.5 font-medium">No.</th>
-                  <th className="px-3.5 py-2.5 font-medium">Name</th>
-                  <th className="px-3.5 py-2.5 font-medium max-md:hidden">Mock</th>
-                  <th className="px-3.5 py-2.5 font-medium max-md:hidden">Date</th>
-                  <th className="px-3.5 py-2.5 font-medium">Sections</th>
-                  <th className="px-3.5 py-2.5 font-medium">Result</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((s) => (
-                  <tr
-                    key={s.id}
-                    tabIndex={0}
-                    onClick={() => setSelId(s.id)}
-                    onKeyDown={(e) => e.key === "Enter" && setSelId(s.id)}
-                    className={cn(
-                      "cursor-pointer border-b border-zinc-200 last:border-b-0 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600",
-                      s.id === shownId && "bg-zinc-50",
-                    )}
-                  >
-                    <td className="px-3.5 py-3 tabular-nums text-zinc-500">#{s.number}</td>
-                    <td className="px-3.5 py-3">
-                      <div className="font-medium">{s.name}</div>
-                      {s.username ? <div className="text-xs text-zinc-500">@{s.username}</div> : null}
-                    </td>
-                    <td className="px-3.5 py-3 max-md:hidden">{mockName(s)}</td>
-                    <td className="whitespace-nowrap px-3.5 py-3 text-zinc-500 max-md:hidden">{fmtDate(s.date)}</td>
-                    <td className="px-3.5 py-3">
-                      <div className="flex flex-wrap gap-1">
-                        {SECTION_ORDER.filter((k) => s.sections[k]).map((k) => (
-                          <SectionChip key={k} k={k} x={s.sections[k]!} />
-                        ))}
-                      </div>
-                    </td>
-                    <td className="px-3.5 py-3"><ResultBadge s={s} /></td>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-zinc-950/[0.06] bg-zinc-50/80 text-left text-xs text-zinc-500">
+                    <th className="h-10 px-4 font-medium">Student</th>
+                    <th className="h-10 px-4 font-medium max-md:hidden">Mock</th>
+                    <th className="h-10 px-4 font-medium">Sections</th>
+                    <th className="h-10 px-4 text-right font-medium">Result</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {list.map((s) => {
+                    const on = s.id === shownId;
+                    return (
+                      <tr
+                        key={s.id}
+                        tabIndex={0}
+                        onClick={() => setSelId(s.id)}
+                        onKeyDown={(e) => e.key === "Enter" && setSelId(s.id)}
+                        aria-selected={on}
+                        className={cn(
+                          "cursor-pointer border-b border-zinc-950/[0.06] outline-none transition-colors last:border-b-0 focus-visible:bg-blue-50/50",
+                          on ? "bg-blue-50/60 shadow-[inset_2px_0_0_var(--color-blue-600)]" : "hover:bg-zinc-50",
+                        )}
+                      >
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-3">
+                            <Avatar name={s.name} />
+                            <div className="min-w-0">
+                              <div className="truncate font-medium text-zinc-950">{s.name}</div>
+                              <div className="text-xs tabular-nums text-zinc-500">
+                                #{s.number}
+                                {s.username ? ` · @${s.username}` : ""}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 max-md:hidden">
+                          <div className="text-zinc-900">{mockName(s)}</div>
+                          <div className="text-xs text-zinc-500">{fmtDate(s.date)}</div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap gap-1">
+                            {SECTION_ORDER.filter((k) => s.sections[k]).map((k) => (
+                              <SectionChip key={k} k={k} x={s.sections[k]!} />
+                            ))}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-right"><ResultBadge s={s} /></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           ) : (
-            <div className="px-4 py-10 text-center text-zinc-500">No sittings match. Try another date or name.</div>
+            <Empty icon={<Inbox />} title="No sittings match">Try another date, or clear the filters.</Empty>
           )}
         </Card>
         {sel ? <Details s={sel} teacherNames={teacherNames} actions={actions} say={say} /> : <div />}
       </div>
-      <Toast message={toast} />
+      <Toast message={msg} />
     </>
   );
 }
@@ -169,7 +197,7 @@ function Details({
   s: SittingRow;
   teacherNames: Partial<Record<Section, string>>;
   actions: SittingsActions;
-  say: (m: string) => void;
+  say: (m: string, tone?: "ok" | "error") => void;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -180,66 +208,84 @@ function Details({
       router.refresh();
       if (ok) say(ok);
     } catch (e) {
-      say(e instanceof Error ? e.message : "Something went wrong");
+      say(e instanceof Error ? e.message : "Something went wrong", "error");
     } finally {
       setBusy(false);
     }
   };
   return (
-    <Card className="sticky top-4 p-[18px] max-lg:static">
-      <div className="text-xs tabular-nums text-zinc-500">#{s.number} · {fmtDate(s.date)} · {mockName(s)}</div>
-      <h2 className="text-lg font-semibold">{s.name}</h2>
-      {s.username ? <div className="mb-2.5 text-xs text-zinc-500">@{s.username}</div> : <div className="mb-2.5" />}
-
-      {SECTION_ORDER.filter((k) => s.sections[k]).map((k) => {
-        const x = s.sections[k]!;
-        return (
-          <div key={k} className="flex flex-wrap items-center gap-2.5 border-t border-zinc-200 py-2.5">
-            <span className="font-medium">{SECTION_NAME[k]}</span>
-            <span className="flex-1" />
-            {x.state === "done" ? (
-              <>
-                <Badge tone="done">{x.score75 != null ? `${x.score75} / 75` : scoreText(x)}</Badge>
-                {(k === "W" || k === "S") && s.result.status !== "sent" ? (
-                  <Button variant="ghost" size="icon-sm" title="Reopen marks" aria-label={`Reopen ${SECTION_NAME[k]} marks`} disabled={busy}
-                    onClick={() => run(() => actions.reopenSection(s.id, k), `${SECTION_NAME[k]} sent back to the teacher`)}>
-                    <RotateCcw size={14} />
-                  </Button>
-                ) : null}
-              </>
-            ) : x.state === "awaiting_upload" ? (
-              <Badge tone="action">Photos needed</Badge>
-            ) : x.state === "marking" ? (
-              <Badge>With {teacherNames[k] ?? "teacher"}</Badge>
-            ) : (
-              <Badge>In progress</Badge>
-            )}
-            {k === "W" ? <WritingPages s={s} x={x} busy={busy} run={run} actions={actions} teacher={teacherNames.W} /> : null}
+    <Card className="sticky top-6 overflow-hidden max-xl:static">
+      <div className="flex items-center gap-3 border-b border-zinc-950/[0.06] p-5">
+        <Avatar name={s.name} className="size-10 text-sm" />
+        <div className="min-w-0">
+          <h2 className="truncate text-base font-semibold text-zinc-950">{s.name}</h2>
+          <div className="text-xs tabular-nums text-zinc-500">
+            #{s.number} · {fmtDate(s.date)} · {mockName(s)}
+            {s.username ? ` · @${s.username}` : ""}
           </div>
-        );
-      })}
+        </div>
+      </div>
 
-      {s.result.status === "sent" && s.result.message ? (
-        <div className="border-t border-zinc-200 py-2.5">
-          <div className="font-medium">Sent to Telegram</div>
-          <div className="mt-2.5 rounded-[10px] bg-[#e7f0f8] p-3.5">
-            <div className="max-w-[300px] whitespace-pre-line rounded-[10px_10px_10px_2px] bg-white px-3 py-2.5 text-[13px] shadow-sm">
-              <div className="mb-1 text-xs font-semibold text-blue-600">onsonCefer bot</div>
-              {s.result.message}
+      <div className="divide-y divide-zinc-950/[0.06]">
+        {SECTION_ORDER.filter((k) => s.sections[k]).map((k) => {
+          const x = s.sections[k]!;
+          const Icon = SECTION_ICON[k];
+          return (
+            <div key={k} className="px-5 py-3.5">
+              <div className="flex items-center gap-3">
+                <span className="grid size-8 place-items-center rounded-lg bg-zinc-50 text-zinc-500 ring-1 ring-zinc-950/[0.06]">
+                  <Icon className="size-4" />
+                </span>
+                <span className="text-sm font-medium text-zinc-900">{SECTION_NAME[k]}</span>
+                <span className="flex-1" />
+                {x.state === "done" ? (
+                  <>
+                    <span className="text-sm font-semibold tabular-nums text-zinc-950">
+                      {x.score75 != null ? <>{x.score75}<span className="font-normal text-zinc-400"> / 75</span></> : scoreText(x)}
+                    </span>
+                    {(k === "W" || k === "S") && s.result.status !== "sent" ? (
+                      <Button variant="ghost" size="icon-sm" title="Send back to the teacher" aria-label={`Reopen ${SECTION_NAME[k]} marks`} disabled={busy}
+                        onClick={() => run(() => actions.reopenSection(s.id, k), `${SECTION_NAME[k]} sent back to the teacher`)}>
+                        <RotateCcw />
+                      </Button>
+                    ) : null}
+                  </>
+                ) : x.state === "awaiting_upload" ? (
+                  <Badge tone="action" dot>Photos needed</Badge>
+                ) : x.state === "marking" ? (
+                  <Badge tone="muted">With {teacherNames[k] ?? "teacher"}</Badge>
+                ) : (
+                  <Badge tone="muted">In progress</Badge>
+                )}
+              </div>
+              {k === "W" ? <WritingPages s={s} x={x} busy={busy} run={run} actions={actions} teacher={teacherNames.W} /> : null}
             </div>
+          );
+        })}
+      </div>
+
+      <div className="border-t border-zinc-950/[0.06] bg-zinc-50/60 p-5">
+        {s.result.status === "sent" && s.result.message ? (
+          <>
+            <div className="mb-2.5 flex items-center gap-2 text-sm font-medium text-zinc-900"><Send className="size-4 text-blue-600" />Sent to Telegram</div>
+            <div className="rounded-xl bg-[#dfe9f3] p-3">
+              <div className="max-w-[290px] whitespace-pre-line rounded-[14px_14px_14px_4px] bg-white px-3.5 py-2.5 text-[13px] leading-relaxed text-zinc-800 shadow-[0_1px_1px_rgb(15_23_42/0.08)]">
+                <div className="mb-0.5 text-xs font-semibold text-blue-600">onsonCefer bot</div>
+                {s.result.message}
+              </div>
+            </div>
+          </>
+        ) : s.result.status === "failed" ? (
+          <div className="flex items-center gap-3">
+            <span className="flex-1 text-sm text-red-700">The result couldn&apos;t be sent to Telegram.</span>
+            <Button size="sm" disabled={busy} onClick={() => run(() => actions.resendResult(s.id), "Result sent")}><Send />Resend</Button>
           </div>
-        </div>
-      ) : s.result.status === "failed" ? (
-        <div className="flex items-center gap-2 border-t border-zinc-200 py-2.5">
-          <span className="text-[13px] text-red-600">The result couldn&apos;t be sent to Telegram.</span>
-          <span className="flex-1" />
-          <Button size="sm" disabled={busy} onClick={() => run(() => actions.resendResult(s.id), "Result sent")}>Resend</Button>
-        </div>
-      ) : (
-        <p className="border-t border-zinc-200 pt-2.5 text-xs text-zinc-500">
-          The result goes to {s.username ? `@${s.username}` : "the student"} on Telegram automatically once every section is marked.
-        </p>
-      )}
+        ) : (
+          <p className="text-[13px] text-zinc-500">
+            The result goes to {s.username ? <span className="font-medium text-zinc-700">@{s.username}</span> : "the student"} on Telegram automatically once every section is marked.
+          </p>
+        )}
+      </div>
     </Card>
   );
 }
@@ -281,7 +327,7 @@ function WritingPages({
   };
 
   return (
-    <div className="w-full">
+    <div className="mt-3.5">
       {editable ? (
         <>
           <input id={inputId} type="file" accept="image/jpeg,image/png,image/heic,.heic" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
@@ -291,18 +337,21 @@ function WritingPages({
             onDragLeave={() => setOver(false)}
             onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}
             className={cn(
-              "mt-2.5 flex cursor-pointer flex-col items-center gap-1 rounded-lg border border-dashed px-4 py-[18px] text-center text-[13px] text-zinc-500 transition-colors",
-              over ? "border-blue-600 bg-blue-50" : "border-zinc-200 hover:border-blue-600 hover:bg-blue-50",
+              "flex cursor-pointer flex-col items-center rounded-xl border border-dashed px-4 py-6 text-center transition-colors",
+              over ? "border-blue-500 bg-blue-50/70" : "border-zinc-300 bg-zinc-50/50 hover:border-zinc-400 hover:bg-zinc-50",
             )}
           >
-            <Upload size={16} className="text-zinc-900" />
-            <span><b className="font-medium text-zinc-900">Upload photos</b> or drag them here</span>
-            <span className="text-xs">One photo per page, in order</span>
+            <span className="mb-2.5 grid size-10 place-items-center rounded-full bg-white text-zinc-500 shadow-[0_1px_2px_rgb(15_23_42/0.06)] ring-1 ring-zinc-950/10">
+              <ImageUp className="size-[18px]" />
+            </span>
+            <span className="text-sm font-medium text-zinc-900">Drop the Writing photos here</span>
+            <span className="mt-0.5 text-xs text-zinc-500">or <span className="font-medium text-blue-600">browse</span> · JPG, PNG or HEIC · one photo per page</span>
           </label>
         </>
       ) : null}
+
       {pages.length ? (
-        <div className="my-2.5 flex flex-wrap gap-2">
+        <div className="mt-3 grid grid-cols-4 gap-2">
           {pages.map((p, i) => (
             <div
               key={p.id}
@@ -310,29 +359,38 @@ function WritingPages({
               onDragStart={() => setDrag(i)}
               onDragOver={(e) => editable && e.preventDefault()}
               onDrop={() => dropOn(i)}
-              className={cn("relative h-24 w-[72px] overflow-hidden rounded-md border border-zinc-200 bg-white", editable && "cursor-grab")}
+              className={cn(
+                "group relative aspect-[3/4] overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/10",
+                editable && "cursor-grab active:cursor-grabbing",
+                drag === i && "opacity-40",
+              )}
             >
-              <img src={p.url} alt={`Page ${i + 1}`} className="h-full w-full object-cover" />
-              <span className="absolute bottom-[3px] left-[3px] rounded-[3px] bg-black/60 px-1 text-[10px] text-white">{i + 1}</span>
+              <img src={p.url} alt={`Page ${i + 1}`} className="size-full object-cover" />
+              <span className="absolute bottom-1 left-1 rounded bg-zinc-950/70 px-1.5 text-[10px] font-medium tabular-nums text-white">{i + 1}</span>
               {editable ? (
-                <button type="button" aria-label={`Remove page ${i + 1}`} disabled={busy}
+                <button
+                  type="button"
+                  aria-label={`Remove page ${i + 1}`}
+                  disabled={busy}
                   onClick={() => run(() => actions.removePage(s.id, p.id))}
-                  className="absolute right-[3px] top-[3px] grid h-5 w-5 place-items-center rounded bg-black/60 text-white">
-                  <Trash2 size={11} />
+                  className="absolute right-1 top-1 grid size-6 place-items-center rounded-md bg-zinc-950/70 text-white opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+                >
+                  <X className="size-3.5" />
                 </button>
               ) : null}
             </div>
           ))}
         </div>
       ) : null}
+
       {editable ? (
         <>
-          <Button variant="primary" className="mt-1" disabled={!pages.length || busy}
+          <Button variant="primary" className="mt-3.5 w-full" disabled={!pages.length || busy}
             onClick={() => run(() => actions.sendWriting(s.id), `Sent to ${teacher ?? "the writing teacher"}`)}>
-            <Send size={14} />Send to writing teacher
+            <Send />Send to writing teacher
           </Button>
-          <p className="mt-1.5 text-xs text-zinc-500">
-            Check the name written on the paper matches <b className="font-medium text-zinc-900">{s.name}</b>. Drag pages to reorder.
+          <p className="mt-2 text-xs text-zinc-500">
+            Check the name on the paper matches <span className="font-medium text-zinc-800">{s.name}</span>. Drag pages to reorder.
           </p>
         </>
       ) : null}

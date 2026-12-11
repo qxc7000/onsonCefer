@@ -1,28 +1,36 @@
-// Shared UI primitives for the admin panel. Copy the look from here; do not restyle per page.
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+// Shared UI primitives for the admin panel, in the shadcn/ui · Origin UI style.
+// Every screen builds from these. Do not restyle per page.
+"use client";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import { AlertCircle, CheckCircle2, ChevronDown } from "lucide-react";
 
 export function cn(...c: Array<string | false | null | undefined>) {
   return c.filter(Boolean).join(" ");
 }
 
-type BtnVariant = "primary" | "outline" | "ghost" | "danger";
-type BtnSize = "md" | "sm" | "icon" | "icon-sm";
+/* ---------- Button ---------- */
+type BtnVariant = "primary" | "outline" | "ghost" | "danger" | "secondary";
+type BtnSize = "md" | "sm" | "lg" | "icon" | "icon-sm";
 
 const btnBase =
-  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 " +
-  "disabled:pointer-events-none disabled:opacity-45";
+  "relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-[background-color,box-shadow,color,transform] duration-150 " +
+  "outline-none focus-visible:ring-[3px] focus-visible:ring-blue-500/40 active:translate-y-px " +
+  "disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0";
 const btnVariant: Record<BtnVariant, string> = {
-  primary: "bg-blue-600 text-white shadow-sm hover:bg-blue-700",
-  outline: "border border-zinc-200 bg-white text-zinc-900 shadow-sm hover:bg-zinc-100",
-  ghost: "text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900",
+  primary:
+    "bg-blue-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(15_23_42/0.18)] ring-1 ring-blue-700/60 hover:bg-blue-600/90",
+  secondary: "bg-zinc-100 text-zinc-900 hover:bg-zinc-200/80",
+  outline:
+    "bg-white text-zinc-900 shadow-[0_1px_2px_rgb(15_23_42/0.05)] ring-1 ring-zinc-950/10 hover:bg-zinc-50 hover:ring-zinc-950/15",
+  ghost: "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900",
   danger: "text-red-600 hover:bg-red-50",
 };
 const btnSize: Record<BtnSize, string> = {
-  md: "h-[34px] px-3 text-[13px]",
-  sm: "h-7 px-2.5 text-xs",
-  icon: "h-[34px] w-[34px] text-zinc-500 hover:text-zinc-900",
-  "icon-sm": "h-7 w-7 text-zinc-500 hover:text-zinc-900",
+  sm: "h-8 px-3 text-[13px] [&_svg]:size-3.5",
+  md: "h-9 px-3.5 text-sm [&_svg]:size-4",
+  lg: "h-10 px-4 text-sm [&_svg]:size-4",
+  icon: "size-9 text-zinc-500 hover:text-zinc-900 [&_svg]:size-4",
+  "icon-sm": "size-8 text-zinc-500 hover:text-zinc-900 [&_svg]:size-4",
 };
 
 export function Button({
@@ -34,67 +42,92 @@ export function Button({
   return <button type="button" className={cn(btnBase, btnVariant[variant], btnSize[size], className)} {...props} />;
 }
 
-type BadgeTone = "neutral" | "done" | "action" | "solid" | "danger";
+/* ---------- Badge ---------- */
+type BadgeTone = "neutral" | "done" | "action" | "solid" | "danger" | "muted";
 const badgeTone: Record<BadgeTone, string> = {
-  neutral: "border-zinc-200 text-zinc-500",
-  done: "border-blue-200 bg-blue-50 text-blue-700",
-  action: "border-amber-300 bg-amber-50 text-amber-700",
-  solid: "border-blue-600 bg-blue-600 text-white",
-  danger: "border-red-200 bg-red-50 text-red-600",
+  neutral: "bg-white text-zinc-700 ring-zinc-950/10",
+  muted: "bg-zinc-100 text-zinc-600 ring-transparent",
+  done: "bg-blue-50 text-blue-700 ring-blue-600/15",
+  action: "bg-amber-50 text-amber-800 ring-amber-600/20",
+  solid: "bg-blue-600 text-white ring-blue-700/60",
+  danger: "bg-red-50 text-red-700 ring-red-600/15",
 };
-export function Badge({ tone = "neutral", children, className, title }: { tone?: BadgeTone; children: ReactNode; className?: string; title?: string }) {
+const dotTone: Record<BadgeTone, string> = {
+  neutral: "bg-zinc-400",
+  muted: "bg-zinc-400",
+  done: "bg-blue-500",
+  action: "bg-amber-500",
+  solid: "bg-white",
+  danger: "bg-red-500",
+};
+export function Badge({
+  tone = "neutral",
+  dot,
+  children,
+  className,
+  title,
+}: {
+  tone?: BadgeTone;
+  dot?: boolean;
+  children: ReactNode;
+  className?: string;
+  title?: string;
+}) {
   return (
     <span
       title={title}
-      className={cn("inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-full border px-2 text-xs font-medium", badgeTone[tone], className)}
+      className={cn(
+        "inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-xs font-medium tabular-nums ring-1 ring-inset [&_svg]:size-3",
+        badgeTone[tone],
+        className,
+      )}
     >
+      {dot ? <span className={cn("size-1.5 rounded-full", dotTone[tone])} /> : null}
       {children}
     </span>
   );
 }
 
+/* ---------- Card ---------- */
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("rounded-lg border border-zinc-200 bg-white shadow-sm", className)}>{children}</div>;
+  return (
+    <div className={cn("rounded-xl bg-white shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/[0.08]", className)}>
+      {children}
+    </div>
+  );
 }
 
+/* ---------- Inputs ---------- */
 const fieldBase =
-  "block h-[34px] rounded-md border border-zinc-200 bg-white px-2.5 text-sm text-zinc-900 shadow-sm outline-none " +
-  "placeholder:text-zinc-400 focus:border-blue-600 focus:ring-3 focus:ring-blue-600/20 disabled:bg-zinc-100 disabled:text-zinc-500 disabled:shadow-none";
+  "block h-9 rounded-lg bg-white px-3 text-sm text-zinc-900 shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-inset ring-zinc-950/10 outline-none transition-shadow " +
+  "placeholder:text-zinc-400 hover:ring-zinc-950/20 focus:ring-2 focus:ring-blue-600 disabled:bg-zinc-50 disabled:text-zinc-500 disabled:shadow-none";
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(fieldBase, className ?? "w-full")} {...props} />;
 }
 
-const CHEVRON =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")";
-
 export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select
-      className={cn(
-        fieldBase,
-        !className && "w-full",
-        "appearance-none bg-no-repeat pr-8",
-        className,
-      )}
-      {...props}
-      style={{ backgroundImage: CHEVRON, backgroundPosition: "right 8px center", ...props.style }}
-    >
-      {children}
-    </select>
+    <div className={cn("relative", className ?? "w-full")}>
+      <select className={cn(fieldBase, "w-full appearance-none pr-9")} {...props}>
+        {children}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" />
+    </div>
   );
 }
 
 export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
   return (
-    <div className="mb-3.5 last:mb-0">
-      <label className="mb-1.5 block text-[13px] font-medium text-zinc-900">{label}</label>
+    <div className="mb-4 last:mb-0">
+      <label className="mb-1.5 block text-sm font-medium text-zinc-900">{label}</label>
       {children}
-      {hint ? <p className="mt-1.5 text-xs text-zinc-500">{hint}</p> : null}
+      {hint ? <p className="mt-1.5 text-[13px] text-zinc-500">{hint}</p> : null}
     </div>
   );
 }
 
+/* ---------- Segmented (tabs-style) ---------- */
 export function Segmented<T extends string>({
   value,
   options,
@@ -107,16 +140,16 @@ export function Segmented<T extends string>({
   full?: boolean;
 }) {
   return (
-    <div className={cn("gap-0.5 rounded-[7px] bg-zinc-100 p-[3px]", full ? "flex" : "inline-flex flex-wrap")}>
+    <div className={cn("gap-0.5 rounded-lg bg-zinc-100 p-0.5 ring-1 ring-inset ring-zinc-950/5", full ? "flex" : "inline-flex flex-wrap")}>
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
           className={cn(
-            "h-[26px] whitespace-nowrap rounded-[5px] px-2.5 text-[13px] font-medium transition-colors",
+            "h-8 whitespace-nowrap rounded-md px-3 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500/40",
             full && "flex-1",
-            value === o.value ? "bg-white text-zinc-900 shadow-[0_1px_3px_rgb(0_0_0/0.1)]" : "text-zinc-500 hover:text-zinc-900",
+            value === o.value ? "bg-white text-zinc-900 shadow-[0_1px_2px_rgb(15_23_42/0.08)] ring-1 ring-zinc-950/5" : "text-zinc-500 hover:text-zinc-900",
           )}
         >
           {o.label}
@@ -126,26 +159,96 @@ export function Segmented<T extends string>({
   );
 }
 
-export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
+/* ---------- Page header ---------- */
+export function PageHeader({ title, description, children }: { title: string; description?: string; children?: ReactNode }) {
   return (
-    <div className="mb-4 flex items-center gap-3">
-      <h1 className="text-[22px] font-semibold tracking-tight text-zinc-900">{title}</h1>
+    <div className="mb-6 flex flex-wrap items-end gap-3">
+      <div className="min-w-0">
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-zinc-950">{title}</h1>
+        {description ? <p className="mt-1 text-sm text-zinc-500">{description}</p> : null}
+      </div>
       <div className="flex-1" />
       {children}
     </div>
   );
 }
 
-export function Toast({ message }: { message: string | null }) {
+/* ---------- Avatar (initials) ---------- */
+export function Avatar({ name, className }: { name: string; className?: string }) {
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+  return (
+    <span className={cn("grid size-8 shrink-0 place-items-center rounded-full bg-zinc-100 text-xs font-semibold text-zinc-600 ring-1 ring-inset ring-zinc-950/5", className)}>
+      {initials || "?"}
+    </span>
+  );
+}
+
+/* ---------- Kbd ---------- */
+export function Kbd({ children }: { children: ReactNode }) {
+  return (
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-zinc-200 border-b-2 bg-white px-1 font-sans text-[11px] font-medium text-zinc-500">
+      {children}
+    </kbd>
+  );
+}
+
+/* ---------- Toast (sonner-like) ---------- */
+export type ToastMsg = { text: string; tone?: "ok" | "error" } | null;
+export function Toast({ message }: { message: ToastMsg | string | null }) {
+  const m = typeof message === "string" ? { text: message, tone: "ok" as const } : message;
+  // The last message is held so the text does not vanish mid-fade when the
+  // prop goes null — the opacity animates out, the words stay put.
+  //
+  // This is the supplied component's own approach, kept. Deriving it would
+  // mean nulling the text the instant the toast starts to leave, and a ref
+  // read during render trips react-hooks/refs instead. The cascading render
+  // the rule warns about happens once per toast, which is the cost of the
+  // fade.
+  const [shown, setShown] = useState(m);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (m) setShown(m);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [m?.text, m?.tone]);
   return (
     <div
       role="status"
+      aria-live="polite"
       className={cn(
-        "pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-zinc-900 px-4 py-2.5 text-[13px] font-medium text-white shadow-xl transition-opacity",
-        message ? "opacity-100" : "opacity-0",
+        "pointer-events-none fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-2.5 rounded-xl bg-white px-4 py-3 text-sm font-medium text-zinc-900 shadow-[0_8px_30px_rgb(15_23_42/0.12)] ring-1 ring-zinc-950/10 transition-all duration-200",
+        m ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0",
       )}
     >
-      {message}
+      {shown?.tone === "error" ? <AlertCircle className="size-4 text-red-600" /> : <CheckCircle2 className="size-4 text-blue-600" />}
+      {shown?.text}
+    </div>
+  );
+}
+
+/** Small helper: one toast at a time, auto-hides. */
+export function useToast() {
+  const [msg, setMsg] = useState<ToastMsg>(null);
+  const t = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const say = (text: string, tone: "ok" | "error" = "ok") => {
+    setMsg({ text, tone });
+    if (t.current) clearTimeout(t.current);
+    t.current = setTimeout(() => setMsg(null), 2800);
+  };
+  return { msg, say };
+}
+
+/* ---------- Empty state ---------- */
+export function Empty({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center px-6 py-14 text-center">
+      <div className="mb-3 grid size-10 place-items-center rounded-full bg-zinc-50 text-zinc-400 ring-1 ring-zinc-950/5 [&_svg]:size-5">{icon}</div>
+      <div className="text-sm font-medium text-zinc-900">{title}</div>
+      {children ? <div className="mt-1 text-sm text-zinc-500">{children}</div> : null}
     </div>
   );
 }

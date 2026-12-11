@@ -41,6 +41,9 @@
 }
 
 @theme inline {
+  /* Geist, loaded by the root layout, with the platform stack behind it for
+     the moment before it arrives. */
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --color-background: var(--background);
   --color-panel: var(--panel);
   --color-tint: var(--tint);
@@ -58,9 +61,8 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  /* The same stack the landing template uses, so the type never jumps. */
-  font-family: "Inter Tight", "Inter", "Geist", "Helvetica Neue", ui-sans-serif,
-    system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  /* Geist, via the theme token, so one declaration sets the whole app. */
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   letter-spacing: -0.006em;
@@ -107,7 +109,7 @@ html.admin.admin-dark { color-scheme: dark; }
 html.admin body {
   background: var(--bg);
   color: var(--fg);
-  font: 14px/1.5 Inter, system-ui, -apple-system, sans-serif;
+  font: 14px/1.5 var(--font-sans);
   letter-spacing: 0;
   overflow-x: clip;
 }

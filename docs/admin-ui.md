@@ -28,7 +28,7 @@ src/app/admin/_actions.ts              server action signatures; the bodies are 
    every function signature.
 3. **Delete** any sidebar, admin layout, stat tiles or Sittings, Teachers or
    marking screens you built before that these files replace.
-4. Install `lucide-react` if it isn't already installed.
+4. Install `lucide-react` if it isn't already installed. Use the **Geist** font for the whole app (`next/font/google` → `Geist`, set as `--font-sans`), so `font-sans` resolves to it.
 5. Use no hardcoded exam numbers. `parts` and `conversion` come from
    `spec.ts`.
 6. **Teacher pages never receive** the student's name, username or Telegram

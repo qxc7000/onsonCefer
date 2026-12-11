@@ -1,14 +1,14 @@
 "use client";
-// Super admin layout: sidebar (Sittings, Papers, Teachers) + main area.
-// Teachers do not use this shell; their MarkingView carries its own queue column.
+// Super admin layout: shadcn-style sidebar (Sittings, Papers, Teachers) + main area.
+// Teachers do not use this shell; MarkingView carries its own queue column.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileText, List, LogOut, Users } from "lucide-react";
-import type { ReactNode } from "react";
-import { cn } from "./ui";
+import { ChevronsUpDown, FileText, LayoutList, LogOut, Users } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Avatar, cn } from "./ui";
 
 const NAV = [
-  { href: "/admin/sittings", label: "Sittings", icon: List, countKey: "photos" as const },
+  { href: "/admin/sittings", label: "Sittings", icon: LayoutList, countKey: "photos" as const },
   { href: "/admin/papers", label: "Papers", icon: FileText },
   { href: "/admin/teachers", label: "Teachers", icon: Users },
 ];
@@ -27,12 +27,19 @@ export function AdminShell({
 }) {
   const path = usePathname() ?? "";
   return (
-    <div className="flex min-h-screen bg-white text-zinc-900 antialiased max-md:flex-col">
-      <aside className="sticky top-0 flex h-screen w-[220px] shrink-0 flex-col border-r border-zinc-200 bg-zinc-50 p-3 max-md:static max-md:h-auto max-md:w-full max-md:flex-row max-md:items-center max-md:gap-2 max-md:overflow-x-auto max-md:border-r-0 max-md:border-b">
-        <div className="mb-4 flex items-center gap-2 px-1.5 pt-1 font-semibold max-md:mb-0 max-md:pt-0">
-          <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-zinc-900 text-[11px] font-bold text-white">oC</span>
-          <span className="max-md:hidden">onsonCefer</span>
+    <div className="flex min-h-screen bg-zinc-50/60 font-sans text-zinc-900 antialiased max-md:flex-col">
+      <aside className="sticky top-0 flex h-screen w-[248px] shrink-0 flex-col bg-zinc-50 px-3 pb-3 pt-4 max-md:static max-md:h-auto max-md:w-full max-md:flex-row max-md:items-center max-md:gap-2 max-md:overflow-x-auto max-md:border-b max-md:border-zinc-200 max-md:py-2">
+        <div className="mb-5 flex items-center gap-2.5 px-2 max-md:mb-0">
+          <span className="grid size-8 place-items-center rounded-lg bg-zinc-950 text-[11px] font-bold tracking-tight text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.15)]">
+            oC
+          </span>
+          <div className="leading-tight max-md:hidden">
+            <div className="text-sm font-semibold">onsonCefer</div>
+            <div className="text-xs text-zinc-500">Mock centre</div>
+          </div>
         </div>
+
+        <div className="mb-1 px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400 max-md:hidden">Workspace</div>
         <nav className="flex flex-col gap-0.5 max-md:flex-row">
           {NAV.map((item) => {
             const active = path === item.href || path.startsWith(item.href + "/");
@@ -44,16 +51,19 @@ export function AdminShell({
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-9 items-center gap-2 whitespace-nowrap rounded-md border px-2.5 text-sm font-medium transition-colors",
+                  "group flex h-9 items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500/40",
                   active
-                    ? "border-zinc-200 bg-white text-zinc-900 shadow-sm"
-                    : "border-transparent text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900",
+                    ? "bg-white text-zinc-950 shadow-[0_1px_2px_rgb(15_23_42/0.06)] ring-1 ring-zinc-950/[0.08]"
+                    : "text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-950",
                 )}
               >
-                <Icon size={16} strokeWidth={2} />
+                <Icon className={cn("size-4", active ? "text-zinc-900" : "text-zinc-400 group-hover:text-zinc-600")} />
                 {item.label}
                 {count > 0 ? (
-                  <span className="ml-auto rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-700" title="Sittings waiting for Writing photos">
+                  <span
+                    className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold tabular-nums text-amber-800"
+                    title="Sittings waiting for Writing photos"
+                  >
                     {count}
                   </span>
                 ) : null}
@@ -61,25 +71,63 @@ export function AdminShell({
             );
           })}
         </nav>
+
         <div className="flex-1" />
-        <div className="flex items-center gap-2 border-t border-zinc-200 px-1.5 pt-3 max-md:ml-auto max-md:border-t-0 max-md:pt-0">
-          <div className="min-w-0 flex-1 max-md:hidden">
-            <div className="truncate text-[13px] font-medium">{userName}</div>
-            <div className="text-xs text-zinc-500">Super admin</div>
-          </div>
+        <UserMenu name={userName} role="Super admin" logoutAction={logoutAction} />
+      </aside>
+
+      <main className="min-w-0 flex-1 p-2 pl-0 max-md:p-0">
+        <div className="min-h-full rounded-xl bg-white px-8 py-7 shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/[0.06] max-md:rounded-none max-md:px-4 max-md:py-5 max-md:ring-0">
+          {children}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+/** Avatar button with a small menu holding Log out. Used by the shell and the teacher screen. */
+export function UserMenu({ name, role, logoutAction }: { name: string; role: string; logoutAction: () => void | Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative max-md:ml-auto">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="flex w-full items-center gap-2.5 rounded-lg p-2 text-left outline-none transition-colors hover:bg-zinc-200/50 focus-visible:ring-2 focus-visible:ring-blue-500/40"
+      >
+        <Avatar name={name} />
+        <span className="min-w-0 flex-1 leading-tight max-md:hidden">
+          <span className="block truncate text-sm font-medium">{name}</span>
+          <span className="block text-xs text-zinc-500">{role}</span>
+        </span>
+        <ChevronsUpDown className="size-4 text-zinc-400 max-md:hidden" />
+      </button>
+      {open ? (
+        <div className="absolute bottom-full left-0 z-30 mb-2 w-full min-w-[200px] rounded-xl bg-white p-1 shadow-[0_8px_30px_rgb(15_23_42/0.12)] ring-1 ring-zinc-950/10 max-md:bottom-auto max-md:left-auto max-md:right-0 max-md:top-full max-md:mt-2">
+          <div className="px-2.5 py-2 text-xs text-zinc-500">Signed in as <span className="font-medium text-zinc-900">{name}</span></div>
+          <div className="my-1 h-px bg-zinc-100" />
           <form action={logoutAction}>
-            <button
-              type="submit"
-              title="Log out"
-              aria-label="Log out"
-              className="grid h-8 w-8 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
-            >
-              <LogOut size={16} />
+            <button type="submit" className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950">
+              <LogOut className="size-4 text-zinc-400" />
+              Log out
             </button>
           </form>
         </div>
-      </aside>
-      <main className="min-w-0 flex-1 p-6 max-md:p-4">{children}</main>
+      ) : null}
     </div>
   );
 }
