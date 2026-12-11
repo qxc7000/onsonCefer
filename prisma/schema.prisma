@@ -81,20 +81,20 @@ model Part {
   paperId String
 
   /// The part number printed on the paper: 1-5 for Reading.
-  number      Int
-  instruction String
-  layout      Layout  @default(PASSAGE)
+  number       Int
+  instruction  String
+  layout       Layout  @default(PASSAGE)
   /// Passage title, e.g. "THE COLOUR BENEATH THE GREEN".
-  title       String
+  title        String
   /// Unnumbered lead-in above the paragraphs, where the paper has one.
-  intro       String?
+  intro        String?
   /// Heading above the lettered list, e.g. "List of headings:".
   optionsTitle String?
 
   /// LISTENING: the recording for this section, as a stored file id. Audio
   /// lives on disk and is served by a route handler — a section is 5-15 MB,
   /// which has no business being a database blob.
-  audioId String?
+  audioId      String?
   /// LISTENING: seconds of audio, for showing a duration before it plays.
   audioSeconds Int?
 
@@ -201,10 +201,10 @@ model Question {
 /// so a submission is anonymous: the id is handed back to the browser and is
 /// the only way to find it again.
 model Submission {
-  id        String   @id @default(cuid())
-  paper     Paper    @relation(fields: [paperId], references: [id], onDelete: Cascade)
-  paperId   String
-  createdAt DateTime @default(now())
+  id         String    @id @default(cuid())
+  paper      Paper     @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  paperId    String
+  createdAt  DateTime  @default(now())
   /// Set once a human or a grader has looked at it.
   reviewedAt DateTime?
 
@@ -223,7 +223,7 @@ model Response {
   partNumber Int
 
   /// WRITING: the text they typed.
-  text String?
+  text  String?
   /// WRITING: counted at submission time, so a later edit to the rules cannot
   /// change what the candidate was marked against.
   words Int?
@@ -250,4 +250,57 @@ model MediaName {
   bytes      Int
   type       String
   uploadedAt DateTime @default(now())
+}
+
+/// Who a person is when they sign in. The centre runs with exactly three
+/// kinds of account: one super admin, one Writing teacher, one Speaking
+/// teacher. Students never get one — they arrive through Telegram.
+enum Role {
+  SUPERADMIN
+  WRITING_TEACHER
+  SPEAKING_TEACHER
+}
+
+/// A member of staff. Students are a separate thing entirely: they sign in
+/// with Telegram and have no password here.
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  /// What they type to sign in. Lowercase, unique across every role.
+  login        String   @unique
+  /// scrypt. Never the password itself — see src/lib/admin/password.ts.
+  passwordHash String
+  role         Role
+  /// A replaced teacher is deactivated rather than deleted, so the marks
+  /// they gave stay attributed to them.
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  auditLogs AuditLog[]
+
+  @@index([role, active])
+}
+
+/// What happened, who did it, and what it was before. Append-only: a row is
+/// written and never updated or deleted. A band disputed six months later
+/// needs a history, and a history that can be edited is not one.
+model AuditLog {
+  id       String   @id @default(cuid())
+  /// Null where the actor is the system rather than a person — the first
+  /// super admin being seeded, for instance.
+  userId   String?
+  user     User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// What was done, as a stable verb: "mark.submit", "teacher.deactivate".
+  action   String
+  /// What it was done to: "SittingSection", "User".
+  entity   String
+  entityId String
+  /// The state before and after, as far as it matters. Null where there was
+  /// no before (a creation) or no after (a deletion).
+  before   Json?
+  after    Json?
+  at       DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([at])
 }

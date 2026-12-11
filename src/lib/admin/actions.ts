@@ -9,22 +9,51 @@ import { EXAM_TO_DB, SKILL_TO_DB } from "@/lib/db/map";
 import type { ExamId, SkillId } from "@/lib/exam/spec";
 import { isExamId, isSkillId, shapeOf, specFor } from "@/lib/exam/spec";
 import { hasErrors } from "@/lib/exam/validate";
-import { passwordMatches } from "@/lib/admin/password";
+import { requireSuperAdmin } from "@/lib/admin/auth";
+import { record } from "@/lib/admin/audit";
+import { areaOf, canAccess, homeFor } from "@/lib/admin/roles";
 import { createSessionToken, sessionCookie } from "@/lib/admin/session";
+import { authenticate, seedSuperAdmin } from "@/lib/admin/users";
 
 /* ------------------------------------------------------------------ auth -- */
 
 export async function signIn(formData: FormData) {
+  const login = String(formData.get("login") ?? "");
   const password = String(formData.get("password") ?? "");
-  const next = String(formData.get("next") ?? "/admin");
+  const next = String(formData.get("next") ?? "");
 
-  if (!passwordMatches(password)) {
+  // The first boot has no accounts at all. Seeding here rather than at import
+  // time keeps the throw-on-unset-ADMIN_PASSWORD behaviour attached to an
+  // actual attempt to sign in, where someone is there to read the error.
+  await seedSuperAdmin();
+
+  const user = await authenticate(login, password);
+  if (!user) {
+    // One message for every failure. Saying which half was wrong tells an
+    // attacker which logins exist.
     redirect(`/admin/login?error=1&next=${encodeURIComponent(next)}`);
   }
 
+  await record({
+    userId: user.id,
+    action: "user.sign-in",
+    entity: "User",
+    entityId: user.id,
+    after: { login: user.login, role: user.role },
+  });
+
   const store = await cookies();
-  store.set(sessionCookie.name, await createSessionToken(), sessionCookie.options);
-  redirect(next.startsWith("/admin") ? next : "/admin");
+  store.set(
+    sessionCookie.name,
+    await createSessionToken({ userId: user.id, role: user.role, name: user.name }),
+    sessionCookie.options,
+  );
+
+  // Only follow `next` if this person may actually go there; otherwise their
+  // own home. A teacher who hit /admin and was bounced to the login page must
+  // not be sent back to /admin on success.
+  const area = next.startsWith("/") ? areaOf(next) : null;
+  redirect(area && canAccess(user.role, area) ? next : homeFor(user.role));
 }
 
 export async function signOut() {
@@ -97,6 +126,7 @@ function blankPaper(exam: ExamId, skill: SkillId, slug: string, title: string) {
 
 /** Adds one section on its own, for when only that section is missing. */
 export async function createPaper(formData: FormData) {
+  await requireSuperAdmin();
   const exam = String(formData.get("exam") ?? "multilevel");
   const skill = String(formData.get("skill") ?? "reading");
   if (!isExamId(exam) || !isSkillId(skill)) {
@@ -126,6 +156,7 @@ export async function createPaper(formData: FormData) {
 }
 
 export async function updatePaper(formData: FormData) {
+  await requireSuperAdmin();
   const id = String(formData.get("id"));
   const minutes = Number(formData.get("minutes"));
 
@@ -144,6 +175,7 @@ export async function updatePaper(formData: FormData) {
 
 /** Publishing is refused while the paper still has errors. */
 export async function setPublished(formData: FormData) {
+  await requireSuperAdmin();
   const id = String(formData.get("id"));
   const publish = String(formData.get("publish")) === "true";
 
@@ -159,6 +191,7 @@ export async function setPublished(formData: FormData) {
 }
 
 export async function deletePaper(formData: FormData) {
+  await requireSuperAdmin();
   const id = String(formData.get("id"));
   await prisma.paper.delete({ where: { id } });
   refresh();
@@ -168,6 +201,7 @@ export async function deletePaper(formData: FormData) {
 /* ------------------------------------------------------------------ part -- */
 
 export async function updatePart(formData: FormData) {
+  await requireSuperAdmin();
   const id = String(formData.get("id"));
   const paperId = String(formData.get("paperId"));
 
@@ -233,6 +267,7 @@ export async function updatePart(formData: FormData) {
  * along with it.
  */
 export async function attachFile(formData: FormData) {
+  await requireSuperAdmin();
   const partId = String(formData.get("partId"));
   const field = String(formData.get("field"));
   const value = String(formData.get("value") ?? "").trim();
@@ -253,6 +288,7 @@ export async function attachFile(formData: FormData) {
 /* ------------------------------------------------------------- paragraph -- */
 
 export async function addParagraph(formData: FormData) {
+  await requireSuperAdmin();
   const partId = String(formData.get("partId"));
   const count = await prisma.paragraph.count({ where: { partId } });
   await prisma.paragraph.create({
@@ -266,6 +302,7 @@ export async function addParagraph(formData: FormData) {
  * whole passage, rather than a save button per paragraph.
  */
 export async function saveParagraphs(formData: FormData) {
+  await requireSuperAdmin();
   const ids = formData.getAll("paragraphId").map(String);
 
   await prisma.$transaction(
@@ -285,6 +322,7 @@ export async function saveParagraphs(formData: FormData) {
 }
 
 export async function deleteParagraph(formData: FormData) {
+  await requireSuperAdmin();
   const id = String(formData.get("id"));
   await prisma.paragraph.delete({ where: { id } });
   revalidatePath(`/admin/papers/${formData.get("paperId")}/parts/${formData.get("partId")}`);
@@ -294,6 +332,7 @@ export async function deleteParagraph(formData: FormData) {
 /* ---------------------------------------------------------------- option -- */
 
 export async function addOption(formData: FormData) {
+  await requireSuperAdmin();
   const partId = String(formData.get("partId"));
   const existing = await prisma.matchOption.findMany({ where: { partId } });
   const letters = "ABCDEFGHIJKLMNOP".split("");
@@ -306,6 +345,7 @@ export async function addOption(formData: FormData) {
 
 /** Saves the whole lettered list at once. */
 export async function saveOptions(formData: FormData) {
+  await requireSuperAdmin();
   const ids = formData.getAll("optionId").map(String);
 
   await prisma.$transaction(
@@ -322,6 +362,7 @@ export async function saveOptions(formData: FormData) {
 }
 
 export async function deleteOption(formData: FormData) {
+  await requireSuperAdmin();
   const id = String(formData.get("id"));
   await prisma.matchOption.delete({ where: { id } });
   revalidatePath(`/admin/papers/${formData.get("paperId")}/parts/${formData.get("partId")}`);
@@ -331,6 +372,7 @@ export async function deleteOption(formData: FormData) {
 /* --------------------------------------------------------------- question -- */
 
 export async function addQuestion(formData: FormData) {
+  await requireSuperAdmin();
   const partId = String(formData.get("partId"));
   const kind = String(formData.get("kind"));
 
@@ -371,6 +413,7 @@ export async function addQuestion(formData: FormData) {
 }
 
 export async function updateQuestion(formData: FormData) {
+  await requireSuperAdmin();
   const id = String(formData.get("id"));
   const kind = String(formData.get("kind"));
   const number = Number(formData.get("number"));
@@ -418,6 +461,7 @@ export async function updateQuestion(formData: FormData) {
  * sentence you had just typed. Patch what changed, nothing else.
  */
 export async function patchQuestion(formData: FormData) {
+  await requireSuperAdmin();
   const id = String(formData.get("id"));
   const data: Record<string, unknown> = {};
 
@@ -486,6 +530,7 @@ export async function patchQuestion(formData: FormData) {
 }
 
 export async function deleteQuestion(formData: FormData) {
+  await requireSuperAdmin();
   const id = String(formData.get("id"));
   await prisma.question.delete({ where: { id } });
   revalidatePath(`/admin/papers/${formData.get("paperId")}/parts/${formData.get("partId")}`);
@@ -493,6 +538,7 @@ export async function deleteQuestion(formData: FormData) {
 }
 
 export async function updateGroup(formData: FormData) {
+  await requireSuperAdmin();
   const id = String(formData.get("id"));
   await prisma.group.update({
     where: { id },
@@ -502,6 +548,7 @@ export async function updateGroup(formData: FormData) {
 }
 
 export async function addGroup(formData: FormData) {
+  await requireSuperAdmin();
   const partId = String(formData.get("partId"));
   const count = await prisma.group.count({ where: { partId } });
   await prisma.group.create({ data: { partId, instruction: "", order: count } });
@@ -516,6 +563,7 @@ export async function addGroup(formData: FormData) {
 export async function deleteMediaFile(
   id: string,
 ): Promise<{ error: string } | { ok: true }> {
+  await requireSuperAdmin();
   const { deleteMedia, isMediaId } = await import("@/lib/media");
 
   if (!isMediaId(id)) return { error: "Not a file id." };

@@ -1,11 +1,15 @@
+import { NotAllowed, requireSuperAdmin } from "@/lib/admin/auth";
 import { MEDIA_TYPES, rememberName, saveMedia } from "@/lib/media";
 
 /**
  * One file, uploaded from inside the part that needs it.
  *
  * A route handler rather than a server action because a Listening recording
- * is 5-15 MB and server actions cap the body well below that. The admin
- * session is enforced by src/middleware.ts, which matches /api/admin/:path*.
+ * is 5-15 MB and server actions cap the body well below that.
+ *
+ * The middleware matches /api/admin/:path* and turns away anyone without a
+ * cookie, but it runs in the Edge runtime and cannot ask whether the account
+ * is still active. So the route checks again, as every route does.
  *
  * The name the file was uploaded under is kept, so the panel can show
  * "Test 2 Section 1.mp3" rather than a line of hex.
@@ -13,6 +17,15 @@ import { MEDIA_TYPES, rememberName, saveMedia } from "@/lib/media";
 const MAX_BYTES = 64 * 1024 * 1024;
 
 export async function POST(request: Request): Promise<Response> {
+  try {
+    await requireSuperAdmin();
+  } catch (error) {
+    if (error instanceof NotAllowed) {
+      return Response.json({ error: error.message }, { status: error.status });
+    }
+    throw error;
+  }
+
   let form: FormData;
   try {
     form = await request.formData();
