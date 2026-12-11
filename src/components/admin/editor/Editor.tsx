@@ -62,6 +62,8 @@ export function Editor({ paper }: { paper: Paper }) {
   const [index, setIndex] = useState(0);
   const [preview, setPreview] = useState(paper.published);
   const [pop, setPop] = useState<null | "meta" | "pub">(null);
+  /** Opens paper settings with the unpublish confirm already showing. */
+  const [unpublishFirst, setUnpublishFirst] = useState(false);
   // The panel's own toast, so "Published" is said the same way here as
   // everywhere else in the admin.
   const { msg: toast, say: setToast } = useToast();
@@ -236,12 +238,21 @@ export function Editor({ paper }: { paper: Paper }) {
             </button>
           ))}
         </div>
-        {/* Said in words, not only as a disabled button: a control that does
-            nothing and does not say why is the thing people report as a bug. */}
+        {/* Not an inert sentence: a disabled Edit tab with an explanation
+            beside it still leaves you hunting through a "..." menu for the
+            way out, so the explanation is the way out. */}
         {live && (
-          <span className="sm muted whitespace-nowrap">
-            Live papers can&rsquo;t be edited. Unpublish first.
-          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setUnpublishFirst(true);
+              setPop("meta");
+            }}
+            className="btn gh sm whitespace-nowrap"
+            title="Unpublish this paper so it can be edited"
+          >
+            Live — unpublish to edit
+          </button>
         )}
 
         <div className="pw">
@@ -260,9 +271,14 @@ export function Editor({ paper }: { paper: Paper }) {
               minutes={Math.round(section.seconds / 60)}
               live={live}
               inUse={paper.inUse}
-              onClose={() => setPop(null)}
+              startConfirming={unpublishFirst}
+              onClose={() => {
+                setPop(null);
+                setUnpublishFirst(false);
+              }}
               onUnpublished={() => {
                 setPop(null);
+                setUnpublishFirst(false);
                 setPreview(false);
                 setToast("Unpublished — you can edit it again");
               }}
@@ -547,6 +563,7 @@ function Settings({
   minutes,
   live,
   inUse,
+  startConfirming,
   onClose,
   onUnpublished,
   onInUse,
@@ -556,11 +573,12 @@ function Settings({
   minutes: number;
   live: boolean;
   inUse: boolean;
+  startConfirming: boolean;
   onClose: () => void;
   onUnpublished: () => void;
   onInUse: () => void;
 }) {
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState(startConfirming);
   const [busy, setBusy] = useState<null | "unpublish" | "inuse">(null);
   const [error, setError] = useState<string | null>(null);
 

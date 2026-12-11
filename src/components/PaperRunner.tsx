@@ -386,8 +386,14 @@ export function PaperRunner({
               {answeredTotal} of {allQuestions.length} answered
             </span>
             {!submitted && !preview ? <ClockPill remaining={remaining} label={phase === "transfer" ? "Transfer" : undefined} /> : null}
+            {/* The back link carries target="_top" because the editor embeds
+                this page in an iframe. Without it, "back" loads the editor
+                inside the frame, and the next click loads another one inside
+                that — which is the stack of headers people were seeing. */}
             {preview ? (
-              <Link href={preview.backTo} className={backButton}>{preview.backLabel ?? "Back to editing"}</Link>
+              <Link href={preview.backTo} target="_top" className={backButton}>
+                {preview.backLabel ?? "Back to editing"}
+              </Link>
             ) : submitted ? (
               <Link href={sectionPath(paper.exam, paper.skill)} className={backButton}>Back</Link>
             ) : (
