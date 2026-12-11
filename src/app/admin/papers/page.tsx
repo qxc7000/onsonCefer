@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Library } from "@/components/admin/Library";
-import { AdminTheme } from "@/app/admin/AdminTheme";
 import { listAllPapers } from "@/lib/db/admin";
 import { toRow } from "@/lib/admin/library";
 
@@ -18,10 +17,5 @@ export default async function LibraryPage() {
     .map(toRow)
     .filter((row): row is NonNullable<typeof row> => row !== null);
 
-  return (
-    <>
-      <AdminTheme />
-      <Library rows={rows} />
-    </>
-  );
+  return <Library rows={rows} />;
 }
