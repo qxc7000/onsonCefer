@@ -7,6 +7,7 @@ import { Field } from "./Field";
 import { Question } from "./Question";
 import { Passage, Speaking, Writing } from "./Sections";
 import { KINDS, type Paper } from "./types";
+import type { ReadingPaper } from "@/lib/exam/types";
 import {
   addOption,
   addParagraph,
@@ -26,6 +27,9 @@ import {
   updatePaper,
   updatePart,
 } from "@/lib/admin/actions";
+import { PaperRunner } from "@/components/PaperRunner";
+import { SpeakingCentre } from "@/components/centre/SpeakingCentre";
+import { WritingOnPaper } from "@/components/centre/WritingOnPaper";
 import { Toast, useToast } from "@/components/admin/ui";
 import { useReveal } from "@/components/ui/reveal";
 import { shapeOf, specFor, trueFalseLabels } from "@/lib/exam/spec";
@@ -56,7 +60,14 @@ const KIND_NAME: Record<string, string> = {
  * what the validator thinks of it, and publishing. There is nowhere else to
  * go, because a second screen is a screen you have to find.
  */
-export function Editor({ paper }: { paper: Paper }) {
+export function Editor({
+  paper,
+  domain,
+}: {
+  paper: Paper;
+  /** The same paper in the shape the candidate's components read. */
+  domain: ReadingPaper;
+}) {
   const router = useRouter();
   const [saving, startSaving] = useTransition();
   const [index, setIndex] = useState(0);
@@ -350,11 +361,27 @@ export function Editor({ paper }: { paper: Paper }) {
       </nav>
 
       {preview ? (
-        <iframe
-          title="Preview"
-          src={`/admin/papers/${paper.id}/as-candidate`}
-          className="h-[calc(100vh-99px)] w-full border-0"
-        />
+        /*
+         * The candidate's own components, rendered here rather than in an
+         * iframe. The iframe nested a copy of this editor inside itself
+         * every time someone used its back link, and a frame cannot share
+         * the paper it is already holding. Nothing below saves or submits:
+         * `preview` turns the exam machinery off, and the Writing and
+         * Speaking handlers are deliberately empty.
+         */
+        <div className="prev">
+          {paper.skill === "writing" ? (
+            <WritingOnPaper paper={domain} onFinish={() => {}} />
+          ) : paper.skill === "speaking" ? (
+            <SpeakingCentre
+              paper={domain}
+              uploadPart={async () => {}}
+              onFinish={() => {}}
+            />
+          ) : (
+            <PaperRunner paper={domain} preview={{}} />
+          )}
+        </div>
       ) : paper.skill === "speaking" ? (
         <Speaking
           part={part}

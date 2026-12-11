@@ -412,6 +412,9 @@ html.admin :focus-visible { outline: 2px solid var(--pri); outline-offset: 2px; 
   font-weight: 700;
 }
 
+/* The candidate's view, shown inside the editor. */
+.prev { height: calc(100vh - 99px); overflow: auto; }
+
 /* ----------------------------------------------------------- library -- */
 
 .lib { max-width: 1100px; margin: 0 auto; padding: 32px 24px 60px; }

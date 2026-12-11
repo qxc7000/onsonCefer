@@ -74,7 +74,11 @@ export function PaperRunner({
    * Admin preview: the same page a candidate sees, with the exam machinery
    * off. No cover sheet, no fullscreen, no clock, nothing submitted.
    */
-  preview?: { backTo: string; backLabel?: string };
+  /**
+   * Admin preview. `backTo` is omitted when the editor renders this inline,
+   * because its own Edit/Preview toggle is the way back.
+   */
+  preview?: { backTo?: string; backLabel?: string };
   /** Centre PCs: hide all marking from the candidate and hand the count back. */
   centre?: { onFinish: (result: CentreFinish) => void | Promise<void> };
 }) {
@@ -391,9 +395,11 @@ export function PaperRunner({
                 inside the frame, and the next click loads another one inside
                 that — which is the stack of headers people were seeing. */}
             {preview ? (
-              <Link href={preview.backTo} target="_top" className={backButton}>
-                {preview.backLabel ?? "Back to editing"}
-              </Link>
+              preview.backTo ? (
+                <Link href={preview.backTo} target="_top" className={backButton}>
+                  {preview.backLabel ?? "Back to editing"}
+                </Link>
+              ) : null
             ) : submitted ? (
               <Link href={sectionPath(paper.exam, paper.skill)} className={backButton}>Back</Link>
             ) : (

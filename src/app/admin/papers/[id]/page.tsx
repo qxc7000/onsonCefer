@@ -33,6 +33,7 @@ export default async function PaperPage({
 
   return (
     <Editor
+      domain={domain}
       paper={{
         id: row.id,
         title: row.title,
