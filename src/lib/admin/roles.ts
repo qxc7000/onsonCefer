@@ -45,7 +45,9 @@ export function canAccess(role: Role, area: Area): boolean {
 export function homeFor(role: Role): string {
   switch (role) {
     case "SUPERADMIN":
-      return "/admin";
+      // Not "/admin": that path is a door that redirects here, and pointing
+      // it back at itself is an infinite redirect.
+      return "/admin/sittings";
     case "WRITING_TEACHER":
       return "/admin/mark/writing";
     case "SPEAKING_TEACHER":

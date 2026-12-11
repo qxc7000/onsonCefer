@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import { signIn } from "@/lib/admin/actions";
+import { Card, Field, Input } from "@/components/admin/ui";
 
 export const metadata: Metadata = { title: "Sign in — onsonCefer" };
 
-const FIELD =
-  "mt-2 w-full rounded-site border border-field bg-panel px-3 py-2.5 text-[15px]";
-
+/**
+ * The door to the panel, drawn in the panel's own colours.
+ *
+ * It used to wear the public site's yellow, which made the first thing a
+ * member of staff saw look like a different product from the second.
+ */
 export default async function LoginPage({
   searchParams,
 }: PageProps<"/admin/login">) {
@@ -14,61 +18,60 @@ export default async function LoginPage({
   const next = typeof params.next === "string" ? params.next : "";
 
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-6 py-14">
-      <h1 className="text-[26px] font-medium tracking-[-0.03em]">Sign in</h1>
-      <p className="mt-2 text-[14px] text-muted">
-        For centre staff. Students sign in on the exam computers with Telegram.
-      </p>
+    <div className="grid min-h-screen place-items-center bg-zinc-50 p-6 text-zinc-900 antialiased">
+      <Card className="w-full max-w-[380px] p-7">
+        <div className="mb-6 flex items-center gap-2 font-semibold">
+          <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-zinc-900 text-[11px] font-bold text-white">
+            oC
+          </span>
+          onsonCefer
+        </div>
 
-      <form action={signIn} className="mt-8">
-        <input type="hidden" name="next" value={next} />
+        <h1 className="text-[22px] font-semibold tracking-tight">Sign in</h1>
+        <p className="mt-1 mb-6 text-[13px] text-zinc-500">
+          For centre staff. Students sign in on the exam computers with
+          Telegram.
+        </p>
 
-        <label htmlFor="login" className="block text-[13.5px] font-medium">
-          Login
-        </label>
-        <input
-          id="login"
-          name="login"
-          type="text"
-          required
-          autoFocus
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          autoComplete="username"
-          className={FIELD}
-        />
+        <form action={signIn}>
+          <input type="hidden" name="next" value={next} />
+          <Field label="Login">
+            <Input
+              name="login"
+              type="text"
+              required
+              autoFocus
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              autoComplete="username"
+            />
+          </Field>
+          <Field label="Password">
+            <Input
+              name="password"
+              type="password"
+              required
+              autoComplete="current-password"
+            />
+          </Field>
 
-        <label
-          htmlFor="password"
-          className="mt-5 block text-[13.5px] font-medium"
-        >
-          Password
-        </label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          required
-          autoComplete="current-password"
-          className={FIELD}
-        />
+          {failed && (
+            /* One message for both halves: saying which was wrong would tell
+               an attacker which logins exist. */
+            <p className="mb-3 text-[13px] font-medium text-red-600">
+              That login and password do not match.
+            </p>
+          )}
 
-        {failed && (
-          /* One message for both halves: saying which was wrong would tell an
-             attacker which logins exist. */
-          <p className="mt-3 text-[13.5px] font-medium text-red-600">
-            That login and password do not match.
-          </p>
-        )}
-
-        <button
-          type="submit"
-          className="mt-6 w-full rounded-full bg-accent px-6 py-3 text-[14.5px] font-medium text-accent-ink transition-colors hover:bg-accent-hover"
-        >
-          Sign in
-        </button>
-      </form>
-    </main>
+          <button
+            type="submit"
+            className="mt-1 inline-flex h-[34px] w-full items-center justify-center rounded-md bg-blue-600 px-3 text-[13px] font-medium text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          >
+            Sign in
+          </button>
+        </form>
+      </Card>
+    </div>
   );
 }

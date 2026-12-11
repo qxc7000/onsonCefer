@@ -122,9 +122,18 @@ describe("areaOf", () => {
 
 describe("homeFor", () => {
   it("sends each role to its own work", () => {
-    expect(homeFor("SUPERADMIN")).toBe("/admin");
+    expect(homeFor("SUPERADMIN")).toBe("/admin/sittings");
     expect(homeFor("WRITING_TEACHER")).toBe("/admin/mark/writing");
     expect(homeFor("SPEAKING_TEACHER")).toBe("/admin/mark/speaking");
+  });
+
+  it("never sends a role to a path that redirects back to it", () => {
+    // /admin redirects to homeFor(role). If homeFor said "/admin" the
+    // browser would bounce between them until it gave up, which looks
+    // exactly like the server being down.
+    for (const role of ALL_ROLES) {
+      expect(homeFor(role), role).not.toBe("/admin");
+    }
   });
 
   it("sends every role somewhere it is allowed to be", () => {

@@ -79,7 +79,10 @@ body {
    ========================================================================= */
 
 html.admin {
-  color-scheme: light dark;
+  /* Pinned, not "light dark". Following the OS meant the panel changed
+     colour depending on which machine it was opened from, and half the
+     screens are plain-Tailwind light that cannot follow it anyway. */
+  color-scheme: light;
 
   --bg: light-dark(#fff, #09090b);
   --fg: light-dark(#09090b, #fafafa);

@@ -16,16 +16,11 @@ const APPLY_THEME = `
 (function () {
   document.documentElement.classList.add("admin");
   try {
-    var saved = localStorage.getItem("onsoncefer-admin-theme");
-    var dark = saved
-      ? saved === "dark"
-      : window.matchMedia("(prefers-color-scheme: dark)").matches;
-    if (dark) document.documentElement.classList.add("admin-dark");
     if (localStorage.getItem("onsoncefer-admin-rail") === "1") {
       document.documentElement.classList.add("admin-rail");
     }
   } catch (e) {
-    /* private browsing can refuse localStorage; the light theme is fine */
+    /* private browsing can refuse localStorage; the rail default is fine */
   }
 })();
 `;
