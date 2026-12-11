@@ -1,10 +1,9 @@
 import { redirect } from "next/navigation";
+import { currentStaff } from "@/lib/admin/auth";
+import { homeFor } from "@/lib/admin/roles";
 
-/**
- * The super admin's three areas each have their own path, so /admin is only
- * a door. It opens on Papers because that is the only one built; it becomes
- * Sittings at step 5 of docs/centre-build.md, which is the real home screen.
- */
-export default function AdminHome() {
-  redirect("/admin/papers");
+/** /admin is a door. Which room it opens on depends on who you are. */
+export default async function AdminHome() {
+  const staff = await currentStaff();
+  redirect(staff ? homeFor(staff.role) : "/admin/login?next=/admin");
 }

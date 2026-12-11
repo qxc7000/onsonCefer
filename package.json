@@ -19,7 +19,8 @@
     "verify:media": "tsx scripts/verify-media.ts",
     "inventory": "tsx scripts/inventory.ts",
     "db:wipe": "tsx scripts/wipe.ts",
-    "scan": "tsx scripts/scan.ts"
+    "scan": "tsx scripts/scan.ts",
+    "seed:sittings": "tsx scripts/seed-sittings.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",

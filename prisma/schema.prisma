@@ -72,6 +72,9 @@ model Paper {
   parts       Part[]
   submissions Submission[]
 
+  /// Sittings that were sat against this paper.
+  sittingSections SittingSection[]
+
   @@index([skill, published])
 }
 
@@ -303,4 +306,132 @@ model AuditLog {
 
   @@index([entity, entityId])
   @@index([at])
+}
+
+/// Where a section of a sitting has got to.
+enum SectionState {
+  IN_PROGRESS
+  AWAITING_UPLOAD
+  MARKING
+  DONE
+}
+
+/// Whether a candidate sat everything or one section on its own.
+enum SittingKind {
+  FULL
+  SINGLE
+}
+
+/// A candidate. They sign in with Telegram and have no password here — the
+/// Telegram id is the identity.
+model Student {
+  id         String   @id @default(cuid())
+  telegramId String   @unique
+  firstName  String
+  lastName   String?
+  username   String?
+  createdAt  DateTime @default(now())
+
+  sittings Sitting[]
+}
+
+/// One visit to the centre: a full mock, or a single section.
+model Sitting {
+  id        String      @id @default(cuid())
+  /// Shown as #0144. Sequential, and the only thing a teacher ever sees.
+  number    Int         @unique @default(autoincrement())
+  studentId String
+  student   Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  date      DateTime    @default(now())
+  kind      SittingKind
+
+  resultSentAt DateTime?
+  createdAt    DateTime  @default(now())
+
+  sections SittingSection[]
+  sends    TelegramSend[]
+
+  @@index([date])
+}
+
+/// One section of one sitting, and how far it has got.
+model SittingSection {
+  id        String       @id @default(cuid())
+  sittingId String
+  sitting   Sitting      @relation(fields: [sittingId], references: [id], onDelete: Cascade)
+  skill     Skill
+  /// The paper that was in use when the sitting started.
+  paperId   String?
+  paper     Paper?       @relation(fields: [paperId], references: [id], onDelete: SetNull)
+  state     SectionState @default(IN_PROGRESS)
+
+  /// Listening and Reading: the count of right answers. Writing and
+  /// Speaking: the total the teacher gave.
+  rawScore Float?
+  /// Out of 75, where a conversion exists. Null for Writing until the
+  /// official criteria are supplied — see spec.ts.
+  score75  Int?
+
+  markedById String?
+  markedAt   DateTime?
+
+  pages      WritingPage[]
+  recordings Recording[]
+  marks      Mark[]
+
+  @@unique([sittingId, skill])
+  @@index([skill, state])
+}
+
+/// One photographed page of a candidate's Writing paper.
+model WritingPage {
+  id           String         @id @default(cuid())
+  sectionId    String
+  section      SittingSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  mediaId      String
+  /// Position in the script. The operator can drag these around until the
+  /// pages are sent to the teacher, after which they lock.
+  order        Int
+  uploadedById String?
+  uploadedAt   DateTime       @default(now())
+
+  @@index([sectionId, order])
+}
+
+/// One Speaking answer. Eight per section, one per part.
+model Recording {
+  id        String         @id @default(cuid())
+  sectionId String
+  section   SittingSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  /// 1-8, the part it answers.
+  part      Int
+  mediaId   String
+  seconds   Int
+
+  @@unique([sectionId, part])
+}
+
+/// One mark a teacher gave. Writing has three, Speaking four.
+model Mark {
+  id        String         @id @default(cuid())
+  sectionId String
+  section   SittingSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  /// The official label: "1.1", "1.2", "2", "3".
+  key       String
+  value     Float
+  /// What it was out of, as it stood when the mark was given. Null where
+  /// the official maximum is still unknown.
+  maxValue  Float?
+
+  @@unique([sectionId, key])
+}
+
+/// Every attempt to send a result, successful or not.
+model TelegramSend {
+  id        String   @id @default(cuid())
+  sittingId String
+  sitting   Sitting  @relation(fields: [sittingId], references: [id], onDelete: Cascade)
+  ok        Boolean
+  error     String?
+  at        DateTime @default(now())
 }

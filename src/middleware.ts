@@ -51,12 +51,7 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   // Everything behind a staff login: the admin panel except its own login
-  // page, the two marking areas, and the API routes that mirror them.
-  matcher: [
-    "/admin",
-    "/admin/((?!login).*)",
-    "/marking/:path*",
-    "/api/admin/:path*",
-    "/api/marking/:path*",
-  ],
+  // page — the two marking queues live under /admin/mark — and the API
+  // routes that mirror it.
+  matcher: ["/admin", "/admin/((?!login).*)", "/api/admin/:path*"],
 };

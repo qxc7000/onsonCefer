@@ -1,16 +1,340 @@
-/**
- * Sittings. Almost nothing lives here yet: the Sitting model arrives with
- * step 5 of docs/centre-build.md.
- */
+import type { Skill } from "@/generated/prisma";
+import { prisma } from "@/lib/db/client";
+import {
+  MULTILEVEL,
+  type Section as SpecSection,
+  listeningReadingScore75,
+  shapeOf,
+  speakingScore75,
+  wordGuidance,
+  writingScore75,
+} from "@/lib/exam/spec";
+import type {
+  Conversion,
+  MarkPart,
+  MarkingItem,
+  QueueItem,
+  RecentItem,
+  Section,
+  SectionState,
+  SittingRow,
+  TeacherSlot,
+} from "@/components/admin/types";
 
 /**
- * How many sittings still need their Writing photos uploaded — the amber
- * count beside Sittings in the sidebar.
+ * Sittings, as the admin screens want them.
  *
- * Zero until there are sittings to count. Kept as a function rather than a
- * literal so the sidebar is already wired to the real thing, and step 5
- * changes one body instead of hunting for call sites.
+ * The views never touch the database: everything here maps a Prisma row to
+ * one of the shapes in components/admin/types.ts. Two things this file is
+ * responsible for and nothing else is:
+ *
+ *   - every score out of 75 comes from spec.ts, never from arithmetic here
+ *   - nothing a teacher can reach carries a candidate's name
  */
-export async function awaitingWritingUpload(): Promise<number> {
-  return 0;
+
+const SKILL_OF: Record<Section, Skill> = {
+  L: "LISTENING",
+  R: "READING",
+  W: "WRITING",
+  S: "SPEAKING",
+};
+const SECTION_OF: Record<Skill, Section> = {
+  LISTENING: "L",
+  READING: "R",
+  WRITING: "W",
+  SPEAKING: "S",
+};
+
+/** The local date, as the YYYY-MM-DD the filters compare against. */
+function isoDate(at: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
 }
+
+/** Sittings still waiting on their Writing photos — the sidebar's count. */
+export async function awaitingWritingUpload(): Promise<number> {
+  return prisma.sittingSection.count({
+    where: { skill: "WRITING", state: "AWAITING_UPLOAD" },
+  });
+}
+
+/**
+ * What a section is worth out of 75, and the raw mark to show instead where
+ * no conversion exists. Reading and Listening are approximate and say so
+ * wherever they are printed; Writing has no conversion at all yet.
+ */
+function scoreOf(
+  skill: Skill,
+  rawScore: number | null,
+  stored: number | null,
+): Pick<SectionState, "score75" | "raw" | "rawMax"> {
+  if (rawScore === null) return { score75: stored, raw: null, rawMax: null };
+
+  switch (skill) {
+    case "LISTENING":
+    case "READING": {
+      const max = shapeOf(MULTILEVEL, skill === "LISTENING" ? "listening" : "reading").questions;
+      return { score75: listeningReadingScore75(rawScore), raw: rawScore, rawMax: max };
+    }
+    case "SPEAKING": {
+      const stages = shapeOf(MULTILEVEL, "speaking").speakingStages ?? [];
+      const max = stages.reduce((t, s) => t + s.max, 0);
+      return { score75: speakingScore75(rawScore), raw: rawScore, rawMax: max };
+    }
+    case "WRITING": {
+      // Null, always, until the official criteria are supplied. The screen
+      // then prints "23 raw" rather than inventing a figure.
+      const tasks = shapeOf(MULTILEVEL, "writing").writingTasks ?? [];
+      const maxes = tasks.map((t) => t.max);
+      const max = maxes.every((m) => m !== null)
+        ? (maxes as number[]).reduce((a, b) => a + b, 0)
+        : null;
+      return { score75: writingScore75(rawScore), raw: rawScore, rawMax: max };
+    }
+  }
+}
+
+const STATE_OF = {
+  IN_PROGRESS: "in_progress",
+  AWAITING_UPLOAD: "awaiting_upload",
+  MARKING: "marking",
+  DONE: "done",
+} as const;
+
+/** Every sitting in the last `days`, newest first. */
+export async function recentSittings(days = 60): Promise<SittingRow[]> {
+  const since = new Date();
+  since.setDate(since.getDate() - days);
+
+  const rows = await prisma.sitting.findMany({
+    where: { date: { gte: since } },
+    // Newest day first, but in candidate order within a day — that is the
+    // order the desk works through them.
+    orderBy: [{ date: "desc" }, { number: "asc" }],
+    include: {
+      student: true,
+      sections: { include: { pages: { orderBy: { order: "asc" } } } },
+      sends: { orderBy: { at: "desc" }, take: 1 },
+    },
+  });
+
+  return rows.map((row) => {
+    const sections: SittingRow["sections"] = {};
+    for (const s of row.sections) {
+      sections[SECTION_OF[s.skill]] = {
+        state: STATE_OF[s.state],
+        ...scoreOf(s.skill, s.rawScore, s.score75),
+      };
+    }
+
+    const writing = row.sections.find((s) => s.skill === "WRITING");
+    const last = row.sends[0];
+
+    return {
+      id: row.id,
+      number: row.number,
+      name: [row.student.firstName, row.student.lastName].filter(Boolean).join(" "),
+      username: row.student.username,
+      date: isoDate(row.date),
+      kind: row.kind === "FULL" ? "full" : "single",
+      sections,
+      writingPages: (writing?.pages ?? []).map((p) => ({
+        id: p.id,
+        url: `/api/media/${p.mediaId}`,
+      })),
+      result: {
+        status: row.resultSentAt ? "sent" : last && !last.ok ? "failed" : "waiting",
+        message: row.resultSentAt ? resultMessage(row, sections) : null,
+      },
+    };
+  });
+}
+
+/**
+ * The exact text the bot sends. Built here rather than stored so the panel
+ * and the bot cannot drift; §6 of docs/centre-build.md fixes the wording.
+ */
+function resultMessage(
+  row: { date: Date; kind: "FULL" | "SINGLE" },
+  sections: SittingRow["sections"],
+): string {
+  const order: Section[] = ["L", "R", "W", "S"];
+  const names: Record<Section, string> = {
+    L: "Listening",
+    R: "Reading",
+    W: "Writing",
+    S: "Speaking",
+  };
+  const taken = order.filter((k) => sections[k]);
+  const lines = taken.map((k) => {
+    const s = sections[k]!;
+    return `${names[k]}: ${s.score75 === null ? `${s.raw} raw` : `${s.score75} / 75`}`;
+  });
+
+  const scored = taken.map((k) => sections[k]!.score75).filter((v): v is number => v !== null);
+  const head = `onsonCefer · mock result\n${row.date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+  })} · ${row.kind === "FULL" ? "Full mock" : `${names[taken[0]]} only`}`;
+
+  if (scored.length === 0) return `${head}\n\n${lines.join("\n")}`;
+  const average = Math.round((scored.reduce((a, b) => a + b, 0) / scored.length) * 10) / 10;
+  const level = average >= 65 ? "C1" : average >= 51 ? "B2" : average >= 38 ? "B1" : "Below B1";
+  const tail =
+    taken.length > 1
+      ? `Average: ${average} → ${level}`
+      : `Level (this section only): ${level}`;
+  return `${head}\n\n${lines.join("\n")}\n\n${tail}`;
+}
+
+/** The active teacher for each marked section, with their queue length. */
+export async function teacherSlots(): Promise<{ W: TeacherSlot; S: TeacherSlot }> {
+  const slot = async (
+    role: "WRITING_TEACHER" | "SPEAKING_TEACHER",
+    skill: Skill,
+  ): Promise<TeacherSlot> => {
+    const user = await prisma.user.findFirst({
+      where: { role, active: true },
+      select: { id: true, name: true, login: true },
+    });
+    if (!user) return null;
+    const waiting = await prisma.sittingSection.count({ where: { skill, state: "MARKING" } });
+    return { ...user, waiting };
+  };
+  return {
+    W: await slot("WRITING_TEACHER", "WRITING"),
+    S: await slot("SPEAKING_TEACHER", "SPEAKING"),
+  };
+}
+
+/** The names the Sittings panel prints beside a section with a teacher. */
+export async function teacherNames(): Promise<Partial<Record<Section, string>>> {
+  const { W, S } = await teacherSlots();
+  return { ...(W ? { W: W.name } : {}), ...(S ? { S: S.name } : {}) };
+}
+
+/* ------------------------------------------------------------- marking -- */
+
+/**
+ * What is waiting to be marked, oldest first.
+ *
+ * Carries the candidate number and nothing else. The teacher's screen is
+ * built so the name is not available to leak.
+ */
+export async function markingQueue(section: "W" | "S"): Promise<QueueItem[]> {
+  const rows = await prisma.sittingSection.findMany({
+    where: { skill: SKILL_OF[section], state: "MARKING" },
+    orderBy: { sitting: { date: "asc" } },
+    select: {
+      id: true,
+      sitting: { select: { number: true, date: true } },
+      _count: { select: { pages: true, recordings: true } },
+    },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    number: r.sitting.number,
+    date: isoDate(r.sitting.date),
+    count: section === "W" ? r._count.pages : r._count.recordings,
+  }));
+}
+
+/** The last few this teacher marked, with the score they gave. */
+export async function markedRecently(
+  section: "W" | "S",
+  markedById: string,
+): Promise<RecentItem[]> {
+  const rows = await prisma.sittingSection.findMany({
+    where: { skill: SKILL_OF[section], state: "DONE", markedById },
+    orderBy: { markedAt: "desc" },
+    take: 8,
+    select: {
+      id: true,
+      rawScore: true,
+      score75: true,
+      skill: true,
+      sitting: { select: { number: true } },
+    },
+  });
+  return rows.map((r) => {
+    const { score75, raw } = scoreOf(r.skill, r.rawScore, r.score75);
+    return {
+      id: r.id,
+      number: r.sitting.number,
+      score: score75 === null ? `${raw ?? 0} raw` : String(score75),
+    };
+  });
+}
+
+/**
+ * One piece of work to mark. Deliberately selects no student fields at all:
+ * the name cannot leak from a query that never asks for it.
+ */
+export async function markingItem(
+  section: "W" | "S",
+  id: string,
+): Promise<MarkingItem | null> {
+  const row = await prisma.sittingSection.findFirst({
+    where: { id, skill: SKILL_OF[section], state: "MARKING" },
+    select: {
+      id: true,
+      sitting: { select: { number: true, date: true } },
+      pages: { orderBy: { order: "asc" }, select: { id: true, mediaId: true } },
+      recordings: { orderBy: { part: "asc" }, select: { part: true, mediaId: true, seconds: true } },
+      paper: { select: { parts: { orderBy: { number: "asc" }, select: { number: true, title: true } } } },
+    },
+  });
+  if (!row) return null;
+
+  const shape = shapeOf(MULTILEVEL, "speaking").speakingParts ?? [];
+
+  return {
+    id: row.id,
+    number: row.sitting.number,
+    date: isoDate(row.sitting.date),
+    ...(section === "W"
+      ? { pages: row.pages.map((p) => ({ id: p.id, url: `/api/media/${p.mediaId}` })) }
+      : {
+          recordings: row.recordings.map((r) => ({
+            // Which official stage this part belongs to is spec.ts's business.
+            stage: shape.find((p) => p.part === r.part)?.stage ?? "1.1",
+            part: r.part,
+            question:
+              row.paper?.parts.find((p) => p.number === r.part)?.title ||
+              `Question ${r.part}`,
+            url: `/api/media/${r.mediaId}`,
+            seconds: r.seconds,
+          })),
+        }),
+  };
+}
+
+/** What the marking panel takes marks out of. Straight from spec.ts. */
+export function markParts(section: "W" | "S"): MarkPart[] {
+  if (section === "W") {
+    const tasks = shapeOf(MULTILEVEL, "writing").writingTasks ?? [];
+    return tasks.map((t) => ({
+      key: t.task,
+      label: `${t.name} · ${wordGuidance(t)}`,
+      max: t.max,
+    }));
+  }
+  const stages = shapeOf(MULTILEVEL, "speaking").speakingStages ?? [];
+  return stages.map((s) => ({ key: s.stage, max: s.max }));
+}
+
+/** The raw-to-75 lookup, or null where the board publishes none. */
+export function markConversion(section: "W" | "S"): Conversion {
+  if (section === "W") return null;
+  const stages = shapeOf(MULTILEVEL, "speaking").speakingStages ?? [];
+  const max = stages.reduce((t, s) => t + s.max, 0);
+  const table: Array<[number, number]> = [];
+  for (let raw = 0; raw <= max; raw += 0.5) {
+    const score = speakingScore75(raw);
+    if (score !== null) table.push([raw, score]);
+  }
+  return table;
+}
+
+export { SKILL_OF, SECTION_OF, isoDate, scoreOf };
+export type { SpecSection };

@@ -22,6 +22,7 @@ export type AuditAction =
   | "mark.reopen"
   | "page.upload"
   | "page.remove"
+  | "pages.reorder"
   | "pages.send"
   | "result.send"
   | "result.resend";

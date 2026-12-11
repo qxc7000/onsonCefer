@@ -47,9 +47,9 @@ export function homeFor(role: Role): string {
     case "SUPERADMIN":
       return "/admin";
     case "WRITING_TEACHER":
-      return "/marking/writing";
+      return "/admin/mark/writing";
     case "SPEAKING_TEACHER":
-      return "/marking/speaking";
+      return "/admin/mark/speaking";
   }
 }
 
@@ -74,16 +74,22 @@ export function areaOf(pathname: string): Area | null {
   const head = segments[start];
   const next = segments[start + 1];
 
+  if (head !== "admin") return null;
+
   // The sign-in page is the one thing under /admin that is not behind a
   // login. Saying so here, rather than only in the middleware's matcher,
   // keeps any future caller of areaOf from locking people out of it.
-  if (head === "admin") return next === "login" ? null : "admin";
-  if (head === "marking") {
-    if (next === "writing") return "writing-marking";
-    if (next === "speaking") return "speaking-marking";
-    // /marking on its own, or anything else under it, is staff-only and
-    // belongs to nobody in particular — the super admin alone.
+  if (next === "login") return null;
+
+  // The two marking queues live under /admin/mark/<section>; everything
+  // else under /admin is the super admin's.
+  if (next === "mark") {
+    const which = segments[start + 2];
+    if (which === "writing") return "writing-marking";
+    if (which === "speaking") return "speaking-marking";
+    // /admin/mark on its own belongs to nobody in particular, so it goes
+    // to the one role allowed to see everything anyway.
     return "admin";
   }
-  return null;
+  return "admin";
 }

@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Upload } from "lucide-react";
 import { useState } from "react";
 import { STATUS_LABEL, type Row, type Status, ago, titleOf } from "@/lib/admin/library";
 import { NewPaper } from "@/components/admin/NewPaper";
+import { Button, PageHeader } from "@/components/admin/ui";
 
 /**
  * Every paper, as a table.
@@ -28,14 +31,18 @@ export function Library({ rows }: { rows: Row[] }) {
 
   return (
     <>
-      {/* No app bar: the sidebar carries the brand, and two of them looked
-          like a mistake. */}
-      <div className="lib">
-        <div className="ph">
-          <h1>Papers</h1>
-          <span className="sp" />
-          <NewPaper />
-        </div>
+      {/* No app bar and no title of its own: the sidebar carries the brand,
+          and PageHeader carries the title, as the other panel screens do. */}
+      <PageHeader title="Papers">
+        <Link href="/admin/papers/import">
+          <Button>
+            <Upload size={14} />
+            Import from PDF
+          </Button>
+        </Link>
+        <NewPaper />
+      </PageHeader>
+      <div className="lib !mx-0 !max-w-none !p-0">
 
         {resume && (
           <button

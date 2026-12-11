@@ -1,16 +1,16 @@
 import type { ReactNode } from "react";
-import { Shell } from "@/components/admin/Shell";
-import { currentStaff } from "@/lib/admin/auth";
-import { awaitingWritingUpload } from "@/lib/admin/sittings";
 import { AdminTheme } from "./AdminTheme";
 
 /**
- * Applies the stored admin theme before the page paints.
+ * Everything under /admin.
  *
- * Doing this in React means the browser renders the light theme first and
- * swaps on hydration, which shows as a white flash on every navigation. The
- * script is tiny, runs synchronously in <head>, and the shell then reads the
- * class back rather than deciding for itself.
+ * The super admin's sidebar is not here — it belongs to the (panel) route
+ * group, so the editor, the importer and the sign-in page stay full screen.
+ *
+ * What is here is the palette the editor is drawn in, applied before the
+ * page paints. Doing it in React means the browser renders the light theme
+ * first and swaps on hydration, which shows as a white flash on every
+ * navigation.
  */
 const APPLY_THEME = `
 (function () {
@@ -30,20 +30,12 @@ const APPLY_THEME = `
 })();
 `;
 
-export default async function AdminLayout({ children }: { children: ReactNode }) {
-  // Null on the sign-in page, and for a teacher who wandered in — neither
-  // gets the sidebar. The middleware has already turned the teacher away by
-  // the time any of this renders; this only decides what is drawn.
-  const staff = await currentStaff();
-  const name = staff?.role === "SUPERADMIN" ? staff.name : null;
-
+export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: APPLY_THEME }} />
       <AdminTheme />
-      <Shell name={name} awaitingUpload={await awaitingWritingUpload()}>
-        {children}
-      </Shell>
+      {children}
     </>
   );
 }

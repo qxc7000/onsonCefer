@@ -75,11 +75,11 @@ describe("areaOf", () => {
   });
 
   it("puts each marking queue in its own area", () => {
-    expect(areaOf("/marking/writing")).toBe("writing-marking");
-    expect(areaOf("/marking/writing/abc123")).toBe("writing-marking");
-    expect(areaOf("/api/marking/writing/abc123/marks")).toBe("writing-marking");
-    expect(areaOf("/marking/speaking")).toBe("speaking-marking");
-    expect(areaOf("/api/marking/speaking/abc123/marks")).toBe("speaking-marking");
+    expect(areaOf("/admin/mark/writing")).toBe("writing-marking");
+    expect(areaOf("/admin/mark/writing/abc123")).toBe("writing-marking");
+    expect(areaOf("/api/admin/mark/writing/abc123/marks")).toBe("writing-marking");
+    expect(areaOf("/admin/mark/speaking")).toBe("speaking-marking");
+    expect(areaOf("/api/admin/mark/speaking/abc123/marks")).toBe("speaking-marking");
   });
 
   /**
@@ -87,17 +87,17 @@ describe("areaOf", () => {
    * `/marking/writingsomething` to the Writing teacher.
    */
   it("matches whole segments, not prefixes", () => {
-    expect(areaOf("/marking/writingsomething")).toBe("admin");
-    expect(areaOf("/marking/speakingelse")).toBe("admin");
+    expect(areaOf("/admin/mark/writingsomething")).toBe("admin");
+    expect(areaOf("/admin/mark/speakingelse")).toBe("admin");
     expect(areaOf("/administrator")).toBeNull();
     expect(areaOf("/admins")).toBeNull();
   });
 
-  it("falls back to the super admin for anything else under /marking", () => {
+  it("falls back to the super admin for anything else under /admin", () => {
     // Unknown staff pages must belong to somebody, and the safest somebody is
     // the one role that is allowed to see everything anyway.
-    expect(areaOf("/marking")).toBe("admin");
-    expect(areaOf("/marking/something-new")).toBe("admin");
+    expect(areaOf("/admin/mark")).toBe("admin");
+    expect(areaOf("/admin/something-new")).toBe("admin");
   });
 
   it("leaves the public site alone", () => {
@@ -115,7 +115,7 @@ describe("areaOf", () => {
   });
 
   it("is not fooled by trailing slashes or doubled ones", () => {
-    expect(areaOf("/marking/writing/")).toBe("writing-marking");
+    expect(areaOf("/admin/mark/writing/")).toBe("writing-marking");
     expect(areaOf("//admin//papers")).toBe("admin");
   });
 });
@@ -123,8 +123,8 @@ describe("areaOf", () => {
 describe("homeFor", () => {
   it("sends each role to its own work", () => {
     expect(homeFor("SUPERADMIN")).toBe("/admin");
-    expect(homeFor("WRITING_TEACHER")).toBe("/marking/writing");
-    expect(homeFor("SPEAKING_TEACHER")).toBe("/marking/speaking");
+    expect(homeFor("WRITING_TEACHER")).toBe("/admin/mark/writing");
+    expect(homeFor("SPEAKING_TEACHER")).toBe("/admin/mark/speaking");
   });
 
   it("sends every role somewhere it is allowed to be", () => {
