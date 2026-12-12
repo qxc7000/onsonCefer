@@ -81,6 +81,8 @@ export function Editor({
   // Both popovers open and close the same way as every other surface.
   const meta = useReveal(pop === "meta");
   const pub = useReveal(pop === "pub");
+  // One wash behind whichever of the two is open.
+  const scrim = useReveal(pop !== null);
   /** Errors stay quiet until a field has been left, or Publish was pressed. */
   const [touched, setTouched] = useState<Set<string>>(new Set());
   const [showAll, setShowAll] = useState(false);
@@ -359,6 +361,11 @@ export function Editor({
           );
         })}
       </nav>
+
+      {/* Clicking it lands outside `bar`, which is what closes the popover. */}
+      {scrim.rendered && (
+        <div className="pop-scrim ui-backdrop" data-state={scrim.props["data-state"]} />
+      )}
 
       {preview ? (
         /*

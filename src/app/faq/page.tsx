@@ -22,7 +22,7 @@ export default async function FaqPage() {
       <SiteHeader />
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-14">
-        <h1 className="text-[32px] font-medium tracking-[-0.035em]">
+        <h1 className="text-2xl font-semibold tracking-[-0.02em]">
           Questions
         </h1>
 

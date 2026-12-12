@@ -45,7 +45,11 @@ export function NewPaper() {
   }, [open]);
 
   return (
-    <div ref={box} className="pw">
+    <>
+      {panel.rendered && (
+        <div className="pop-scrim ui-backdrop" data-state={panel.props["data-state"]} />
+      )}
+      <div ref={box} className="pw">
       <button
         type="button"
         onClick={() => setOpen((was) => !was)}
@@ -109,6 +113,7 @@ export function NewPaper() {
           </form>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }

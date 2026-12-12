@@ -22,6 +22,9 @@ export type Row = {
   /** "questions", "tasks" or "parts", depending on how the section is built. */
   unit: string;
   status: Status;
+  /** Live is "a candidate could sit this"; In use is "/centre is serving it
+      right now". Only one paper per section can be In use. */
+  inUse: boolean;
   updatedAt: Date;
 };
 
@@ -72,6 +75,7 @@ export function toRow(paper: PaperSummary): Row | null {
         : errors
           ? "in-progress"
           : "ready",
+    inUse: paper.inUse,
     updatedAt: paper.updatedAt,
   };
 }

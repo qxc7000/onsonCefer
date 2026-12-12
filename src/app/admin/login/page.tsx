@@ -27,7 +27,7 @@ export default async function LoginPage({
           onsonCefer
         </div>
 
-        <h1 className="text-[22px] font-semibold tracking-tight">Sign in</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.02em]">Sign in</h1>
         <p className="mt-1 mb-6 text-[13px] text-zinc-500">
           For centre staff. Students sign in on the exam computers with
           Telegram.

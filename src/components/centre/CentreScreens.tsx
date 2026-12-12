@@ -143,7 +143,7 @@ export function ChooseMock({
         </button>
       }
     >
-      <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-zinc-950">Hi, {firstName}</h1>
+      <h1 className="text-2xl font-semibold tracking-[-0.02em] text-zinc-950">Hi, {firstName}</h1>
       <p className="mt-1 text-[15px] text-zinc-500">Which mock are you taking today?</p>
 
       <fieldset className="mt-6 space-y-2.5">

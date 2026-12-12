@@ -1,12 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Upload } from "lucide-react";
 import { useState } from "react";
 import { STATUS_LABEL, type Row, type Status, ago, titleOf } from "@/lib/admin/library";
 import { NewPaper } from "@/components/admin/NewPaper";
-import { Button, PageHeader } from "@/components/admin/ui";
+import { PageHeader } from "@/components/admin/ui";
 
 /**
  * Every paper, as a table.
@@ -34,12 +32,9 @@ export function Library({ rows }: { rows: Row[] }) {
       {/* No app bar and no title of its own: the sidebar carries the brand,
           and PageHeader carries the title, as the other panel screens do. */}
       <PageHeader title="Papers">
-        <Link href="/admin/papers/import">
-          <Button>
-            <Upload size={14} />
-            Import from PDF
-          </Button>
-        </Link>
+        {/* Import from PDF is hidden until /admin/papers/import exists.
+            It linked to a route that was never built, so the button led to
+            a bare 404. Put it back when docs/import-build.md is built. */}
         <NewPaper />
       </PageHeader>
       <div className="lib !mx-0 !max-w-none !p-0">
@@ -134,8 +129,11 @@ export function Library({ rows }: { rows: Row[] }) {
                         <span className="muted">{row.unit}</span>
                       </div>
                     </td>
-                    <td>
+                    <td className="whitespace-nowrap">
                       <Badge status={row.status} />
+                      {row.inUse && (
+                        <span className="badge b-rd ml-1.5">In use</span>
+                      )}
                     </td>
                     <td className="r hx muted">{ago(row.updatedAt)}</td>
                   </tr>

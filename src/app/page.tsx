@@ -8,8 +8,6 @@ import OnwardSummitTemplate from "@/components/ui/onward-summit-template";
  * below the hero switched off. There is no real content to put there yet, and
  * filling it with decoration would only be bloat. Everything that would have
  * been a section is a page in the nav instead.
- *
- * The plain alternative is kept at src/components/PlainLanding.tsx.
  */
 
 /**
@@ -27,7 +25,7 @@ export default function Home() {
     <OnwardSummitTemplate
       brand="onsonCefer"
       title="Multilevel"
-      tagline={"Mock tests for the national English exam.\nMarked the moment you submit."}
+      tagline={"Mock tests for the national English exam.\nSit it at our centre. Your result comes to Telegram."}
       palette={PALETTE}
       glyph="arrow"
       // Pages, not sections — the centre of the nav.
@@ -36,7 +34,9 @@ export default function Home() {
       // on /centre, and there is nothing here for them to start or log in to.
       // These are left off rather than pointed somewhere else, because any
       // other destination would be a promise the site cannot keep.
-      register={undefined}
+      // null, not undefined: undefined falls through to the template's own
+      // default and puts the button back.
+      register={null}
       heroCta={undefined}
       // The event date slot: empty, so it is hidden.
       date=""

@@ -514,7 +514,16 @@ export function PaperRunner({
 
         <section className="overflow-y-auto bg-zinc-50/60 px-8 py-7 lg:max-h-[calc(100vh-6.25rem)]">
           <div className="mx-auto max-w-[68ch]">
-            {part.instruction ? <p className="mb-5 text-sm font-medium leading-relaxed text-zinc-700">{part.instruction}</p> : null}
+            {/* The part's own instruction, but only when no group carries
+                one. A group's instruction names its question range, so when
+                both were shown the candidate read the same thing twice:
+                "Read the text below and complete the gaps in questions 1-6"
+                directly above "For questions 1-6, complete the gaps in the
+                text". The group's is the one that has to stay, because a
+                part with two groups needs one line per range. */}
+            {part.instruction && !part.groups.some((g) => g.instruction) ? (
+              <p className="mb-5 text-sm font-medium leading-relaxed text-zinc-700">{part.instruction}</p>
+            ) : null}
 
             {part.options ? (
               <div className="mb-6 rounded-xl bg-white p-4 shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/[0.08]">

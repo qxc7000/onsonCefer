@@ -28,7 +28,7 @@ export async function faqItems(): Promise<FaqItem[]> {
       : ready
           .map(
             (c) =>
-              `${c.name}: ${c.papers} complete Reading ${c.papers === 1 ? "paper" : "papers"} (${c.questions} questions), timed and marked the moment you submit.`,
+              `${c.name}: ${c.papers} complete Reading ${c.papers === 1 ? "paper" : "papers"} (${c.questions} questions), ready to sit at the centre.`,
           )
           .join(" ");
 
@@ -47,7 +47,7 @@ export async function faqItems(): Promise<FaqItem[]> {
     },
     {
       q: "How is it marked?",
-      a: "Your answers are compared against the answer key, with the same accepted variants the official key allows. For Reading and Listening that makes the score exact rather than an estimate.",
+      a: "Reading and Listening are marked by machine: your answers are compared against the answer key, with the same accepted variants the official key allows, so the score is exact rather than an estimate. Writing and Speaking are marked by a teacher. You get all your scores together once every section is marked.",
     },
     {
       q: "Are the passages from past exams?",
@@ -55,7 +55,7 @@ export async function faqItems(): Promise<FaqItem[]> {
     },
     {
       q: "Do I need an account?",
-      a: "Not to practise. Open a part and start. Accounts are not built yet.",
+      a: "No. At the centre you log in by scanning a QR code with Telegram. Your result is sent to that Telegram account.",
     },
     {
       q: "What does the exam itself look like?",

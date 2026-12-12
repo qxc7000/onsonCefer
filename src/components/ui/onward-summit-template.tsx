@@ -100,8 +100,8 @@ export interface OnwardSummitTemplateProps {
   startsAt?: string
   /** ISO end, same form. Defaults to the end of the last session. */
   endsAt?: string
-  /** The nav button. Without an href it scrolls to the form. */
-  register?: OwsLink
+  /** The nav button. Without an href it scrolls to the form. null hides it. */
+  register?: OwsLink | null
   /** onsonCefer: optional button in the hero, for pages with no registration band. */
   heroCta?: OwsLink
   /** onsonCefer: page links for the centre of the nav, in place of the event date. */
@@ -1304,6 +1304,7 @@ export default function OnwardSummitTemplate({
     return true
   }
   const onRegisterClick = (e: AnchorEv) => {
+    if (!register) return
     if (register.href && !register.href.startsWith("#")) return
     const key = register.href ? register.href.slice(1) : "register"
     if (goTo(key, e)) setTimeout(() => nameRef.current?.focus({ preventScroll: true }), reduced ? 0 : 650)
@@ -1420,12 +1421,16 @@ export default function OnwardSummitTemplate({
         ) : (
           <span aria-hidden="true" />
         )}
-        <a href={register.href || "#register"} className="ows-btn ows-btn--accent ows-btn--nav" onClick={onRegisterClick}>
-          <span>{register.label}</span>
-          <span className="ows-btn-arrow">
-            <ArrowGlyph size={10} />
-          </span>
-        </a>
+        {register ? (
+          <a href={register.href || "#register"} className="ows-btn ows-btn--accent ows-btn--nav" onClick={onRegisterClick}>
+            <span>{register.label}</span>
+            <span className="ows-btn-arrow">
+              <ArrowGlyph size={10} />
+            </span>
+          </a>
+        ) : (
+          <span aria-hidden="true" />
+        )}
       </header>
 
       {/* ---------------- hero ---------------- */}

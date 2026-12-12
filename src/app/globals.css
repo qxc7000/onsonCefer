@@ -75,36 +75,36 @@ body {
    where something is actually wrong, Inter for the tool and Source Serif
    for the exam's own words. The candidate site above keeps its own palette
    and is untouched — only pages under /admin carry the `admin` class.
-
-   light-dark() rather than a media query and a [data-theme] block: the
-   palette is written once and `color-scheme` decides which half applies.
    ========================================================================= */
 
 html.admin {
   /* Pinned, not "light dark". Following the OS meant the panel changed
      colour depending on which machine it was opened from, and half the
-     screens are plain-Tailwind light that cannot follow it anyway. */
+     screens are plain-Tailwind light that cannot follow it anyway.
+
+     The dark half of each value used to be written here with light-dark(),
+     behind an .admin-dark class that nothing ever set — so it was thirteen
+     colours no one could reach. Deleted. If a dark panel is wanted, write
+     it then, against screens that can actually follow it. */
   color-scheme: light;
 
-  --bg: light-dark(#fff, #09090b);
-  --fg: light-dark(#09090b, #fafafa);
-  --mut: light-dark(#71717a, #a1a1aa);
-  --bd: light-dark(#e4e4e7, #27272a);
+  --bg: #fff;
+  --fg: #09090b;
+  --mut: #71717a;
+  --bd: #e4e4e7;
   /* One step off the page, for fills inside a control. */
-  --sub: light-dark(#f4f4f5, #18181b);
+  --sub: #f4f4f5;
   /* The quieter of the two panes. */
-  --panel: light-dark(#fafafa, #0c0c0e);
-  --pri: light-dark(#2563eb, #3b82f6);
-  --pris: light-dark(#eff6ff, #172554);
-  --red: light-dark(#dc2626, #f87171);
-  --reds: light-dark(#fef2f2, #2a1215);
+  --panel: #fafafa;
+  --pri: #2563eb;
+  --pris: #eff6ff;
+  --red: #dc2626;
+  --reds: #fef2f2;
   /* Amber means "you need to do something", and nothing else. */
-  --amb: light-dark(#b45309, #fbbf24);
-  --ambs: light-dark(#fffbeb, #2a1f05);
+  --amb: #b45309;
+  --ambs: #fffbeb;
   --sh: 0 1px 2px rgb(0 0 0 / 0.05);
 }
-
-html.admin.admin-dark { color-scheme: dark; }
 
 html.admin body {
   background: var(--bg);
@@ -155,11 +155,48 @@ html.admin :focus-visible { outline: 2px solid var(--pri); outline-offset: 2px; 
 .ui-backdrop[data-state="open"] { animation: ui-fade-in 150ms ease-out; }
 .ui-backdrop[data-state="closed"] { animation: ui-fade-out 120ms ease-in forwards; }
 
+/*
+ * The wash behind a confirm popover, so it reads as a question being asked
+ * rather than part of the table underneath. Same 40% as the exam dialogs.
+ *
+ * z-index 9 is deliberate: .appbar is a sticky z-10 stacking context, so the
+ * popover inside it stays lit while everything below the bar dims. Rendered
+ * after .ptabs (also 9), which is how it covers them.
+ */
+.pop-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  background: rgb(9 9 11 / 0.4);
+}
+
 /* Toasts rise a little further and take slightly longer coming in. */
 .ui-toast[data-state="open"] { animation: ui-toast-in 200ms ease-out; }
 .ui-toast[data-state="closed"] { animation: ui-fade-out 120ms ease-in forwards; }
 
 /* ---------------------------------------------------------- controls -- */
+
+/*
+ * A date field is the one control the browser draws the inside of itself,
+ * so it ignored the panel's type and showed the OS's instead. These line its
+ * digits up with every other input and tone the picker button down.
+ */
+html.admin input[type="date"] {
+  font: inherit;
+  letter-spacing: inherit;
+}
+html.admin input[type="date"]::-webkit-datetime-edit {
+  padding: 0;
+  color: inherit;
+}
+html.admin input[type="date"]::-webkit-inner-spin-button { display: none; }
+html.admin input[type="date"]::-webkit-calendar-picker-indicator {
+  padding: 0;
+  opacity: 0.4;
+  cursor: pointer;
+  transition: opacity 0.12s;
+}
+html.admin input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 0.75; }
 
 .input {
   display: block;

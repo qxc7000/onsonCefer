@@ -231,7 +231,10 @@ function MarksPanel({
             <div key={p.key} className="flex items-center gap-3 py-3">
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium text-zinc-900">{section === "W" ? "Task" : "Part"} {p.key}</div>
-                {p.label ? <div className="truncate text-xs text-zinc-500">{p.label}</div> : null}
+                {/* Not truncated: the hint is the only thing telling a teacher
+                    what they are marking, and it was being cut to four
+                    characters. */}
+                {p.label ? <div className="text-xs leading-snug text-zinc-500">{p.label}</div> : null}
               </div>
               <div className="flex items-center rounded-lg bg-white shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-inset ring-zinc-950/10 focus-within:ring-2 focus-within:ring-blue-600">
                 <button type="button" aria-label={`Lower ${p.key}`} onClick={() => step(p.key, -0.5, p.max)} className="grid size-8 place-items-center text-zinc-400 hover:text-zinc-900">

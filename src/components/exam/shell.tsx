@@ -159,7 +159,7 @@ export function ExamCover({
             <span className="inline-flex h-6 items-center rounded-md bg-blue-50 px-2 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-600/15">
               {section}
             </span>
-            <h1 className="mt-3 text-[28px] font-semibold leading-tight tracking-[-0.02em] text-zinc-950">{title}</h1>
+            <h1 className="mt-3 text-2xl font-semibold tracking-[-0.02em] text-zinc-950">{title}</h1>
             <p className="mt-3 text-[15px] leading-relaxed text-zinc-600">{blurb}</p>
           </div>
 

@@ -15,7 +15,7 @@ export default async function ForbiddenPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-6 py-14">
-      <h1 className="text-[26px] font-medium tracking-[-0.03em]">
+      <h1 className="text-2xl font-semibold tracking-[-0.02em]">
         Not your section
       </h1>
       <p className="mt-2 text-[14px] text-muted">
