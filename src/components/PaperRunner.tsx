@@ -3,7 +3,7 @@
 import { useReveal } from "@/components/ui/reveal";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, Loader2, X } from "lucide-react";
 import { cn } from "@/components/admin/ui";
 import { AudioPart } from "@/components/exam/AudioPart";
@@ -170,7 +170,18 @@ export function PaperRunner({
     return questionsOfPart(currentPart).find((q) => q.kind === "match" && sheet[q.number] === letter)?.number;
   }
 
-  function GapInput({ number }: { number: number }) {
+  /*
+   * Called as a function — gapInput(n) — not mounted as <GapInput n />.
+   *
+   * Both of these close over the answer sheet, so they have to live inside
+   * the component. But a function declared in a render body is a new
+   * component type on every render, and React unmounts and remounts a
+   * subtree whose type changed. That destroyed the input after every
+   * keystroke: the candidate typed one letter and lost the caret. Calling
+   * them inlines the result into this component's own tree, so the input
+   * keeps its identity and its focus.
+   */
+  function gapInput(number: number) {
     const outcome = outcomeFor(number);
     return (
       <span className="inline-flex items-baseline gap-1 align-baseline font-sans">
@@ -196,9 +207,9 @@ export function PaperRunner({
   }
 
   /** Splits a paragraph on `{n}` markers and drops an input into each gap. */
-  function ParagraphBody({ paragraph }: { paragraph: Paragraph }) {
+  function paragraphBody(paragraph: Paragraph) {
     const pieces = paragraph.text.split(/\{(\d+)\}/);
-    return <>{pieces.map((piece, index) => (index % 2 === 1 ? <GapInput key={index} number={Number(piece)} /> : <span key={index}>{piece}</span>))}</>;
+    return <>{pieces.map((piece, index) => (index % 2 === 1 ? <Fragment key={index}>{gapInput(Number(piece))}</Fragment> : <span key={index}>{piece}</span>))}</>;
   }
 
   const qNum = (n: number) => (
@@ -226,7 +237,7 @@ export function PaperRunner({
         <div key={question.number} className="py-3">
           <p className="text-[15px] leading-9">
             {qNum(question.number)}
-            {pieces.map((piece, index) => (index % 2 === 1 ? <GapInput key={index} number={Number(piece)} /> : <span key={index}>{piece}</span>))}
+            {pieces.map((piece, index) => (index % 2 === 1 ? <Fragment key={index}>{gapInput(Number(piece))}</Fragment> : <span key={index}>{piece}</span>))}
           </p>
           {outcome ? <Outcome outcome={outcome} /> : null}
         </div>
@@ -484,7 +495,7 @@ export function PaperRunner({
                 {part.passage.paragraphs.map((paragraph, index) => (
                   <div key={index} className="rounded-xl bg-white p-4 shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/[0.08]">
                     {paragraph.label ? <p className="mb-1.5 font-sans text-xs font-semibold uppercase tracking-wider text-zinc-400">{paragraph.label}</p> : null}
-                    <p className={cn(examText, "text-[16px] leading-[1.75] text-zinc-900")}><ParagraphBody paragraph={paragraph} /></p>
+                    <p className={cn(examText, "text-[16px] leading-[1.75] text-zinc-900")}>{paragraphBody(paragraph)}</p>
                   </div>
                 ))}
               </div>
@@ -493,7 +504,7 @@ export function PaperRunner({
                 {part.passage.paragraphs.map((paragraph, index) => (
                   <p key={index} className={cn(examText, "text-[16px] leading-[1.8] text-zinc-900")}>
                     {paragraph.label ? <span className="mr-2 font-sans text-sm font-semibold text-zinc-400">{paragraph.label}</span> : null}
-                    <ParagraphBody paragraph={paragraph} />
+                    {paragraphBody(paragraph)}
                   </p>
                 ))}
               </div>
