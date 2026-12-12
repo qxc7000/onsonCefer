@@ -69,9 +69,11 @@ fi
 
 say "Installing dependencies"
 cd "$REPO_DIR"
-npm ci --omit=dev --no-audit --no-fund || npm install --omit=dev --no-audit --no-fund
-# postinstall runs prisma generate; make sure it ran even with --omit=dev.
-npx prisma generate
+# Everything, not --omit=dev. The build happens here, and the things it
+# needs are dev dependencies: typescript and tailwind for `next build`,
+# and dotenv, which prisma.config.ts imports — without it `prisma
+# generate` dies in postinstall before the build is even reached.
+npm ci --no-audit --no-fund || npm install --no-audit --no-fund
 
 if [[ "$RUN_MIGRATIONS" == "1" ]]; then
   say "Applying database migrations"
