@@ -53,13 +53,17 @@ say "Syncing into $REPO_DIR"
 mkdir -p "$REPO_DIR"
 # .env, media/ and node_modules are excluded: they live on the server and
 # must survive a deploy. Losing media/ would lose candidates' Writing scans.
+# The leading slashes matter: they anchor each pattern to the top of the
+# transfer. Unanchored, "media" also matched src/app/api/media/ and
+# "reference" would match anything similarly named, so the app was
+# deployed with routes missing and the build failed on them.
 rsync -az --delete \
-  --exclude ".git" \
-  --exclude "node_modules" \
-  --exclude ".next" \
-  --exclude ".env" \
-  --exclude "media" \
-  --exclude "reference" \
+  --exclude "/.git" \
+  --exclude "/node_modules" \
+  --exclude "/.next" \
+  --exclude "/.env" \
+  --exclude "/media" \
+  --exclude "/reference" \
   "$SOURCE_DIR/" "$REPO_DIR/"
 
 if [[ ! -f "$REPO_DIR/.env" ]]; then
