@@ -1,0 +1,23 @@
+# The Next.js server. Node runs the compiled app; nginx sits in front.
+[Unit]
+Description=CeferMock (Next.js)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=chinozadmin
+WorkingDirectory=/opt/cefermock
+# PORT is read by `next start`. 3003: chinozlik already has 3001 and 3002.
+Environment=NODE_ENV=production
+Environment=PORT=3003
+EnvironmentFile=/opt/cefermock/.env
+ExecStart=/usr/bin/env npm run start
+Restart=always
+RestartSec=5
+# The app only ever writes to its own media directory.
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

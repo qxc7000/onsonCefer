@@ -6,8 +6,8 @@ import { faqItems } from "@/content/faq-items";
 import { bookHref } from "@/content/site";
 
 export const metadata: Metadata = {
-  title: "FAQ — onsonCefer",
-  description: "How the onsonCefer mock works: booking, logging in with Telegram, marking and results.",
+  title: "FAQ — CeferMock",
+  description: "How the CeferMock mock works: booking, logging in with Telegram, marking and results.",
 };
 
 export default function FaqPage() {

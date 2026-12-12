@@ -3,7 +3,7 @@ import { BookBar, SiteFooter, SiteHeader } from "@/components/site/chrome";
 import { Book, Exam, Hero, How, Result } from "@/components/site/landing";
 
 export const metadata: Metadata = {
-  title: "onsonCefer — Multilevel CEFR mock exam",
+  title: "CeferMock — Multilevel CEFR mock exam",
   description:
     "Sit a full Multilevel CEFR mock at our centre: Listening, Reading, Writing and Speaking on real exam timing. Your result comes to your Telegram.",
 };

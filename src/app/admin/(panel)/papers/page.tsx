@@ -3,7 +3,7 @@ import { Library } from "@/components/admin/Library";
 import { listAllPapers } from "@/lib/db/admin";
 import { toRow } from "@/lib/admin/library";
 
-export const metadata: Metadata = { title: "onsonCefer admin" };
+export const metadata: Metadata = { title: "CeferMock admin" };
 export const dynamic = "force-dynamic";
 
 /**

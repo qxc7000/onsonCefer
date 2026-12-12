@@ -14,7 +14,7 @@ export function Logo({ sub }: { sub?: string }) {
         oC
       </span>
       <span className="leading-tight">
-        <span className="block text-[15px] font-semibold tracking-[-0.01em] text-zinc-950">onsonCefer</span>
+        <span className="block text-[15px] font-semibold tracking-[-0.01em] text-zinc-950">CeferMock</span>
         {sub ? <span className="block text-xs text-zinc-500">{sub}</span> : null}
       </span>
     </span>
@@ -32,7 +32,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-zinc-950/[0.06] bg-white/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-6">
-        <Link href="/" aria-label="onsonCefer, home" className="rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-blue-500/40">
+        <Link href="/" aria-label="CeferMock, home" className="rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-blue-500/40">
           <Logo />
         </Link>
         <nav aria-label="Main" className="hidden items-center gap-0.5 md:flex">
@@ -79,7 +79,7 @@ export function SiteFooter() {
           <Link href="/admin/login" className="text-zinc-400 hover:text-zinc-950">Staff sign in</Link>
         </nav>
       </div>
-      <div className="mx-auto max-w-6xl px-6 pb-8 text-xs text-zinc-400">© {new Date().getFullYear()} onsonCefer</div>
+      <div className="mx-auto max-w-6xl px-6 pb-8 text-xs text-zinc-400">© {new Date().getFullYear()} CeferMock</div>
     </footer>
   );
 }

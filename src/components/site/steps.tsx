@@ -14,7 +14,7 @@ export function ChatScene() {
         <span className="grid size-5 place-items-center rounded-full bg-blue-600 text-white">
           <Send className="size-2.5" />
         </span>
-        <span className="text-[11px] font-semibold text-zinc-900">onsonCefer</span>
+        <span className="text-[11px] font-semibold text-zinc-900">CeferMock</span>
       </div>
       <div className="flex flex-col gap-2 p-3">
         <div className="sa sa-chat-out ml-auto max-w-[88%] rounded-2xl rounded-br-md bg-blue-600 px-3 py-2 text-[11.5px] leading-snug text-white shadow-[0_1px_2px_rgb(15_23_42/0.15)]">

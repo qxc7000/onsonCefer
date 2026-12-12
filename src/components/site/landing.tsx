@@ -140,7 +140,7 @@ function TelegramResult() {
         <span className="grid size-7 place-items-center rounded-full bg-blue-600 text-white">
           <Send className="size-3.5" />
         </span>
-        <span className="flex-1 text-[13px] font-semibold text-zinc-950">onsonCefer bot</span>
+        <span className="flex-1 text-[13px] font-semibold text-zinc-950">CeferMock bot</span>
         <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium text-zinc-500">Example</span>
       </div>
       <p className="mt-3 text-[13px] font-medium text-zinc-900">Your mock result is ready.</p>

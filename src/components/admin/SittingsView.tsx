@@ -270,7 +270,7 @@ function Details({
             <div className="mb-2.5 flex items-center gap-2 text-sm font-medium text-zinc-900"><Send className="size-4 text-blue-600" />Sent to Telegram</div>
             <div className="rounded-xl bg-[#dfe9f3] p-3">
               <div className="max-w-[290px] whitespace-pre-line rounded-[14px_14px_14px_4px] bg-white px-3.5 py-2.5 text-[13px] leading-relaxed text-zinc-800 shadow-[0_1px_1px_rgb(15_23_42/0.08)]">
-                <div className="mb-0.5 text-xs font-semibold text-blue-600">onsonCefer bot</div>
+                <div className="mb-0.5 text-xs font-semibold text-blue-600">CeferMock bot</div>
                 {s.result.message}
               </div>
             </div>

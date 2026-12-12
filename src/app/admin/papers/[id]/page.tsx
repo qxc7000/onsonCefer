@@ -4,7 +4,7 @@ import { Editor } from "@/components/admin/editor/Editor";
 import { getPaperForEdit } from "@/lib/db/admin";
 import { nameOf } from "@/lib/media";
 
-export const metadata: Metadata = { title: "Editing — onsonCefer" };
+export const metadata: Metadata = { title: "Editing — CeferMock" };
 export const dynamic = "force-dynamic";
 
 /**

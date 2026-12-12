@@ -116,7 +116,7 @@ export function Brand({ sub }: { sub?: string }) {
         oC
       </span>
       <div className="leading-tight">
-        <div className="text-sm font-semibold text-zinc-950">onsonCefer</div>
+        <div className="text-sm font-semibold text-zinc-950">CeferMock</div>
         {sub ? <div className="text-xs text-zinc-500">{sub}</div> : null}
       </div>
     </div>

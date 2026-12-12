@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { signIn } from "@/lib/admin/actions";
 import { Card, Field, Input } from "@/components/admin/ui";
 
-export const metadata: Metadata = { title: "Sign in — onsonCefer" };
+export const metadata: Metadata = { title: "Sign in — CeferMock" };
 
 /**
  * The door to the panel, drawn in the panel's own colours.
@@ -24,7 +24,7 @@ export default async function LoginPage({
           <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-zinc-900 text-[11px] font-bold text-white">
             oC
           </span>
-          onsonCefer
+          CeferMock
         </div>
 
         <h1 className="text-2xl font-semibold tracking-[-0.02em]">Sign in</h1>

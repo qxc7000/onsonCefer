@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "onsonCefer — Multilevel English mock tests",
+  title: "CeferMock — Multilevel English mock tests",
   description:
     "Multilevel CEFR mock exams at our centre: Listening, Reading, Writing and Speaking on real exam timing. Your result comes to your Telegram.",
 };

@@ -5,7 +5,7 @@ import { buttonClass } from "@/components/ui/button-styles";
 import { currentSession } from "@/lib/admin/auth";
 import { homeFor } from "@/lib/admin/roles";
 
-export const metadata: Metadata = { title: "Not your section — onsonCefer" };
+export const metadata: Metadata = { title: "Not your section — CeferMock" };
 
 /**
  * Where a signed-in teacher lands if they reach for the other section's work.

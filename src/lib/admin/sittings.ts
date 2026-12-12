@@ -172,7 +172,7 @@ function resultMessage(
   });
 
   const scored = taken.map((k) => sections[k]!.score75).filter((v): v is number => v !== null);
-  const head = `onsonCefer · mock result\n${row.date.toLocaleDateString("en-GB", {
+  const head = `CeferMock · mock result\n${row.date.toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
   })} · ${row.kind === "FULL" ? "Full mock" : `${names[taken[0]]} only`}`;

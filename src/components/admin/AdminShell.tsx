@@ -34,7 +34,7 @@ export function AdminShell({
             oC
           </span>
           <div className="leading-tight max-md:hidden">
-            <div className="text-sm font-semibold">onsonCefer</div>
+            <div className="text-sm font-semibold">CeferMock</div>
             <div className="text-xs text-zinc-500">Mock centre</div>
           </div>
         </div>

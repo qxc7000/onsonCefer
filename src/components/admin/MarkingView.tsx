@@ -43,7 +43,7 @@ export function MarkingView({
         <div className="mb-5 flex items-center gap-2.5 px-2">
           <span className="grid size-8 place-items-center rounded-lg bg-zinc-950 text-[11px] font-bold tracking-tight text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.15)]">oC</span>
           <div className="leading-tight">
-            <div className="text-sm font-semibold">onsonCefer</div>
+            <div className="text-sm font-semibold">CeferMock</div>
             <div className="text-xs text-zinc-500">{W ? "Writing marking" : "Speaking marking"}</div>
           </div>
         </div>
