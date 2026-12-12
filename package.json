@@ -14,6 +14,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts",
+    "admin:create": "tsx scripts/create-admin.ts",
     "verify": "tsx scripts/verify-papers.ts",
     "verify:parse": "tsx scripts/verify-parse.ts",
     "verify:media": "tsx scripts/verify-media.ts",
