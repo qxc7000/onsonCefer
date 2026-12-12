@@ -1,51 +1,42 @@
 import type { Metadata } from "next";
-import { SiteHeader } from "@/components/SiteHeader";
-import { faqItems } from "@/content/faq";
+import { Send } from "lucide-react";
+import { BookBar, SiteFooter, SiteHeader } from "@/components/site/chrome";
+import { buttonClass } from "@/components/ui/button-styles";
+import { faqItems } from "@/content/faq-items";
+import { bookHref } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "FAQ — onsonCefer",
-  description:
-    "What onsonCefer is, how it marks your answers, and what the multilevel English exam looks like.",
+  description: "How the onsonCefer mock works: booking, logging in with Telegram, marking and results.",
 };
 
-/**
- * Reads the database, and papers change in the admin panel — rendered per
- * request so a publish shows up without a rebuild.
- */
-export const dynamic = "force-dynamic";
-
-export default async function FaqPage() {
-  const items = await faqItems();
-
+export default function FaqPage() {
   return (
-    <>
+    <div className="flex min-h-screen flex-col bg-zinc-50/70 text-zinc-900">
       <SiteHeader />
-
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-14">
-        <h1 className="text-2xl font-semibold tracking-[-0.02em]">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-14 sm:py-20">
+        <p className="text-[13px] font-semibold text-blue-600">FAQ</p>
+        <h1 className="mt-3 text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-zinc-950 sm:text-[38px]">
           Questions
         </h1>
-
-        <dl className="mt-9 space-y-3">
-          {items.map((item) => (
-            <div
-              key={item.q}
-              className="rounded-site border border-line bg-panel p-5"
-            >
-              <dt className="text-[16px] font-semibold">{item.q}</dt>
-              <dd className="mt-2 text-[14.5px] leading-[1.6] text-muted">
-                {item.a}
-              </dd>
+        <dl className="mt-10 divide-y divide-zinc-950/[0.06] rounded-xl bg-white px-6 shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/[0.08]">
+          {faqItems.map((item) => (
+            <div key={item.q} className="py-5">
+              <dt className="text-[15px] font-semibold text-zinc-950">{item.q}</dt>
+              <dd className="mt-1.5 text-[15px] leading-relaxed text-zinc-600">{item.a}</dd>
             </div>
           ))}
         </dl>
-
-        <p className="mt-10 text-[12.5px] leading-6 text-muted">
-          onsonCefer is an independent practice platform. It is not affiliated
-          with the agency that administers the exam, and scores from these mock
-          tests are not official results.
-        </p>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-white p-5 ring-1 ring-zinc-950/[0.08]">
+          <p className="text-[15px] text-zinc-700">Something else? Ask us on Telegram.</p>
+          <a href={bookHref} className={buttonClass("primary", "md")}>
+            <Send />
+            Write to us
+          </a>
+        </div>
       </main>
-    </>
+      <SiteFooter />
+      <BookBar />
+    </div>
   );
 }

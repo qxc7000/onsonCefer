@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import { cn } from "@/components/admin/ui";
+import { buttonClass } from "@/components/ui/button-styles";
 
 /**
  * The parts every section's runner needs: a cover sheet, a clock, and
@@ -270,8 +271,9 @@ export function PartTabs({
   );
 }
 
-export const submitButton =
-  "inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-medium text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(15_23_42/0.18)] ring-1 ring-blue-700/60 transition-colors hover:bg-blue-600/90 disabled:opacity-50";
+// Same as Button primary / outline in admin/ui.tsx: one source,
+// components/ui/button-styles.ts. These were copies of it, character for
+// character, which meant two places to change one button.
+export const submitButton = buttonClass("primary", "md", "px-4");
 
-export const backButton =
-  "inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-white px-4 text-sm font-medium text-zinc-900 shadow-[0_1px_2px_rgb(15_23_42/0.05)] ring-1 ring-zinc-950/10 transition-colors hover:bg-zinc-50";
+export const backButton = buttonClass("outline", "md", "px-4");

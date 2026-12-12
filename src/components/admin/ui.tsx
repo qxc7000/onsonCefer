@@ -3,35 +3,15 @@
 "use client";
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
 import { AlertCircle, CheckCircle2, ChevronDown } from "lucide-react";
+import { btnBase, btnSize, btnVariant, type BtnSize, type BtnVariant } from "@/components/ui/button-styles";
 
 export function cn(...c: Array<string | false | null | undefined>) {
   return c.filter(Boolean).join(" ");
 }
 
 /* ---------- Button ---------- */
-type BtnVariant = "primary" | "outline" | "ghost" | "danger" | "secondary";
-type BtnSize = "md" | "sm" | "lg" | "icon" | "icon-sm";
-
-const btnBase =
-  "relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-[background-color,box-shadow,color,transform] duration-150 " +
-  "outline-none focus-visible:ring-[3px] focus-visible:ring-blue-500/40 active:translate-y-px " +
-  "disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0";
-const btnVariant: Record<BtnVariant, string> = {
-  primary:
-    "bg-blue-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(15_23_42/0.18)] ring-1 ring-blue-700/60 hover:bg-blue-600/90",
-  secondary: "bg-zinc-100 text-zinc-900 hover:bg-zinc-200/80",
-  outline:
-    "bg-white text-zinc-900 shadow-[0_1px_2px_rgb(15_23_42/0.05)] ring-1 ring-zinc-950/10 hover:bg-zinc-50 hover:ring-zinc-950/15",
-  ghost: "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900",
-  danger: "text-red-600 hover:bg-red-50",
-};
-const btnSize: Record<BtnSize, string> = {
-  sm: "h-8 px-3 text-[13px] [&_svg]:size-3.5",
-  md: "h-9 px-3.5 text-sm [&_svg]:size-4",
-  lg: "h-10 px-4 text-sm [&_svg]:size-4",
-  icon: "size-9 text-zinc-500 hover:text-zinc-900 [&_svg]:size-4",
-  "icon-sm": "size-8 text-zinc-500 hover:text-zinc-900 [&_svg]:size-4",
-};
+// Styles live in components/ui/button-styles.ts so server pages can use them
+// too — a <Link> on the landing page is styled from the same table as this.
 
 export function Button({
   variant = "outline",

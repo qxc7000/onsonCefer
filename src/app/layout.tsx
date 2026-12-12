@@ -5,7 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "onsonCefer — Multilevel English mock tests",
   description:
-    "Mock tests for the Uzbek national multilevel English exam: Listening, Reading, Writing and Speaking, scored on the 0–75 scale.",
+    "Multilevel CEFR mock exams at our centre: Listening, Reading, Writing and Speaking on real exam timing. Your result comes to your Telegram.",
 };
 
 /**
