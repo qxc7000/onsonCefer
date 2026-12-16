@@ -1,6 +1,13 @@
 import "dotenv/config";
-import { configured, getUpdates, scrub, sendMessage } from "@/lib/telegram/api";
-import { handle, pendingResults, sendResult } from "@/lib/telegram/bot";
+import {
+  answerCallbackQuery,
+  configured,
+  editMessageText,
+  getUpdates,
+  scrub,
+  sendMessage,
+} from "@/lib/telegram/api";
+import { handle, pendingResults, press, sendResult } from "@/lib/telegram/bot";
 import { prisma } from "@/lib/db/client";
 
 /**
@@ -43,8 +50,24 @@ async function poll(): Promise<void> {
   for (const update of updates) {
     offset = Math.max(offset, update.update_id + 1);
     try {
+      const query = update.callback_query;
+      if (query) {
+        // Answer first, whatever happens next: an unanswered press leaves
+        // the button spinning on the phone.
+        await answerCallbackQuery(query.id);
+        const text = query.data ? await press(query.data, query.from) : null;
+        if (text && query.message) {
+          // Replace the question rather than adding a message, so the
+          // Yes/No pair cannot be pressed a second time.
+          await editMessageText(query.message.chat.id, query.message.message_id, text);
+        } else if (text) {
+          await sendMessage(query.from.id, text);
+        }
+        continue;
+      }
+
       const reply = await handle(update);
-      if (reply) await sendMessage(reply.chatId, reply.text);
+      if (reply) await sendMessage(reply.chatId, reply.text, reply.buttons);
     } catch (error) {
       // One bad message must not stop the bot for everyone else.
       console.error("update failed:", scrub(error instanceof Error ? error.message : String(error)));

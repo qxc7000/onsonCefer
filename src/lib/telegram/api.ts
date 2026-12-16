@@ -27,15 +27,32 @@ export function scrub(text: string): string {
   return t ? text.split(t).join("<token>") : text;
 }
 
+export type From = { id: number; first_name?: string; last_name?: string; username?: string };
+
 export type Update = {
   update_id: number;
   message?: {
     message_id: number;
     text?: string;
     chat: { id: number };
-    from?: { id: number; first_name?: string; last_name?: string; username?: string };
+    from?: From;
+  };
+  /** A button press on one of our own messages. */
+  callback_query?: {
+    id: string;
+    data?: string;
+    from: From;
+    message?: { message_id: number; chat: { id: number } };
   };
 };
+
+/** One row of buttons under a message. */
+export type Buttons = { text: string; data: string }[];
+
+function keyboard(buttons?: Buttons) {
+  if (!buttons?.length) return undefined;
+  return { inline_keyboard: [buttons.map((b) => ({ text: b.text, callback_data: b.data }))] };
+}
 
 async function call<T>(method: string, body: unknown, timeoutMs: number): Promise<T> {
   const controller = new AbortController();
@@ -63,17 +80,50 @@ async function call<T>(method: string, body: unknown, timeoutMs: number): Promis
 export async function getUpdates(offset: number, seconds = 30): Promise<Update[]> {
   return call<Update[]>(
     "getUpdates",
-    { offset, timeout: seconds, allowed_updates: ["message"] },
+    // callback_query as well, or button presses never arrive.
+    { offset, timeout: seconds, allowed_updates: ["message", "callback_query"] },
     (seconds + 15) * 1000,
   );
 }
 
-export async function sendMessage(chatId: string | number, text: string): Promise<void> {
+export async function sendMessage(
+  chatId: string | number,
+  text: string,
+  buttons?: Buttons,
+): Promise<void> {
   await call<unknown>(
     "sendMessage",
-    { chat_id: chatId, text, disable_web_page_preview: true },
+    {
+      chat_id: chatId,
+      text,
+      disable_web_page_preview: true,
+      reply_markup: keyboard(buttons),
+    },
     15_000,
   );
+}
+
+/**
+ * Replace the text of a message we sent, dropping its buttons.
+ *
+ * Used the moment a login is answered, so the Yes/No pair cannot be
+ * pressed twice — or pressed again tomorrow by someone scrolling back.
+ */
+export async function editMessageText(
+  chatId: string | number,
+  messageId: number,
+  text: string,
+): Promise<void> {
+  await call<unknown>(
+    "editMessageText",
+    { chat_id: chatId, message_id: messageId, text, reply_markup: { inline_keyboard: [] } },
+    15_000,
+  );
+}
+
+/** Stops the spinner on the pressed button. Telegram requires it. */
+export async function answerCallbackQuery(id: string, text?: string): Promise<void> {
+  await call<unknown>("answerCallbackQuery", { callback_query_id: id, text }, 15_000);
 }
 
 /** True when both the token and the username are set. */

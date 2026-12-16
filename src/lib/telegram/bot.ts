@@ -2,7 +2,7 @@ import { record } from "@/lib/admin/audit";
 import { resultMessage } from "@/lib/admin/sittings";
 import { prisma } from "@/lib/db/client";
 import { MULTILEVEL, listeningReadingScore75, shapeOf, speakingScore75, writingScore75 } from "@/lib/exam/spec";
-import { scrub, sendMessage, type Update } from "./api";
+import { scrub, sendMessage, type Buttons, type From, type Update } from "./api";
 
 /**
  * What the bot does.
@@ -19,16 +19,25 @@ const WELCOME =
   `This bot signs you in at the CeferMock exam centre and sends your result.\n\n` +
   `Scan the QR code on the exam computer to start.\n\n${SITE}`;
 
-/** /start carrying a login token from the QR code. */
-async function signIn(
-  token: string,
-  from: { id: number; first_name?: string; last_name?: string; username?: string },
-): Promise<string> {
-  const row = await prisma.loginToken.findUnique({ where: { token } });
+/**
+ * Logging in is two steps on purpose.
+ *
+ * A QR code is a thing anyone can point a phone at. If /start signed you
+ * in immediately, someone could leave a code on a screen — or send one in
+ * a message — and silently take over whichever PC it came from. So the
+ * bot asks first, and only a press of "Yes, log me in" claims the token.
+ *
+ * The token still expires in two minutes and is still single use, so the
+ * question has to be answered quickly and can only be answered once.
+ */
+export const YES = "login:yes:";
+export const NO = "login:no:";
 
-  // Unknown or spent codes get the same answer as expired ones. A code
-  // photographed off someone else's screen must not reveal whether it was
-  // ever real.
+/** The reason a token cannot be used, or null if it can. */
+async function refuse(token: string): Promise<string | null> {
+  const row = await prisma.loginToken.findUnique({ where: { token } });
+  // Unknown and spent codes get the same answer. A code photographed off
+  // someone else's screen must not reveal whether it was ever real.
   if (!row || row.status === "USED" || row.status === "EXPIRED") {
     return "That code has already been used or has expired. Scan the new one on the screen.";
   }
@@ -36,6 +45,32 @@ async function signIn(
     await prisma.loginToken.update({ where: { token }, data: { status: "EXPIRED" } });
     return "That code has expired. Scan the new one on the screen.";
   }
+  if (row.status !== "PENDING") {
+    return "That code has already been answered. Scan the new one on the screen.";
+  }
+  return null;
+}
+
+/** Step one: ask. */
+async function offer(token: string): Promise<{ text: string; buttons?: Buttons }> {
+  const no = await refuse(token);
+  if (no) return { text: no };
+  return {
+    text:
+      "Log in to CeferMock on the centre PC?\n\n" +
+      "Only say yes if you are sitting at that computer right now. " +
+      "The code works once and expires in two minutes.",
+    buttons: [
+      { text: "Yes, log me in", data: YES + token },
+      { text: "No", data: NO + token },
+    ],
+  };
+}
+
+/** Step two: claim the token, now that they have said yes. */
+async function confirm(token: string, from: From): Promise<string> {
+  const no = await refuse(token);
+  if (no) return no;
 
   const telegramId = String(from.id);
   const student = await prisma.student.upsert({
@@ -55,7 +90,7 @@ async function signIn(
   });
 
   // Only from PENDING, so two phones racing on the same code cannot both
-  // win it.
+  // win it, and a second press of Yes changes nothing.
   const claimed = await prisma.loginToken.updateMany({
     where: { token, status: "PENDING" },
     data: { status: "CONFIRMED", studentId: student.id },
@@ -75,8 +110,26 @@ async function signIn(
   return "You're logged in on the centre PC.";
 }
 
+/** They said no. Burn the code so it cannot be used by anyone. */
+async function decline(token: string): Promise<string> {
+  await prisma.loginToken.updateMany({
+    where: { token, status: "PENDING" },
+    data: { status: "EXPIRED" },
+  });
+  return "Not logged in. The code has been cancelled.";
+}
+
+/** A button press. Returns the text to replace the question with. */
+export async function press(data: string, from: From): Promise<string | null> {
+  if (data.startsWith(YES)) return confirm(data.slice(YES.length), from);
+  if (data.startsWith(NO)) return decline(data.slice(NO.length));
+  return null;
+}
+
 /** Handle one incoming message. Returns the reply, or null to stay silent. */
-export async function handle(update: Update): Promise<{ chatId: number; text: string } | null> {
+export async function handle(
+  update: Update,
+): Promise<{ chatId: number; text: string; buttons?: Buttons } | null> {
   const message = update.message;
   if (!message?.text || !message.from) return null;
 
@@ -84,11 +137,10 @@ export async function handle(update: Update): Promise<{ chatId: number; text: st
   if (!text.startsWith("/start")) return null;
 
   const argument = text.slice("/start".length).trim();
-  const reply = argument
-    ? await signIn(argument, message.from)
-    : WELCOME;
+  if (!argument) return { chatId: message.chat.id, text: WELCOME };
 
-  return { chatId: message.chat.id, text: reply };
+  const { text: reply, buttons } = await offer(argument);
+  return { chatId: message.chat.id, text: reply, buttons };
 }
 
 /* ------------------------------------------------------------------ results */
