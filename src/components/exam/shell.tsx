@@ -134,7 +134,7 @@ export function Brand({ sub }: { sub?: string }) {
   return (
     <div className="flex items-center gap-2.5">
       <span className="grid size-8 place-items-center rounded-lg bg-zinc-950 text-[11px] font-bold tracking-tight text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.15)]">
-        oC
+        CM
       </span>
       <div className="leading-tight">
         <div className="text-sm font-semibold text-zinc-950">CeferMock</div>
@@ -176,7 +176,7 @@ export function ExamBar({
     <header className="sticky top-0 z-20 shrink-0 border-b border-zinc-950/[0.08] bg-white/95 font-sans backdrop-blur-xl">
       <div className="flex h-14 items-center gap-4 px-4 sm:px-5">
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-zinc-950 text-[11px] font-bold tracking-tight text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.15)]">
-          oC
+          CM
         </span>
         <div className="flex min-w-0 items-baseline gap-2.5">
           <span className="truncate text-[15px] font-semibold tracking-[-0.01em] text-zinc-950">{section}</span>

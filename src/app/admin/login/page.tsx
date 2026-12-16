@@ -22,7 +22,7 @@ export default async function LoginPage({
       <Card className="w-full max-w-[380px] p-7">
         <div className="mb-6 flex items-center gap-2 font-semibold">
           <span className="grid h-[26px] w-[26px] place-items-center rounded-md bg-zinc-900 text-[11px] font-bold text-white">
-            oC
+            CM
           </span>
           CeferMock
         </div>

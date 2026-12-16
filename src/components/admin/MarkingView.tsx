@@ -41,7 +41,7 @@ export function MarkingView({
     <div className="flex min-h-screen bg-zinc-50/60 font-sans text-zinc-900 antialiased max-md:flex-col">
       <aside className="sticky top-0 flex h-screen w-[248px] shrink-0 flex-col bg-zinc-50 px-3 pb-3 pt-4 max-md:static max-md:h-auto max-md:w-full max-md:border-b max-md:border-zinc-200">
         <div className="mb-5 flex items-center gap-2.5 px-2">
-          <span className="grid size-8 place-items-center rounded-lg bg-zinc-950 text-[11px] font-bold tracking-tight text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.15)]">oC</span>
+          <span className="grid size-8 place-items-center rounded-lg bg-zinc-950 text-[11px] font-bold tracking-tight text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.15)]">CM</span>
           <div className="leading-tight">
             <div className="text-sm font-semibold">CeferMock</div>
             <div className="text-xs text-zinc-500">{W ? "Writing marking" : "Speaking marking"}</div>

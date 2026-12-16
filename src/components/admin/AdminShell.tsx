@@ -31,7 +31,7 @@ export function AdminShell({
       <aside className="sticky top-0 flex h-screen w-[248px] shrink-0 flex-col bg-zinc-50 px-3 pb-3 pt-4 max-md:static max-md:h-auto max-md:w-full max-md:flex-row max-md:items-center max-md:gap-2 max-md:overflow-x-auto max-md:border-b max-md:border-zinc-200 max-md:py-2">
         <div className="mb-5 flex items-center gap-2.5 px-2 max-md:mb-0">
           <span className="grid size-8 place-items-center rounded-lg bg-zinc-950 text-[11px] font-bold tracking-tight text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.15)]">
-            oC
+            CM
           </span>
           <div className="leading-tight max-md:hidden">
             <div className="text-sm font-semibold">CeferMock</div>
