@@ -1,0 +1,25 @@
+# The Telegram bot: signs students in from the QR code, and sends results.
+# Separate from the web service on purpose — the exam must keep working if
+# Telegram is down, and restarting one must not restart the other.
+[Unit]
+Description=CeferMock Telegram bot
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=chinozadmin
+WorkingDirectory=/opt/cefermock
+Environment=NODE_ENV=production
+EnvironmentFile=/opt/cefermock/.env
+ExecStart=/usr/bin/env npm run bot
+# Always, not on-failure: Telegram going away makes the process exit
+# cleanly, and it should still come back.
+Restart=always
+RestartSec=10
+# Keep the token out of the journal if anything ever prints its environment.
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

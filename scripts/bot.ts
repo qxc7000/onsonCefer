@@ -1,0 +1,106 @@
+import "dotenv/config";
+import { configured, getUpdates, scrub, sendMessage } from "@/lib/telegram/api";
+import { handle, pendingResults, sendResult } from "@/lib/telegram/bot";
+import { prisma } from "@/lib/db/client";
+
+/**
+ * The bot process.
+ *
+ * Long polling rather than a webhook: a webhook needs its own public route
+ * and a secret path to stop anyone posting fake updates, and this box is
+ * already behind Cloudflare. Polling is one held-open request every thirty
+ * seconds and needs nothing exposed at all.
+ *
+ *   npm run bot
+ *
+ * Runs under systemd as cefermock-bot, which restarts it if it dies.
+ */
+
+const RESULTS_EVERY_MS = 60_000;
+/** Stops a broken Telegram account filling the operator's chat. */
+const ADMIN_QUIET_MS = 15 * 60_000;
+
+let offset = 0;
+let lastAdminAt = 0;
+let stopping = false;
+
+/** Tell the operator something is wrong, at most once a quarter of an hour. */
+async function tellAdmin(what: string): Promise<void> {
+  const chat = process.env.ADMIN_CHAT_ID;
+  if (!chat) return;
+  if (Date.now() - lastAdminAt < ADMIN_QUIET_MS) return;
+  lastAdminAt = Date.now();
+  try {
+    await sendMessage(chat, `CeferMock bot: ${what}`);
+  } catch {
+    // If even this fails there is nothing useful left to do.
+  }
+}
+
+/** One pass of the inbox. */
+async function poll(): Promise<void> {
+  const updates = await getUpdates(offset);
+  for (const update of updates) {
+    offset = Math.max(offset, update.update_id + 1);
+    try {
+      const reply = await handle(update);
+      if (reply) await sendMessage(reply.chatId, reply.text);
+    } catch (error) {
+      // One bad message must not stop the bot for everyone else.
+      console.error("update failed:", scrub(error instanceof Error ? error.message : String(error)));
+      await tellAdmin("failed to handle a message. The exam side is unaffected.");
+    }
+  }
+}
+
+/** Anything marked and not yet sent. */
+async function results(): Promise<void> {
+  for (const item of await pendingResults()) {
+    try {
+      await sendResult(item);
+      console.log(`result sent for sitting ${item.sittingId}`);
+    } catch (error) {
+      console.error("result send failed:", scrub(error instanceof Error ? error.message : String(error)));
+      await tellAdmin(`could not send a result for sitting ${item.sittingId}. It will be retried.`);
+    }
+  }
+}
+
+async function main(): Promise<void> {
+  if (!configured()) {
+    console.error("TELEGRAM_BOT_TOKEN and TELEGRAM_BOT_USERNAME must both be set.");
+    process.exitCode = 1;
+    return;
+  }
+
+  console.log("bot started");
+  await tellAdmin("started.");
+
+  const timer = setInterval(() => void results().catch(() => {}), RESULTS_EVERY_MS);
+  const stop = () => {
+    stopping = true;
+    clearInterval(timer);
+  };
+  process.on("SIGTERM", stop);
+  process.on("SIGINT", stop);
+
+  // Send anything that was already waiting before the first poll blocks.
+  await results().catch(() => {});
+
+  while (!stopping) {
+    try {
+      await poll();
+    } catch (error) {
+      // Telegram being briefly unreachable is normal. Wait and carry on
+      // rather than exiting and letting systemd churn.
+      console.error("poll failed:", scrub(error instanceof Error ? error.message : String(error)));
+      await new Promise((r) => setTimeout(r, 5000));
+    }
+  }
+
+  clearInterval(timer);
+  await prisma.$disconnect();
+  console.log("bot stopped");
+}
+
+void main();

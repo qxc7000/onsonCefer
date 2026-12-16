@@ -29,6 +29,9 @@ export type AuditAction =
   | "paper.in-use"
   | "paper.unpublish"
   | "student.sign-in"
+  /** The phone scanned the code. Distinct from student.sign-in, which is
+      the centre PC taking the session a moment later. */
+  | "student.confirm"
   | "sitting.start";
 
 export type AuditEntry = {

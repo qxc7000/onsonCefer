@@ -154,7 +154,7 @@ export async function recentSittings(days = 60): Promise<SittingRow[]> {
  * The exact text the bot sends. Built here rather than stored so the panel
  * and the bot cannot drift; §6 of docs/centre-build.md fixes the wording.
  */
-function resultMessage(
+export function resultMessage(
   row: { date: Date; kind: "FULL" | "SINGLE" },
   sections: SittingRow["sections"],
 ): string {

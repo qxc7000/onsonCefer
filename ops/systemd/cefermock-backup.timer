@@ -1,0 +1,11 @@
+# 03:20, after the exam day and before anyone is in.
+[Unit]
+Description=CeferMock nightly backup
+
+[Timer]
+OnCalendar=*-*-* 03:20:00
+# If the box was off at 03:20, run once it is back rather than skipping a day.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

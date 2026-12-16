@@ -21,6 +21,7 @@ DEPLOY_KEY_PATH="${DEPLOY_KEY_PATH:-/root/.ssh/github_deploy}"
 
 SYSTEMD_UNIT_SOURCE="$REPO_DIR/ops/systemd/cefermock.service"
 SYSTEMD_UNIT_TARGET="/etc/systemd/system/cefermock.service"
+BOT_SERVICE="${BOT_SERVICE:-cefermock-bot.service}"
 NGINX_SITE_SOURCE="$REPO_DIR/ops/nginx/cefermock.conf"
 NGINX_SITE_TARGET="/etc/nginx/sites-available/cefermock"
 
@@ -91,10 +92,13 @@ npm run build
 chown -R "$APP_USER":"$APP_USER" "$REPO_DIR"
 
 if [[ "$INSTALL_SYSTEMD_UNIT" == "1" ]]; then
-  say "Installing the service"
+  say "Installing the services"
   install -m 0644 "$SYSTEMD_UNIT_SOURCE" "$SYSTEMD_UNIT_TARGET"
+  install -m 0644 "$REPO_DIR/ops/systemd/cefermock-bot.service" /etc/systemd/system/cefermock-bot.service
+  install -m 0644 "$REPO_DIR/ops/systemd/cefermock-backup.service" /etc/systemd/system/cefermock-backup.service
+  install -m 0644 "$REPO_DIR/ops/systemd/cefermock-backup.timer" /etc/systemd/system/cefermock-backup.timer
   systemctl daemon-reload
-  systemctl enable "$SERVICE_NAME"
+  systemctl enable "$SERVICE_NAME" "$BOT_SERVICE" cefermock-backup.timer
 fi
 
 if [[ "$INSTALL_NGINX_CONFIG" == "1" ]]; then
@@ -105,6 +109,11 @@ fi
 
 say "Restarting $SERVICE_NAME"
 systemctl restart "$SERVICE_NAME"
+
+# The bot is restarted separately and never fails the deploy: a Telegram
+# outage must not stop the exam site going live.
+say "Restarting $BOT_SERVICE"
+systemctl restart "$BOT_SERVICE" || echo "warning: the bot did not restart; the exam site is unaffected"
 
 if [[ "$RELOAD_NGINX" == "1" ]]; then
   say "Reloading nginx"

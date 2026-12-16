@@ -1,0 +1,8 @@
+# One backup run. Fired by cefermock-backup.timer, not enabled on its own.
+[Unit]
+Description=CeferMock nightly backup
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/cefermock/ops/backup.sh
