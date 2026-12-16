@@ -6,7 +6,7 @@
 // uploads the photographed pages, and the Writing teacher marks them in
 // /admin/mark/writing.
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PenLine } from "lucide-react";
 import { cn } from "@/components/admin/ui";
 import {
@@ -28,15 +28,26 @@ export function WritingOnPaper({
   paper,
   onFinish,
   candidate,
+  resume,
+  onExpired,
 }: {
   paper: ReadingPaper;
   onFinish: () => void | Promise<void>;
   /** The student's name, shown in the top bar. */
   candidate?: string;
+  /**
+   * Picking the section up again. Nothing is typed here, so only the clock
+   * has to survive — and it comes from the server, not the browser.
+   */
+  resume?: { secondsLeft: number; expired: boolean };
+  /** The time ran out while they were away: hand in and move on. */
+  onExpired?: () => void | Promise<void>;
 }) {
   const section = useMemo(() => sectionOf(specFor(paper.exam), "writing"), [paper.exam]);
   const tasks = section?.writingTasks ?? [];
-  const [phase, setPhase] = useState<"ready" | "running" | "done">("ready");
+  // Straight back to the tasks when resuming: a cover sheet with the clock
+  // already running would be misleading.
+  const [phase, setPhase] = useState<"ready" | "running" | "done">(resume ? "running" : "ready");
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [active, setActive] = useState(0);
@@ -57,7 +68,15 @@ export function WritingOnPaper({
     }
   }, [onFinish]);
 
-  const [remaining] = useExamClock(paper.seconds, phase === "running", finish);
+  const [remaining] = useExamClock(resume ? resume.secondsLeft : paper.seconds, phase === "running", finish);
+
+  // Already over when the page loaded. Hand in and move on rather than
+  // sitting on a dead screen.
+  const expired = resume?.expired ?? false;
+  useEffect(() => {
+    if (!expired || !onExpired) return;
+    void onExpired();
+  }, [expired, onExpired]);
   useLeaveFullscreenOnUnmount();
   const cancel = useCallback(() => setConfirming(false), []);
 

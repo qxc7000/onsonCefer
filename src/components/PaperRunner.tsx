@@ -79,6 +79,9 @@ export function PaperRunner({
   preview,
   centre,
   candidate,
+  resume,
+  catchUp,
+  onProgress,
 }: {
   paper: ReadingPaper;
   /**
@@ -88,18 +91,45 @@ export function PaperRunner({
    */
   preview?: { backTo?: string; backLabel?: string };
   /** Centre PCs: hide all marking from the candidate and hand the count back. */
-  centre?: { onFinish: (result: CentreFinish) => void | Promise<void> };
+  centre?: {
+    onFinish: (result: CentreFinish) => void | Promise<void>;
+    /** The clock had already run out when the page loaded. Hand in what was saved. */
+    onExpired?: () => void | Promise<void>;
+  };
   /** The student's name, shown in the top bar on the centre PCs. */
   candidate?: string;
+  /**
+   * An attempt being picked up again. The clock comes from the server, so a
+   * reload cannot reset it; the answers and plays come from whichever of
+   * localStorage and the server copy was written last.
+   */
+  resume?: {
+    secondsLeft: number;
+    expired: boolean;
+    sheet: Record<string, string>;
+    plays: Record<string, number>;
+    partIndex: number;
+  };
+  /**
+   * The browser's own copy, which can be newer than the server's. Arrives
+   * after mount, because reading localStorage during render would make the
+   * server and the browser paint different things.
+   */
+  catchUp?: { sheet: Record<string, string>; plays: Record<string, number>; partIndex: number } | null;
+  /** Called whenever anything worth saving changes. */
+  onProgress?: (p: { sheet: Record<string, string>; plays: Record<string, number>; partIndex: number }) => void;
 }) {
   const allQuestions = useMemo(() => questionsOfPaper(paper), [paper]);
   const spec = useMemo(() => specFor(paper.exam), [paper.exam]);
   const section = useMemo(() => shapeOf(spec, paper.skill), [spec, paper.skill]);
   const listening = paper.skill === "listening";
-  const [sheet, setSheet] = useState<AnswerSheet>({});
-  const [phase, setPhase] = useState<Phase>(preview ? "running" : "ready");
-  const [remaining, setRemaining] = useState(paper.seconds);
-  const [partIndex, setPartIndex] = useState(0);
+  const [sheet, setSheet] = useState<AnswerSheet>(() => (resume?.sheet as AnswerSheet) ?? {});
+  // Resuming goes straight back to the paper: a cover sheet asking them to
+  // start again, with the clock already running, would be a lie.
+  const [phase, setPhase] = useState<Phase>(preview ? "running" : resume ? "running" : "ready");
+  const [remaining, setRemaining] = useState(resume ? resume.secondsLeft : paper.seconds);
+  const [partIndex, setPartIndex] = useState(resume?.partIndex ?? 0);
+  const [plays, setPlays] = useState<Record<string, number>>(() => resume?.plays ?? {});
   const [confirming, setConfirming] = useState(false);
   const [focused, setFocused] = useState<number | null>(null);
 
@@ -139,6 +169,41 @@ export function PaperRunner({
   }, [phase, live, preview, section.transferSeconds]);
 
   useEffect(() => () => void leaveFullscreen(), []);
+
+  // Apply the browser's copy once, if it turned out to be newer than what
+  // the server had. Answers only ever grow during a section, so this can
+  // restore work without ever taking any away.
+  const applied = useRef(false);
+  useEffect(() => {
+    if (!catchUp || applied.current) return;
+    applied.current = true;
+    setSheet((s) => ({ ...catchUp.sheet, ...s }));
+    setPlays((p) => ({ ...catchUp.plays, ...p }));
+    setPartIndex((i) => (i === 0 ? catchUp.partIndex : i));
+  }, [catchUp]);
+
+  // Tell the flow whenever something worth saving changes. It writes
+  // localStorage at once and the server every thirty seconds.
+  useEffect(() => {
+    if (preview || !onProgress) return;
+    // Never report a blank state. On a reload this component mounts empty
+    // for one render before the saved answers are put back, and saving
+    // that would overwrite the very work we are restoring.
+    const blank =
+      Object.keys(sheet).length === 0 && Object.keys(plays).length === 0 && partIndex === 0;
+    if (blank) return;
+    onProgress({ sheet: sheet as Record<string, string>, plays, partIndex });
+  }, [sheet, plays, partIndex, preview, onProgress]);
+
+  // The clock had already run out when the page loaded — the PC slept, or
+  // the tab was shut for too long. Hand in what was saved rather than
+  // showing a dead exam with nought on the clock.
+  const expired = resume?.expired ?? false;
+  const onExpired = centre?.onExpired;
+  useEffect(() => {
+    if (!expired || !onExpired) return;
+    void onExpired();
+  }, [expired, onExpired]);
 
   // Marked for the candidate only off the centre PCs.
   const result = useMemo(() => (submitted && !centre ? gradePaper(paper, sheet) : null), [submitted, sheet, paper, centre]);
@@ -499,6 +564,8 @@ export function PaperRunner({
             key={part.part}
             src={`/api/media/${part.audio.id}`}
             plays={section.audioPlays}
+            used={plays[String(part.part)] ?? 0}
+            onUsed={(n) => setPlays((p) => ({ ...p, [String(part.part)]: n }))}
             seconds={part.audio.seconds}
             locked={phase !== "running"}
             lockedReason={submitted ? "The paper is over." : "The listening time is over. These minutes are for checking your answers."}

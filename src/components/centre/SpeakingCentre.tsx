@@ -124,6 +124,8 @@ export function SpeakingCentre({
   uploadPart,
   onFinish,
   candidate,
+  resume,
+  onProgress,
 }: {
   paper: ReadingPaper;
   /** Stores one recording. Throw to signal failure; it is retried 3 times. */
@@ -132,16 +134,37 @@ export function SpeakingCentre({
   onFinish: () => void | Promise<void>;
   /** The student's name, shown in the top bar. */
   candidate?: string;
+  /**
+   * Picking the section up again. Speaking is one way, so there is nothing
+   * to restore except which parts are already recorded — the candidate
+   * carries on at the first one that is not.
+   */
+  resume?: { recorded: number[]; expired: boolean };
+  /** Called when a part has been stored, so the position survives a reload. */
+  onProgress?: (p: { recorded: number[] }) => void;
 }) {
   const section = useMemo(() => sectionOf(specFor(paper.exam), "speaking"), [paper.exam]);
   const shapes = section?.speakingParts ?? [];
   const total = paper.parts.length;
 
+  // Resuming goes back to the cover, so the microphone is checked again on
+  // whatever machine they are now sitting at — but the parts already stored
+  // are not asked for a second time.
   const [stage, setStage] = useState<Stage>("cover");
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() => {
+    const done = resume?.recorded ?? [];
+    const at = paper.parts.findIndex((p) => !done.includes(p.part));
+    return at === -1 ? 0 : at;
+  });
   const [seconds, setSeconds] = useState(0);
   const [micError, setMicError] = useState<string | null>(null);
-  const [saved, setSaved] = useState<number[]>([]);
+  const [saved, setSaved] = useState<number[]>(() => resume?.recorded ?? []);
+  // In a ref so the upload callback below keeps a stable identity; a new
+  // one each render would restart the retry logic mid-upload.
+  const report = useRef(onProgress);
+  useEffect(() => {
+    report.current = onProgress;
+  }, [onProgress]);
   const [stream, setStream] = useState<MediaStream | null>(null);
 
   const streamRef = useRef<MediaStream | null>(null);
@@ -189,7 +212,13 @@ export function SpeakingCentre({
       try {
         await uploadPart(pending.part, pending.blob, pending.seconds);
         pendingRef.current = null;
-        setSaved((s) => [...s, pending.part]);
+        setSaved((s) => {
+          const next = [...s, pending.part];
+          // Saved at once: a part that reached the server must never be
+          // asked for again after a reload.
+          report.current?.({ recorded: next });
+          return next;
+        });
         if (index === total - 1) {
           releaseMic();
           setStage("done");

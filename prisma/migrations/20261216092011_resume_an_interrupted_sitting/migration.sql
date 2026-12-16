@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE "SittingSection" ADD COLUMN     "progress" JSONB,
+ADD COLUMN     "progressAt" TIMESTAMP(3),
+ADD COLUMN     "startedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;

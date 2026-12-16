@@ -22,6 +22,8 @@ export function AudioPart({
   seconds,
   locked,
   lockedReason,
+  used = 0,
+  onUsed,
 }: {
   src: string;
   /** How many times this recording may be played. */
@@ -31,9 +33,25 @@ export function AudioPart({
   /** True once the audio phase is over — during answer transfer, say. */
   locked?: boolean;
   lockedReason?: string;
+  /**
+   * Plays already spent before this component mounted. A candidate who
+   * reloads must not get their second listen back — the real exam gives
+   * two, and a refresh is not a third.
+   */
+  used?: number;
+  /** Called after each play, so the count survives a reload. */
+  onUsed?: (count: number) => void;
 }) {
   const ref = useRef<HTMLAudioElement>(null);
-  const [played, setPlayed] = useState(0);
+  const [played, setPlayed] = useState(used);
+  // Held in a ref so the audio listeners below are attached once. Putting
+  // the callback in their dependency list would re-attach them on every
+  // render of the runner, which restarts playback. Updated in an effect,
+  // because writing a ref during render is not allowed.
+  const report = useRef(onUsed);
+  useEffect(() => {
+    report.current = onUsed;
+  }, [onUsed]);
   const [playing, setPlaying] = useState(false);
   const [at, setAt] = useState(0);
   const [length, setLength] = useState(seconds ?? 0);
@@ -52,7 +70,13 @@ export function AudioPart({
     const onEnd = () => {
       setPlaying(false);
       setAt(0);
-      setPlayed((previous) => previous + 1);
+      setPlayed((previous) => {
+        const next = previous + 1;
+        // Told to the runner, which saves it, so a reload cannot win back
+        // a listen that has already been spent.
+        report.current?.(next);
+        return next;
+      });
     };
     const onError = () => setError("The recording did not load. Tell the desk.");
     element.addEventListener("timeupdate", onTime);

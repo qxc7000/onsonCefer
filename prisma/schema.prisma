@@ -382,6 +382,19 @@ model SittingSection {
   markedById String?
   markedAt   DateTime?
 
+  /// When the candidate actually began this section — not when the sitting
+  /// was created, or a full mock would run all four clocks at once. Null
+  /// until they enter it. The clock is worked out from this on the server,
+  /// so reloading the page cannot hand anyone extra time, or take any away.
+  startedAt DateTime?
+
+  /// What has been done so far, so an interrupted attempt can be resumed:
+  /// answers by question number, Listening plays used by part, and which
+  /// Speaking parts are already recorded. Written as the candidate works,
+  /// so a crash costs at most the last few seconds.
+  progress   Json?
+  progressAt DateTime?
+
   pages      WritingPage[]
   recordings Recording[]
   marks      Mark[]

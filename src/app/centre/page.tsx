@@ -2,16 +2,21 @@
 import { cookies } from "next/headers";
 import { CentreFlow } from "@/components/centre/CentreFlow";
 import { sectionsInUse } from "@/lib/centre/papers";
+import { resumeFor } from "@/lib/centre/resume";
 import { readStudentToken, studentCookie } from "@/lib/centre/session";
 import { MULTILEVEL } from "@/lib/exam/spec";
 import {
+  beginSection,
   finishCounted,
   finishSpeaking,
   finishWriting,
+  handInExpired,
   pollLogin,
+  saveProgress,
   startLogin,
   startSitting,
   studentLogout,
+  touchSession,
   uploadRecording,
 } from "./actions";
 
@@ -26,6 +31,11 @@ export default async function CentrePage() {
   const initialStudent = session
     ? { firstName: session.firstName, username: session.username }
     : null;
+
+  // An attempt already under way on this PC. Read on every load, so a
+  // reload, a crash or a closed tab drops the candidate straight back into
+  // the section they were sitting rather than at the choose screen.
+  const resume = session ? await resumeFor(session.studentId) : null;
 
   const minutes = (skill: "listening" | "reading" | "writing" | "speaking") => {
     const s = MULTILEVEL.sections.find((x) => x.id === skill)!;
@@ -42,7 +52,8 @@ export default async function CentrePage() {
     <CentreFlow
       sectionOptions={{ listening: opt("listening"), reading: opt("reading"), writing: opt("writing"), speaking: opt("speaking") }}
       initialStudent={initialStudent}
-      actions={{ startLogin, pollLogin, startSitting, finishCounted, finishWriting, uploadRecording, finishSpeaking, logout: studentLogout }}
+      resume={resume}
+      actions={{ startLogin, pollLogin, startSitting, beginSection, saveProgress, touchSession, handInExpired, finishCounted, finishWriting, uploadRecording, finishSpeaking, logout: studentLogout }}
     />
   );
 }

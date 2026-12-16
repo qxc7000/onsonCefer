@@ -8,6 +8,7 @@ import type { CentreStudent } from "@/components/centre/CentreFlow";
 import type { CentreSkill } from "@/components/centre/CentreScreens";
 import { record } from "@/lib/admin/audit";
 import { createStudentToken, readStudentToken, studentCookie } from "@/lib/centre/session";
+import { shouldReplace, type SectionProgress } from "@/lib/centre/progress";
 import { paperInUse } from "@/lib/centre/papers";
 import { prisma } from "@/lib/db/client";
 import { SKILL_TO_DB } from "@/lib/db/map";
@@ -153,7 +154,7 @@ async function sectionOfSitting(sittingId: string, skill: CentreSkill) {
   const student = await requireStudent();
   const section = await prisma.sittingSection.findFirst({
     where: { sittingId, skill: SKILL_TO_DB[skill], sitting: { studentId: student.studentId } },
-    select: { id: true, state: true, paperId: true },
+    select: { id: true, state: true, paperId: true, progress: true },
   });
   if (!section) throw new Error("That section is not part of your sitting.");
   return section;
@@ -219,6 +220,92 @@ export async function finishWriting(sittingId: string): Promise<void> {
     data: { state: "AWAITING_UPLOAD" },
   });
   revalidatePath("/admin/sittings");
+}
+
+/**
+ * Mark the moment a section is actually entered.
+ *
+ * Idempotent on purpose: it sets `startedAt` only while it is still null,
+ * so reloading the page cannot restart the clock. That one `where` clause
+ * is what stops a candidate reloading their way to unlimited time.
+ */
+export async function beginSection(sittingId: string, section: CentreSkill): Promise<void> {
+  const row = await sectionOfSitting(sittingId, section);
+  if (row.state !== "IN_PROGRESS") return;
+  await prisma.sittingSection.updateMany({
+    where: { id: row.id, startedAt: null },
+    data: { startedAt: new Date() },
+  });
+}
+
+/**
+ * Save what the candidate has done so far.
+ *
+ * Called as they work, so a crash or a reload costs at most the few
+ * seconds since the last save. It never touches the clock: time comes
+ * from `startedAt`, which only the server sets, so this cannot be used to
+ * buy more of it.
+ */
+export async function saveProgress(
+  sittingId: string,
+  section: CentreSkill,
+  progress: SectionProgress,
+): Promise<void> {
+  const row = await sectionOfSitting(sittingId, section);
+  // A finished section is final. A late save arriving after the hand-in
+  // must not reopen it.
+  if (row.state !== "IN_PROGRESS") return;
+
+  // Work is only ever added during a section, so a save that holds less
+  // than what is already stored is a bug somewhere upstream — a runner that
+  // mounted empty, or a stale tab. Refuse it rather than lose answers.
+  if (!shouldReplace(progress, (row.progress as SectionProgress | null) ?? {})) return;
+
+  await prisma.sittingSection.update({
+    where: { id: row.id },
+    data: {
+      progress: { ...progress, savedAt: Date.now() },
+      progressAt: new Date(),
+    },
+  });
+}
+
+/**
+ * Keep the session alive while an exam is open.
+ *
+ * The student cookie lasts four hours; a full mock plus the gaps between
+ * sections can outlast it. Being signed out mid-Writing would lose the
+ * attempt, which is the one thing that must never happen, so the runners
+ * call this every few minutes and it re-issues the same session.
+ */
+export async function touchSession(): Promise<void> {
+  const student = await requireStudent();
+  const store = await cookies();
+  store.set(studentCookie.name, await createStudentToken(student), studentCookie.options);
+}
+
+/**
+ * The time ran out while nobody was at the screen — the PC was asleep, or
+ * the tab was closed. Hand in whatever was saved rather than leaving the
+ * section open forever.
+ */
+export async function handInExpired(sittingId: string, section: CentreSkill): Promise<void> {
+  const row = await sectionOfSitting(sittingId, section);
+  if (row.state !== "IN_PROGRESS") return;
+
+  if (section === "listening" || section === "reading") {
+    const saved = (row.progress as SectionProgress | null)?.sheet ?? {};
+    // Graded on the server from what was saved, exactly as a normal
+    // hand-in is. An unanswered question scores nothing, which is what
+    // running out of time means anyway.
+    await finishCounted(sittingId, section, { correct: 0, total: 0, answers: saved });
+    return;
+  }
+  if (section === "writing") {
+    await finishWriting(sittingId);
+    return;
+  }
+  await finishSpeaking(sittingId);
 }
 
 export async function uploadRecording(form: FormData): Promise<void> {
