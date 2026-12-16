@@ -150,6 +150,36 @@ export async function recentSittings(days = 60): Promise<SittingRow[]> {
   });
 }
 
+export const SECTION_NAMES: Record<Section, string> = {
+  L: "Listening",
+  R: "Reading",
+  W: "Writing",
+  S: "Speaking",
+};
+
+/**
+ * A sitting's score out of 75 and the level it comes to.
+ *
+ * One function, because three screens print it: the message the bot sends,
+ * the panel's copy of that message, and the student's own profile page. A
+ * second copy of this arithmetic anywhere would be a bug waiting for
+ * somebody to notice the two disagreeing.
+ *
+ * Null when nothing in the sitting has a conversion — Writing on its own,
+ * today — in which case there is no average to report.
+ */
+export function overall(
+  sections: SittingRow["sections"],
+): { average: number; level: string } | null {
+  const scored = (["L", "R", "W", "S"] as Section[])
+    .map((k) => sections[k]?.score75)
+    .filter((v): v is number => v !== null && v !== undefined);
+  if (scored.length === 0) return null;
+  const average = Math.round((scored.reduce((a, b) => a + b, 0) / scored.length) * 10) / 10;
+  const level = average >= 65 ? "C1" : average >= 51 ? "B2" : average >= 38 ? "B1" : "Below B1";
+  return { average, level };
+}
+
 /**
  * The exact text the bot sends. Built here rather than stored so the panel
  * and the bot cannot drift; §6 of docs/centre-build.md fixes the wording.
@@ -159,31 +189,23 @@ export function resultMessage(
   sections: SittingRow["sections"],
 ): string {
   const order: Section[] = ["L", "R", "W", "S"];
-  const names: Record<Section, string> = {
-    L: "Listening",
-    R: "Reading",
-    W: "Writing",
-    S: "Speaking",
-  };
   const taken = order.filter((k) => sections[k]);
   const lines = taken.map((k) => {
     const s = sections[k]!;
-    return `${names[k]}: ${s.score75 === null ? `${s.raw} raw` : `${s.score75} / 75`}`;
+    return `${SECTION_NAMES[k]}: ${s.score75 === null ? `${s.raw} raw` : `${s.score75} / 75`}`;
   });
 
-  const scored = taken.map((k) => sections[k]!.score75).filter((v): v is number => v !== null);
   const head = `CeferMock · mock result\n${row.date.toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
-  })} · ${row.kind === "FULL" ? "Full mock" : `${names[taken[0]]} only`}`;
+  })} · ${row.kind === "FULL" ? "Full mock" : `${SECTION_NAMES[taken[0]]} only`}`;
 
-  if (scored.length === 0) return `${head}\n\n${lines.join("\n")}`;
-  const average = Math.round((scored.reduce((a, b) => a + b, 0) / scored.length) * 10) / 10;
-  const level = average >= 65 ? "C1" : average >= 51 ? "B2" : average >= 38 ? "B1" : "Below B1";
+  const total = overall(sections);
+  if (!total) return `${head}\n\n${lines.join("\n")}`;
   const tail =
     taken.length > 1
-      ? `Average: ${average} → ${level}`
-      : `Level (this section only): ${level}`;
+      ? `Average: ${total.average} → ${total.level}`
+      : `Level (this section only): ${total.level}`;
   return `${head}\n\n${lines.join("\n")}\n\n${tail}`;
 }
 

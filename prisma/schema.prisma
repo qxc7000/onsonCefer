@@ -340,6 +340,25 @@ model Student {
 
   sittings Sitting[]
   tokens   LoginToken[]
+  sessions StudentSession[]
+}
+
+/// A student signed in on the public website.
+///
+/// Deliberately a row rather than the student id in a cookie: a cookie can
+/// be copied off one browser onto another, and a row can be deleted the
+/// moment they press Log out. The centre PC keeps its own, separate
+/// session, so signing in here never opens an exam and vice versa.
+model StudentSession {
+  /// The random value the cm_web cookie carries. Never the student id.
+  id        String   @id
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([studentId])
+  @@index([expiresAt])
 }
 
 /// One visit to the centre: a full mock, or a single section.
@@ -457,21 +476,40 @@ model TelegramSend {
 }
 
 /// How far a QR login has got.
+///
+/// SEEN is the step that tells the screen the bot has the code and is
+/// asking the question. Without it the student stares at a QR code that
+/// looks no different from one the bot never received, and scans it again.
 enum LoginTokenStatus {
   PENDING
+  SEEN
   CONFIRMED
+  DECLINED
   USED
   EXPIRED
 }
 
-/// One attempt to sign a student in on a centre PC.
+/// Which login a token belongs to: a centre PC, or the public website.
 ///
-/// The PC shows a QR code for this token, the student opens it in Telegram,
-/// and the bot marks it confirmed. It lasts two minutes and works once, so a
-/// code photographed off someone's screen is worth nothing a moment later.
+/// It decides which session a confirm creates, and the two are never the
+/// same one — a website login must not open an exam on the PC the code was
+/// drawn on, and a centre login must not sign anyone into the website.
+enum LoginKind {
+  CENTRE
+  WEB
+}
+
+/// One attempt to sign a student in.
+///
+/// The screen shows a QR code for this token, the student opens it in
+/// Telegram, and the bot marks it seen and then confirmed. It lasts two
+/// minutes and works once, so a code photographed off someone's screen is
+/// worth nothing a moment later.
 model LoginToken {
   token     String           @id
   status    LoginTokenStatus @default(PENDING)
+  /// Existing rows were all drawn on a centre PC, so that is the default.
+  kind      LoginKind        @default(CENTRE)
   studentId String?
   student   Student?         @relation(fields: [studentId], references: [id], onDelete: SetNull)
   expiresAt DateTime

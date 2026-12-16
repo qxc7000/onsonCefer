@@ -1,7 +1,7 @@
 // One layout for "you can't be here" pages: 404, error, forbidden.
 // Matches the staff sign-in card: logo, title, one line, one or two buttons.
 import type { ReactNode } from "react";
-import { Logo } from "./chrome";
+import { Logo } from "./Logo";
 
 export function StatusPage({
   code,

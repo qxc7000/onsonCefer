@@ -1,10 +1,9 @@
 "use client";
 // Small full-screen pieces the centre flow is built from: login, choose mock, finished.
 import { useEffect, useState } from "react";
-import { QRCodeSVG } from "qrcode.react";
 import { BookOpen, CheckCircle2, Headphones, Loader2, Mic, PenLine, RefreshCw, Send, type LucideIcon } from "lucide-react";
 import { cn } from "@/components/admin/ui";
-import { Brand, backButton, submitButton } from "@/components/exam/shell";
+import { Brand, submitButton } from "@/components/exam/shell";
 
 export type CentreSkill = "listening" | "reading" | "writing" | "speaking";
 export const CENTRE_ORDER: CentreSkill[] = ["listening", "reading", "writing", "speaking"];
@@ -33,80 +32,40 @@ export function Panel({ children, className }: { children: React.ReactNode; clas
   );
 }
 
-/* ------------------------------------------------------------------ login */
+/* ----------------------------------------------------------------- notice */
 
-export function LoginScreen({
-  qr,
-  error,
-  onRefresh,
+/**
+ * Something has gone wrong and the candidate must be told, in words, with
+ * something to press.
+ *
+ * The centre flow has no silent states: wherever it cannot carry on, it
+ * ends up here rather than on an empty page. A candidate alone at a
+ * machine with nothing on the screen has no way to tell a frozen computer
+ * from a finished exam, and the desk gets called either way.
+ */
+export function CentreNotice({
+  title,
+  text,
+  actionLabel,
+  onAction,
 }: {
-  /** The t.me deep link to encode, and when it stops working (ms since epoch). null while it loads. */
-  qr: { url: string; expiresAt: number } | null;
-  /** "not-configured" when the bot has no token; any other string is shown as is. */
-  error: string | null;
-  onRefresh: () => void;
+  title: string;
+  text: string;
+  actionLabel: string;
+  onAction: () => void;
 }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  const left = qr ? Math.max(0, Math.ceil((qr.expiresAt - now) / 1000)) : 0;
-  const expired = qr !== null && left === 0;
-
   return (
     <CentrePage>
       <Panel>
-        <div className="px-8 pb-2 pt-8 text-center">
-          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-zinc-950">Log in with Telegram</h1>
-          <p className="mt-2 text-[15px] leading-relaxed text-zinc-500">Scan with your phone camera, then tap <b className="font-semibold text-zinc-900">Start</b> in Telegram.</p>
+        <div className="px-8 py-8 text-center">
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-zinc-950">{title}</h1>
+          <p className="mt-2 text-[15px] leading-relaxed text-zinc-500">{text}</p>
+          <button type="button" onClick={onAction} className={cn(submitButton, "mt-6 h-11 w-full text-[15px]")}>
+            <RefreshCw className="size-4" />
+            {actionLabel}
+          </button>
         </div>
-
-        <div className="px-8 py-6">
-          {error === "not-configured" ? (
-            <div className="rounded-xl bg-amber-50 p-5 text-center text-sm text-amber-900 ring-1 ring-inset ring-amber-600/20">
-              Telegram isn&apos;t set up on this computer yet. Please tell the desk.
-            </div>
-          ) : error ? (
-            <div className="rounded-xl bg-red-50 p-5 text-center text-sm text-red-700 ring-1 ring-inset ring-red-600/15">
-              {error}
-              <button type="button" onClick={onRefresh} className={cn(backButton, "mt-3 w-full")}><RefreshCw className="size-4" />Try again</button>
-            </div>
-          ) : (
-            <div className="relative mx-auto aspect-square w-60 rounded-2xl bg-white p-4 ring-1 ring-zinc-950/10">
-              {qr ? (
-                <QRCodeSVG value={qr.url} size={512} level="M" className={cn("size-full transition-opacity", expired && "opacity-10")} />
-              ) : (
-                <div className="grid size-full place-items-center"><Loader2 className="size-6 animate-spin text-zinc-400" /></div>
-              )}
-              {expired ? (
-                <div className="absolute inset-0 grid place-items-center">
-                  <button type="button" onClick={onRefresh} className={submitButton}><RefreshCw className="size-4" />New code</button>
-                </div>
-              ) : null}
-            </div>
-          )}
-        </div>
-
-        {!error ? (
-          <div className="flex items-center justify-center gap-2 border-t border-zinc-950/[0.06] bg-zinc-50/60 px-8 py-4 text-[13px] text-zinc-500">
-            {qr && !expired ? (
-              <>
-                <span className="relative flex size-2">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-blue-400 opacity-60" />
-                  <span className="relative inline-flex size-2 rounded-full bg-blue-600" />
-                </span>
-                Waiting for Telegram · code works for {left}s
-              </>
-            ) : expired ? (
-              "The code has expired."
-            ) : (
-              "Making your code…"
-            )}
-          </div>
-        ) : null}
       </Panel>
-      <p className="mt-5 text-center text-[13px] text-zinc-500">Your result will be sent to this Telegram account.</p>
     </CentrePage>
   );
 }

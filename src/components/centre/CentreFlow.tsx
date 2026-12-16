@@ -4,7 +4,9 @@
 // Every server call comes in as a prop, so this file never touches the database.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PaperRunner, type CentreFinish } from "@/components/PaperRunner";
-import { CENTRE_ORDER, ChooseMock, FinishedScreen, LoginScreen, type CentreSkill, type MockChoice } from "./CentreScreens";
+import type { LoginActions } from "@/components/auth/TelegramLogin";
+import { CENTRE_ORDER, CentreNotice, ChooseMock, FinishedScreen, type CentreSkill, type MockChoice } from "./CentreScreens";
+import { CentreLogin } from "./CentreLogin";
 import { SpeakingCentre } from "./SpeakingCentre";
 import { WritingOnPaper } from "./WritingOnPaper";
 import type { ReadingPaper } from "@/lib/exam/types";
@@ -14,11 +16,7 @@ import { newest, type ResumeState, type SectionProgress } from "@/lib/centre/pro
 
 export type CentreStudent = { firstName: string; username: string | null };
 
-export type CentreActions = {
-  /** Make a one-time login token. Throw Error("not-configured") when the bot has no token. */
-  startLogin: () => Promise<{ token: string; url: string; expiresAt: number }>;
-  /** Ask whether the token was confirmed in Telegram. On "confirmed" the server has set the session cookie. */
-  pollLogin: (token: string) => Promise<{ status: "pending" | "expired" } | { status: "confirmed"; student: CentreStudent }>;
+export type CentreActions = LoginActions & {
   /** Create the sitting with the "In use" paper for each chosen section. */
   startSitting: (sections: CentreSkill[]) => Promise<{ sittingId: string; papers: Partial<Record<CentreSkill, ReadingPaper>> }>;
   /** Stamp the moment a section is entered. Idempotent: it never restarts a running clock. */
@@ -129,65 +127,42 @@ export function CentreFlow({
         : { name: "login" },
   );
 
-  /* ---------------- login: make a token, poll every 2s, refresh on expiry ---------------- */
-  const [qr, setQr] = useState<{ token: string; url: string; expiresAt: number } | null>(null);
-  const [loginError, setLoginError] = useState<string | null>(null);
+  /* ---------------- login ---------------- */
   /** Set by endSession, so the focus check below does not undo a logout. */
   const justLoggedOut = useRef(false);
 
-  const newToken = useCallback(async () => {
-    setQr(null);
-    setLoginError(null);
+  /**
+   * Finish a confirmed login.
+   *
+   * TelegramLogin only reports the status; the session itself was set by
+   * the poll that saw CONFIRMED, so the name and username come from
+   * asking the server who it let in. If that one request fails the
+   * candidate gets a screen with a button on it, never a half-filled
+   * choose screen with no name to put at the top of it.
+   */
+  const [loginStuck, setLoginStuck] = useState(false);
+  const finishLogin = useCallback(async () => {
     try {
-      setQr(await actions.startLogin());
-    } catch (e) {
-      const m = e instanceof Error ? e.message : "";
-      setLoginError(m === "not-configured" ? "not-configured" : "Couldn't make a login code.");
+      const who = await actions.whoami();
+      if (who) {
+        setStudent(who);
+        setStage({ name: "choose" });
+        return;
+      }
+    } catch {
+      /* fall through to the notice */
     }
+    setLoginStuck(true);
   }, [actions]);
 
-  useEffect(() => {
-    // Fetching a login token when the QR screen appears. newToken clears the
-    // old code first, which is the setState the rule objects to; the work it
-    // is really doing is the request that follows.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (stage.name === "login") void newToken();
-  }, [stage.name, newToken]);
-
-  useEffect(() => {
-    if (stage.name !== "login" || !qr) return;
-    let stop = false;
-    const id = setInterval(async () => {
-      if (Date.now() > qr.expiresAt) return; // the screen offers "New code"
-      try {
-        const r = await actions.pollLogin(qr.token);
-        if (stop) return;
-        if (r.status === "confirmed") {
-          setStudent(r.student);
-          setStage({ name: "choose" });
-        } else if (r.status === "expired") {
-          // Used to be ignored, which left the screen waiting on a code
-          // that could never be answered. Draw a fresh one instead.
-          void newToken();
-        }
-      } catch {
-        /* keep polling; a dropped request is not a failure */
-      }
-    }, 2000);
-    return () => {
-      stop = true;
-      clearInterval(id);
-    };
-  }, [stage.name, qr, actions, newToken]);
-
   /**
-   * Recover a QR screen that missed its own confirmation.
+   * Recover a login screen that missed its own confirmation.
    *
-   * Scanning takes the candidate out of the browser and into Telegram.
-   * Coming back can restore a frozen page or a timer that stopped while it
-   * was in the background, so the cookie can already be set while the
-   * screen still shows the old code — with no way forward and no way to
-   * log out. Asking the server on focus fixes all of those at once.
+   * TelegramLogin polls its own code on focus, which covers a code still
+   * waiting to be answered. This covers the other case: a code that was
+   * already claimed while the page was frozen, so the session exists but
+   * the screen is holding a code that can never be answered again. Only
+   * the server knows that, so on focus the screen asks it.
    */
   const loginStage = stage.name === "login";
   useEffect(() => {
@@ -196,7 +171,7 @@ export function CentreFlow({
       if (document.visibilityState !== "visible") return;
       // Straight after a logout the cleared cookie may not have reached the
       // browser yet, and asking now would sign them back in. The next focus
-      // or the poll below will pick it up honestly.
+      // picks it up honestly.
       if (justLoggedOut.current) {
         justLoggedOut.current = false;
         return;
@@ -208,7 +183,7 @@ export function CentreFlow({
           setStage({ name: "choose" });
         }
       } catch {
-        /* offline for a moment; the poll above keeps trying */
+        /* offline for a moment; the next focus tries again */
       }
     };
     void check();
@@ -330,9 +305,37 @@ export function CentreFlow({
   }, [examSitting, examSkill, actions]);
 
   /* ---------------- render ---------------- */
-  if (stage.name === "login") return <LoginScreen qr={qr} error={loginError} onRefresh={() => void newToken()} />;
+  if (stage.name === "login") {
+    if (loginStuck) {
+      return (
+        <CentreNotice
+          title="Nearly there"
+          text="You're logged in, but this computer couldn't read it back. Try again, and tell the desk if it keeps happening."
+          actionLabel="Try again"
+          onAction={() => {
+            setLoginStuck(false);
+            void finishLogin();
+          }}
+        />
+      );
+    }
+    return <CentreLogin actions={actions} onDone={() => void finishLogin()} />;
+  }
 
-  if (stage.name === "choose" && student) {
+  if (stage.name === "choose") {
+    // Never expected: every way into this stage sets the student first.
+    // It is here because a screen that renders nothing is the one failure
+    // a candidate alone at a machine cannot do anything about.
+    if (!student) {
+      return (
+        <CentreNotice
+          title="Something went wrong"
+          text="This computer lost track of who is signed in. Log in again, and tell the desk if it keeps happening."
+          actionLabel="Log in again"
+          onAction={() => void endSession()}
+        />
+      );
+    }
     return (
       <ChooseMock
         firstName={student.firstName}
@@ -365,7 +368,14 @@ export function CentreFlow({
       else setStage({ name: "finished", tookWriting: stage.sections.includes("writing") });
     };
     if (!paper) {
-      return <LoginScreen qr={null} error={`No ${skill} test is in use. Tell the desk.`} onRefresh={() => void endSession()} />;
+      return (
+        <CentreNotice
+          title="No test available"
+          text={`There is no ${skill} test in use right now. Tell the desk.`}
+          actionLabel="Log out"
+          onAction={() => void endSession()}
+        />
+      );
     }
     // key = section, so each runner starts fresh.
     if (skill === "listening" || skill === "reading") {
@@ -445,5 +455,15 @@ export function CentreFlow({
     );
   }
 
-  return null;
+  // Every stage above returns, so this is unreachable — but "unreachable"
+  // is exactly what the blank screen was before anyone went looking for
+  // it. A stage nobody wrote a screen for gets words and a button.
+  return (
+    <CentreNotice
+      title="Something went wrong"
+      text="This computer got into a state it doesn't have a screen for. Log in again, and tell the desk."
+      actionLabel="Log in again"
+      onAction={() => void endSession()}
+    />
+  );
 }

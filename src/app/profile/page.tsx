@@ -1,0 +1,48 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { ProfilePage } from "@/components/auth/ProfilePage";
+import { SiteFooter, SiteHeader } from "@/components/site/chrome";
+import { getAccount, currentStudentId } from "@/lib/auth/web-session";
+import { prisma } from "@/lib/db/client";
+import { longDate, resultsFor } from "@/lib/student/results";
+import { logout } from "../account-actions";
+
+export const metadata: Metadata = {
+  title: "Your profile — CeferMock",
+  description: "Your CeferMock account and your mock results.",
+  // A student's own page. Never in a search result.
+  robots: { index: false, follow: false },
+};
+
+export const dynamic = "force-dynamic";
+
+export default async function Profile() {
+  const studentId = await currentStudentId();
+  if (!studentId) redirect("/login?next=%2Fprofile");
+
+  const account = await getAccount();
+  // The session outlived the student row — nothing to show, and nothing
+  // the page could honestly put on the screen.
+  if (!account) redirect("/login?next=%2Fprofile");
+
+  const student = await prisma.student.findUnique({
+    where: { id: studentId },
+    select: { createdAt: true },
+  });
+  const results = await resultsFor(studentId);
+
+  return (
+    <div className="flex min-h-screen flex-col bg-zinc-50/70 text-zinc-900">
+      <SiteHeader />
+      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-10 sm:py-14">
+        <ProfilePage
+          account={account}
+          since={longDate(student?.createdAt ?? new Date())}
+          results={results}
+          logout={logout}
+        />
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}

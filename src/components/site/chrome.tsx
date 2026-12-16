@@ -4,22 +4,15 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Send } from "lucide-react";
+import { logout } from "@/app/account-actions";
+import { AccountMenu } from "@/components/auth/AccountMenu";
 import { buttonClass } from "@/components/ui/button-styles";
+import { getAccount } from "@/lib/auth/web-session";
 import { bookHref } from "@/content/site";
 
-export function Logo({ sub }: { sub?: string }) {
-  return (
-    <span className="flex items-center gap-2.5">
-      <span className="grid size-8 place-items-center rounded-lg bg-zinc-950 text-[11px] font-bold tracking-tight text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.15)]">
-        oC
-      </span>
-      <span className="leading-tight">
-        <span className="block text-[15px] font-semibold tracking-[-0.01em] text-zinc-950">CeferMock</span>
-        {sub ? <span className="block text-xs text-zinc-500">{sub}</span> : null}
-      </span>
-    </span>
-  );
-}
+import { Logo } from "./Logo";
+
+export { Logo };
 
 const links = [
   { label: "The exam", href: "/#exam" },
@@ -28,7 +21,12 @@ const links = [
   { label: "FAQ", href: "/faq" },
 ];
 
-export function SiteHeader() {
+/**
+ * `showTests` stays off until the online tests exist: a "My tests" link to
+ * a page that is not built yet is worse than no link at all.
+ */
+export async function SiteHeader() {
+  const account = await getAccount();
   return (
     <header className="sticky top-0 z-40 border-b border-zinc-950/[0.06] bg-white/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-6">
@@ -50,6 +48,8 @@ export function SiteHeader() {
         <Link href="/faq" className={buttonClass("ghost", "sm", "md:hidden")}>
           FAQ
         </Link>
+        {/* On phones too: the only way to reach a profile or log out. */}
+        <AccountMenu account={account} logout={logout} showTests={false} />
         <a href={bookHref} className={buttonClass("primary", "sm", "max-md:hidden")}>
           <Send />
           Book on Telegram

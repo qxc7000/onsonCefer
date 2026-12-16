@@ -1,12 +1,12 @@
 "use server";
 // Server actions for the centre PC flow.
 
-import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import type { CentreStudent } from "@/components/centre/CentreFlow";
 import type { CentreSkill } from "@/components/centre/CentreScreens";
 import { record } from "@/lib/admin/audit";
+import { claim, createLoginToken, statusOf, type LoginStatus } from "@/lib/auth/login";
 import { createStudentToken, readStudentToken, studentCookie } from "@/lib/centre/session";
 import { shouldReplace, type SectionProgress } from "@/lib/centre/progress";
 import { paperInUse } from "@/lib/centre/papers";
@@ -16,8 +16,6 @@ import { gradePaper } from "@/lib/exam/grade";
 import { MULTILEVEL, listeningReadingScore75, shapeOf } from "@/lib/exam/spec";
 import type { ReadingPaper } from "@/lib/exam/types";
 import { rememberName, saveMedia } from "@/lib/media";
-
-const TOKEN_LIFETIME_MS = 120_000;
 
 /** The student signed in on this PC, or null. */
 async function currentStudent() {
@@ -47,49 +45,26 @@ export async function whoami(): Promise<CentreStudent | null> {
 }
 
 export async function startLogin(): Promise<{ token: string; url: string; expiresAt: number }> {
-  const botName = process.env.TELEGRAM_BOT_USERNAME;
-  // Both are required. A username with no token would draw a QR code that
-  // opens a bot which can never answer it.
-  if (!process.env.TELEGRAM_BOT_TOKEN || !botName) {
-    throw new Error("not-configured");
-  }
-
-  const token = randomBytes(24).toString("base64url");
-  const expiresAt = Date.now() + TOKEN_LIFETIME_MS;
-  await prisma.loginToken.create({
-    data: { token, expiresAt: new Date(expiresAt) },
-  });
-
-  return { token, url: `https://t.me/${botName}?start=${token}`, expiresAt };
+  return createLoginToken("CENTRE");
 }
 
-export async function pollLogin(
-  token: string,
-): Promise<{ status: "pending" | "expired" } | { status: "confirmed"; student: CentreStudent }> {
-  const row = await prisma.loginToken.findUnique({
-    where: { token },
-    include: { student: true },
-  });
-  // An unknown token is expired rather than an error: the PC should simply
-  // draw a new QR code.
-  if (!row) return { status: "expired" };
+/**
+ * Where the code stands, and the session when it is confirmed.
+ *
+ * The cookie is set here and nowhere else, and only once: `claim` burns
+ * the code in the same write that hands back the student, so a code
+ * photographed off the screen cannot be redeemed twice. The screen is told
+ * the status and the name; `whoami` is what it uses to learn the rest.
+ */
+export async function pollLogin(token: string): Promise<{ status: LoginStatus; name?: string }> {
+  const status = await statusOf(token);
+  if (status !== "confirmed") return { status };
 
-  if (row.status === "USED" || row.status === "EXPIRED") return { status: "expired" };
-  if (row.expiresAt.getTime() < Date.now()) {
-    await prisma.loginToken.update({ where: { token }, data: { status: "EXPIRED" } });
-    return { status: "expired" };
-  }
-  if (row.status !== "CONFIRMED" || !row.student) return { status: "pending" };
+  const student = await claim(token);
+  // Another tab got there first between the two reads. The screen draws a
+  // new code rather than pretending.
+  if (!student) return { status: "expired" };
 
-  // Single use: burning the token and issuing the cookie happen together, so
-  // a code photographed off the screen cannot be redeemed twice.
-  const used = await prisma.loginToken.updateMany({
-    where: { token, status: "CONFIRMED" },
-    data: { status: "USED" },
-  });
-  if (used.count === 0) return { status: "expired" };
-
-  const student = row.student;
   const store = await cookies();
   store.set(
     studentCookie.name,
@@ -108,10 +83,7 @@ export async function pollLogin(
     after: { username: student.username },
   });
 
-  return {
-    status: "confirmed",
-    student: { firstName: student.firstName, username: student.username },
-  };
+  return { status: "confirmed", name: student.firstName };
 }
 
 export async function startSitting(
