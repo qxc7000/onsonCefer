@@ -92,13 +92,3 @@ export async function endWebSession(): Promise<void> {
   if (id) await prisma.studentSession.deleteMany({ where: { id } });
   store.delete(COOKIE);
 }
-
-/** Throw away sessions and codes that have run out. Called by the bot's tick. */
-export async function sweepExpired(): Promise<void> {
-  const now = new Date();
-  await prisma.studentSession.deleteMany({ where: { expiresAt: { lte: now } } });
-  await prisma.loginToken.updateMany({
-    where: { expiresAt: { lte: now }, status: { notIn: ["USED", "EXPIRED"] } },
-    data: { status: "EXPIRED" },
-  });
-}

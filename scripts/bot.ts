@@ -7,7 +7,7 @@ import {
   scrub,
   sendMessage,
 } from "@/lib/telegram/api";
-import { handle, pendingResults, press, sendResult } from "@/lib/telegram/bot";
+import { describeSelf, handle, pendingResults, press, sendResult, sendWelcome } from "@/lib/telegram/bot";
 import { prisma } from "@/lib/db/client";
 
 /**
@@ -84,7 +84,8 @@ async function poll(): Promise<void> {
 
       const reply = await handle(update);
       if (reply) {
-        await sendMessage(reply.chatId, reply.text, reply.buttons);
+        if ("photo" in reply) await sendWelcome(reply.chatId);
+        else await sendMessage(reply.chatId, reply.text, reply.buttons);
         if (reply.notify) await forwardToAdmin(reply.notify);
       }
     } catch (error) {
@@ -116,6 +117,15 @@ async function main(): Promise<void> {
   }
 
   console.log("bot started");
+  // What the bot says about itself: the one-liner in a chat list, the
+  // paragraph in an empty chat, and the command menu. Telegram stores
+  // these against the bot, so once per start is enough — and a refusal
+  // here is not worth taking the bot down for.
+  try {
+    await describeSelf();
+  } catch (error) {
+    console.error("could not set the bot's description:", scrub(error instanceof Error ? error.message : String(error)));
+  }
   await tellAdmin("started.");
 
   const timer = setInterval(() => void results().catch(() => {}), RESULTS_EVERY_MS);
