@@ -341,7 +341,17 @@ export function ConfirmFinish({
 
 /* --------------------------------------------------------------- handing in */
 
-/** The screen between finishing a section and the next one. */
+/**
+ * The screen between finishing a section and the next one.
+ *
+ * Handing in takes a moment, and a spinner is the honest thing to show
+ * while it does. What is not honest is a spinner that never stops: a
+ * request that is merely slow, rather than failed, leaves no error to
+ * report and no button to press, and a candidate sitting in front of a
+ * grey screen cannot tell that from a computer that has died. So after
+ * ten seconds the screen says so and offers the same Try again the error
+ * case gets.
+ */
 export function HandingIn({
   title,
   sub,
@@ -354,6 +364,13 @@ export function HandingIn({
   error?: string | null;
   onRetry?: () => void;
 }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (error) return;
+    const id = setTimeout(() => setSlow(true), 10_000);
+    return () => clearTimeout(id);
+  }, [error]);
+
   return (
     <div className="grid min-h-dvh place-items-center bg-zinc-50/70 px-6 font-sans">
       <div className="ui-rise w-full max-w-sm rounded-2xl bg-white p-8 text-center shadow-[0_12px_32px_-8px_rgb(15_23_42/0.1)] ring-1 ring-zinc-950/[0.08]">
@@ -372,6 +389,19 @@ export function HandingIn({
             <Loader2 className="mx-auto size-6 animate-spin text-blue-600" />
             <p className="mt-3 text-base font-semibold text-zinc-950">{title}</p>
             {sub ? <p className="mt-1 text-sm text-zinc-500">{sub}</p> : null}
+            {slow ? (
+              <>
+                <p className="mt-4 text-sm text-zinc-500">
+                  This is taking longer than it should. Your answers are saved. Don&apos;t close this
+                  screen — try again, and tell the desk if it stays here.
+                </p>
+                {onRetry ? (
+                  <button type="button" onClick={onRetry} className={cn(submitButton, "mt-5 w-full")}>
+                    Try again
+                  </button>
+                ) : null}
+              </>
+            ) : null}
           </>
         )}
       </div>

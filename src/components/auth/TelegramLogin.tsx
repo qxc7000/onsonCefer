@@ -60,6 +60,14 @@ export function TelegramLogin({
   const [status, setStatus] = useState<LoginStatus>("pending");
   const [name, setName] = useState<string | undefined>();
   const [error, setError] = useState<string | null>(null);
+  /**
+   * They pressed No in Telegram.
+   *
+   * Separate from `status`, which a new code resets: the screen owes them
+   * an explanation of what just happened *and* a code that works, and the
+   * refused one cannot be used again.
+   */
+  const [cancelled, setCancelled] = useState(false);
   const [view, setView] = useState<View>("qr");
   const [now, setNow] = useState(() => Date.now());
   const done = useRef(false);
@@ -128,6 +136,12 @@ export function TelegramLogin({
         // Let "Logged in" show for a moment, then move on.
         setTimeout(() => api.current.onDone(r.name), 700);
       } else if (r.status === "expired") {
+        void fresh();
+      } else if (r.status === "declined") {
+        // The refused code is burnt. Saying "here's a new code" while
+        // leaving the dead one on screen is how somebody scans twice and
+        // gets nowhere.
+        setCancelled(true);
         void fresh();
       }
     } catch {
@@ -218,7 +232,7 @@ export function TelegramLogin({
         </div>
       ) : (
         <>
-          {status === "declined" ? (
+          {cancelled ? (
             <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-inset ring-amber-600/20">
               Login cancelled in Telegram. Here&apos;s a new code if you want to try again.
             </p>
