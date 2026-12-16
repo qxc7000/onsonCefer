@@ -17,6 +17,7 @@ import {
   startSitting,
   studentLogout,
   touchSession,
+  whoami,
   uploadRecording,
 } from "./actions";
 
@@ -53,7 +54,7 @@ export default async function CentrePage() {
       sectionOptions={{ listening: opt("listening"), reading: opt("reading"), writing: opt("writing"), speaking: opt("speaking") }}
       initialStudent={initialStudent}
       resume={resume}
-      actions={{ startLogin, pollLogin, startSitting, beginSection, saveProgress, touchSession, handInExpired, finishCounted, finishWriting, uploadRecording, finishSpeaking, logout: studentLogout }}
+      actions={{ startLogin, pollLogin, startSitting, beginSection, saveProgress, touchSession, handInExpired, finishCounted, finishWriting, uploadRecording, finishSpeaking, whoami, logout: studentLogout }}
     />
   );
 }

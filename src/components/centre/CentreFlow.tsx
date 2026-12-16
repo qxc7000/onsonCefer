@@ -37,6 +37,8 @@ export type CentreActions = {
   uploadRecording: (form: FormData) => Promise<void>;
   /** All 8 stored: section becomes MARKING. */
   finishSpeaking: (sittingId: string) => Promise<void>;
+  /** Who is signed in on this PC, if anyone. Used to recover a stuck QR screen. */
+  whoami: () => Promise<CentreStudent | null>;
   /** End the student session (clear the cookie). */
   logout: () => Promise<void>;
 };
@@ -130,6 +132,8 @@ export function CentreFlow({
   /* ---------------- login: make a token, poll every 2s, refresh on expiry ---------------- */
   const [qr, setQr] = useState<{ token: string; url: string; expiresAt: number } | null>(null);
   const [loginError, setLoginError] = useState<string | null>(null);
+  /** Set by endSession, so the focus check below does not undo a logout. */
+  const justLoggedOut = useRef(false);
 
   const newToken = useCallback(async () => {
     setQr(null);
@@ -161,6 +165,10 @@ export function CentreFlow({
         if (r.status === "confirmed") {
           setStudent(r.student);
           setStage({ name: "choose" });
+        } else if (r.status === "expired") {
+          // Used to be ignored, which left the screen waiting on a code
+          // that could never be answered. Draw a fresh one instead.
+          void newToken();
         }
       } catch {
         /* keep polling; a dropped request is not a failure */
@@ -170,7 +178,49 @@ export function CentreFlow({
       stop = true;
       clearInterval(id);
     };
-  }, [stage.name, qr, actions]);
+  }, [stage.name, qr, actions, newToken]);
+
+  /**
+   * Recover a QR screen that missed its own confirmation.
+   *
+   * Scanning takes the candidate out of the browser and into Telegram.
+   * Coming back can restore a frozen page or a timer that stopped while it
+   * was in the background, so the cookie can already be set while the
+   * screen still shows the old code — with no way forward and no way to
+   * log out. Asking the server on focus fixes all of those at once.
+   */
+  const loginStage = stage.name === "login";
+  useEffect(() => {
+    if (!loginStage) return;
+    const check = async () => {
+      if (document.visibilityState !== "visible") return;
+      // Straight after a logout the cleared cookie may not have reached the
+      // browser yet, and asking now would sign them back in. The next focus
+      // or the poll below will pick it up honestly.
+      if (justLoggedOut.current) {
+        justLoggedOut.current = false;
+        return;
+      }
+      try {
+        const who = await actions.whoami();
+        if (who) {
+          setStudent(who);
+          setStage({ name: "choose" });
+        }
+      } catch {
+        /* offline for a moment; the poll above keeps trying */
+      }
+    };
+    void check();
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    window.addEventListener("pageshow", check);
+    return () => {
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
+      window.removeEventListener("pageshow", check);
+    };
+  }, [loginStage, actions]);
 
   /* ---------------- choose → start sitting ---------------- */
   const [starting, setStarting] = useState(false);
@@ -199,6 +249,7 @@ export function CentreFlow({
       await actions.logout();
     } finally {
       loggingOut.current = false;
+      justLoggedOut.current = true;
       setStudent(null);
       setStage({ name: "login" });
     }

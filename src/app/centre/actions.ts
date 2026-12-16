@@ -32,6 +32,20 @@ async function requireStudent() {
   return student;
 }
 
+/**
+ * Who is signed in on this PC, if anyone.
+ *
+ * The QR screen asks this whenever it comes back to the foreground. A
+ * phone scanning the code leaves the browser, and coming back can restore
+ * a cached page or a timer that was frozen while it was away — so the
+ * session can exist while the screen still shows a dead QR code. Rather
+ * than trust the timer, the screen asks.
+ */
+export async function whoami(): Promise<CentreStudent | null> {
+  const student = await currentStudent();
+  return student ? { firstName: student.firstName, username: student.username } : null;
+}
+
 export async function startLogin(): Promise<{ token: string; url: string; expiresAt: number }> {
   const botName = process.env.TELEGRAM_BOT_USERNAME;
   // Both are required. A username with no token would draw a QR code that
