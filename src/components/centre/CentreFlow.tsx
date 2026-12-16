@@ -170,6 +170,7 @@ export function CentreFlow({
         <PaperRunner
           key={skill}
           paper={paper}
+          candidate={student?.firstName}
           centre={{
             onFinish: async (r: CentreFinish) => {
               await actions.finishCounted(stage.sittingId, skill, { correct: r.correct, total: r.total, answers: r.sheet as Record<string, string> });
@@ -184,6 +185,7 @@ export function CentreFlow({
         <WritingOnPaper
           key={skill}
           paper={paper}
+          candidate={student?.firstName}
           onFinish={async () => {
             await actions.finishWriting(stage.sittingId);
             next();
@@ -195,6 +197,7 @@ export function CentreFlow({
       <SpeakingCentre
         key={skill}
         paper={paper}
+        candidate={student?.firstName}
         uploadPart={async (part, audio, seconds) => {
           const form = new FormData();
           form.set("sittingId", stage.sittingId);

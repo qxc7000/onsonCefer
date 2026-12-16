@@ -1,16 +1,23 @@
 "use client";
+
 // Speaking at the centre: one take per part, strictly in order, no going back.
 // Each recording is uploaded the moment its part ends, retried 3 times; if it
 // still fails the candidate is told to call the desk and nothing moves on, so a
-// recording is never lost silently.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+// recording is never lost silently. The uploads are what the Speaking teacher
+// hears in /admin/mark/speaking.
+//
+// Before question 1 the candidate checks the microphone: the bar must move when
+// they speak. While recording, the same bar shows the room can hear them.
+
+import { type MutableRefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Loader2, Mic, MicOff } from "lucide-react";
 import { cn } from "@/components/admin/ui";
-import { ExamCover, backButton, examText, formatClock, spellDuration, submitButton } from "@/components/exam/shell";
+import { buttonClass } from "@/components/ui/button-styles";
+import { ExamBar, ExamCover, HandingIn, backButton, examText, formatClock, spellDuration, submitButton } from "@/components/exam/shell";
 import { sectionOf, specFor } from "@/lib/exam/spec";
 import type { ReadingPaper } from "@/lib/exam/types";
 
-type Stage = "cover" | "prep" | "speaking" | "uploading" | "between" | "failed" | "done";
+type Stage = "cover" | "check" | "prep" | "speaking" | "uploading" | "between" | "failed" | "done";
 
 function pickMimeType(): string | undefined {
   const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
@@ -18,16 +25,113 @@ function pickMimeType(): string | undefined {
   return candidates.find((type) => MediaRecorder.isTypeSupported(type));
 }
 
+/**
+ * Live microphone level, 0–1. Writes straight to the bars' style through a ref
+ * (no re-render per frame) and reports whether any voice was heard.
+ */
+function useMicLevel(stream: MediaStream | null, active: boolean) {
+  const bars = useRef<HTMLSpanElement[]>([]);
+  const [heard, setHeard] = useState(false);
+
+  useEffect(() => {
+    if (!stream || !active) return;
+    type WithWebkit = typeof window & { webkitAudioContext?: typeof AudioContext };
+    const Ctor = window.AudioContext ?? (window as WithWebkit).webkitAudioContext;
+    if (!Ctor) return;
+    const context = new Ctor();
+    const source = context.createMediaStreamSource(stream);
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 512;
+    source.connect(analyser);
+    const data = new Uint8Array(analyser.fftSize);
+    let raf = 0;
+    let smooth = 0;
+    const tick = () => {
+      analyser.getByteTimeDomainData(data);
+      let sum = 0;
+      for (let i = 0; i < data.length; i++) {
+        const v = (data[i] - 128) / 128;
+        sum += v * v;
+      }
+      const rms = Math.sqrt(sum / data.length);
+      smooth = smooth * 0.75 + Math.min(1, rms * 6) * 0.25;
+      if (smooth > 0.12) setHeard(true);
+      bars.current.forEach((bar, i) => {
+        if (!bar) return;
+        const threshold = (i + 1) / (bars.current.length + 1);
+        bar.style.opacity = smooth >= threshold * 0.9 ? "1" : "0.18";
+      });
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => {
+      cancelAnimationFrame(raf);
+      source.disconnect();
+      void context.close();
+    };
+  }, [stream, active]);
+
+  return { bars, heard };
+}
+
+function LevelMeter({ bars, tone = "blue" }: { bars: MutableRefObject<HTMLSpanElement[]>; tone?: "blue" | "red" }) {
+  return (
+    <div className="flex h-6 items-end justify-center gap-1" aria-hidden>
+      {Array.from({ length: 12 }, (_, i) => (
+        <span
+          key={i}
+          ref={(el) => {
+            if (el) bars.current[i] = el;
+          }}
+          className={cn("w-1.5 rounded-full opacity-[0.18] transition-opacity duration-75", tone === "red" ? "bg-red-500" : "bg-blue-600")}
+          style={{ height: `${30 + i * 6}%` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** A countdown ring: full at the start, empty at zero. */
+function RingTimer({ seconds, total, tone }: { seconds: number; total: number; tone: "zinc" | "red" }) {
+  const r = 52;
+  const c = 2 * Math.PI * r;
+  const left = total > 0 ? seconds / total : 0;
+  return (
+    <div className="relative mx-auto size-[136px]">
+      <svg viewBox="0 0 120 120" className="size-full -rotate-90">
+        <circle cx="60" cy="60" r={r} fill="none" strokeWidth="6" className="stroke-zinc-100" />
+        <circle
+          cx="60"
+          cy="60"
+          r={r}
+          fill="none"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - left)}
+          className={cn("transition-[stroke-dashoffset] duration-1000 ease-linear", tone === "red" ? "stroke-red-500" : "stroke-blue-600")}
+        />
+      </svg>
+      <span className="absolute inset-0 grid place-items-center text-[32px] font-semibold tabular-nums tracking-tight text-zinc-950">
+        {formatClock(seconds)}
+      </span>
+    </div>
+  );
+}
+
 export function SpeakingCentre({
   paper,
   uploadPart,
   onFinish,
+  candidate,
 }: {
   paper: ReadingPaper;
   /** Stores one recording. Throw to signal failure; it is retried 3 times. */
   uploadPart: (part: number, audio: Blob, seconds: number) => Promise<void>;
   /** Called once, after the last part is stored. */
   onFinish: () => void | Promise<void>;
+  /** The student's name, shown in the top bar. */
+  candidate?: string;
 }) {
   const section = useMemo(() => sectionOf(specFor(paper.exam), "speaking"), [paper.exam]);
   const shapes = section?.speakingParts ?? [];
@@ -38,6 +142,7 @@ export function SpeakingCentre({
   const [seconds, setSeconds] = useState(0);
   const [micError, setMicError] = useState<string | null>(null);
   const [saved, setSaved] = useState<number[]>([]);
+  const [stream, setStream] = useState<MediaStream | null>(null);
 
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -49,9 +154,12 @@ export function SpeakingCentre({
   const shape = shapes[index];
   const stageLabel = shape ? `Part ${shape.stage}` : `Part ${part?.part}`;
 
+  const meter = useMicLevel(stream, stage === "check" || stage === "speaking");
+
   const releaseMic = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
+    setStream(null);
   }, []);
   useEffect(() => releaseMic, [releaseMic]);
 
@@ -63,6 +171,7 @@ export function SpeakingCentre({
     }
     try {
       streamRef.current = await navigator.mediaDevices.getUserMedia({ audio: true });
+      setStream(streamRef.current);
       setMicError(null);
       return true;
     } catch {
@@ -101,14 +210,14 @@ export function SpeakingCentre({
   }, [uploadPart, onFinish, index, total, releaseMic]);
 
   const startRecording = useCallback(() => {
-    const stream = streamRef.current;
-    if (!stream) {
+    const current = streamRef.current;
+    if (!current) {
       setMicError("The microphone is no longer available. Tell the desk.");
       return;
     }
     chunksRef.current = [];
     const mimeType = pickMimeType();
-    const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+    const recorder = new MediaRecorder(current, mimeType ? { mimeType } : undefined);
     recorderRef.current = recorder;
     startedAtRef.current = Date.now();
     const number = paper.parts[index].part;
@@ -169,145 +278,214 @@ export function SpeakingCentre({
     return () => clearInterval(id);
   }, [stage, index, paper.parts, stopRecording]);
 
-  if (stage === "cover") {
+  /* ---------------- cover + microphone check ---------------- */
+  if (stage === "cover" || stage === "check") {
     const spoken = paper.parts.reduce((sum, p) => sum + (p.speaking?.speakSeconds ?? 0), 0);
+    const checking = stage === "check";
     return (
       <ExamCover
         section="Speaking"
         title="Speaking"
+        candidate={candidate}
         rows={[
           { label: "Questions", value: String(total) },
           { label: "Speaking time", value: spellDuration(spoken) },
-          { label: "Order", value: "One by one, no going back" },
+          { label: "Order", value: "One by one" },
         ]}
-        blurb={<>Each question gives you thinking time where the exam does, then records you for a fixed time. Speak clearly towards the microphone.</>}
-        startLabel="Allow the microphone and begin"
+        blurb={
+          <>
+            Each question gives you thinking time where the exam does, then records you for a fixed time. There is no going back to a
+            question. Speak clearly towards the microphone.
+          </>
+        }
+        extra={
+          <div className="mb-4 rounded-xl bg-zinc-50 p-4 ring-1 ring-inset ring-zinc-950/[0.06]">
+            <div className="flex items-center gap-3">
+              <span
+                className={cn(
+                  "grid size-9 shrink-0 place-items-center rounded-full",
+                  checking && meter.heard ? "bg-blue-600 text-white" : "bg-white text-zinc-500 ring-1 ring-zinc-950/10",
+                )}
+              >
+                {checking && meter.heard ? <Check className="size-4" /> : <Mic className="size-4" />}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-zinc-900">
+                  {!checking ? "Microphone check" : meter.heard ? "We can hear you" : "Say your name out loud"}
+                </p>
+                <p className="text-[13px] text-zinc-500">
+                  {!checking ? "Allow the microphone, then say something." : meter.heard ? "The microphone works." : "The bar should move."}
+                </p>
+              </div>
+              {checking ? (
+                <div className="w-[120px]">
+                  <LevelMeter bars={meter.bars} />
+                </div>
+              ) : null}
+            </div>
+            {micError ? (
+              <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-inset ring-red-600/15">{micError}</p>
+            ) : null}
+          </div>
+        }
+        startLabel={!checking ? "Allow the microphone" : "Start question 1"}
+        startDisabled={checking && !meter.heard}
         onStart={() => {
-          void (async () => {
-            if (await askForMic()) begin(0);
-          })();
+          if (!checking) {
+            void (async () => {
+              if (await askForMic()) setStage("check");
+            })();
+          } else {
+            begin(0);
+          }
         }}
-        note="Question 1 starts as soon as the microphone is allowed."
-        extra={micError ? <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-inset ring-red-600/15">{micError}</p> : undefined}
+        note={!checking ? "Your browser will ask to use the microphone. Press Allow." : "Question 1 starts as soon as you press the button."}
       />
     );
   }
 
   if (stage === "done") {
-    return (
-      <div className="grid min-h-screen place-items-center bg-zinc-50/70 px-6 font-sans">
-        <div className="text-center">
-          <Loader2 className="mx-auto size-6 animate-spin text-blue-600" />
-          <p className="mt-3 text-base font-semibold text-zinc-950">Finishing Speaking…</p>
-          {micError ? <p className="mt-2 text-sm font-medium text-red-700">{micError}</p> : null}
-        </div>
-      </div>
-    );
+    return <HandingIn title="Finishing Speaking…" error={micError} />;
   }
 
   const images = part.speaking?.imageIds ?? [];
   const argument = part.speaking?.argument;
   const recording = stage === "speaking";
+  const prepTotal = part.speaking?.prepSeconds ?? 0;
+  const speakTotal = part.speaking?.speakSeconds ?? 0;
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50/60 font-sans text-zinc-900 antialiased">
-      <header className="sticky top-0 z-10 border-b border-zinc-950/[0.08] bg-white/90 backdrop-blur-xl">
-        <div className="flex h-14 items-center justify-between gap-4 px-5">
-          <span className="text-[15px] font-semibold text-zinc-950">Speaking</span>
-          <div className="flex items-center gap-1.5" aria-label={`Question ${index + 1} of ${total}`}>
+    <div className="flex min-h-dvh flex-col bg-zinc-50/60 font-sans text-zinc-900 antialiased">
+      <ExamBar
+        section="Speaking"
+        detail={`Question ${index + 1} of ${total}`}
+        candidate={candidate}
+        action={
+          <div className="flex items-center gap-1" aria-label={`Question ${index + 1} of ${total}`}>
             {paper.parts.map((p, i) => (
               <span
                 key={p.part}
                 className={cn(
-                  "h-1.5 w-6 rounded-full",
-                  saved.includes(p.part) ? "bg-blue-600" : i === index ? "bg-blue-300" : "bg-zinc-200",
+                  "h-1.5 w-5 rounded-full transition-colors duration-300",
+                  saved.includes(p.part) ? "bg-zinc-900" : i === index ? "bg-blue-600" : "bg-zinc-200",
                 )}
               />
             ))}
-            <span className="ml-2 text-[13px] tabular-nums text-zinc-500">{index + 1} / {total}</span>
           </div>
-        </div>
-      </header>
+        }
+      />
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-8">
-        <div className="mb-3 flex items-center gap-2">
-          <span className="rounded-md bg-zinc-950 px-2 py-0.5 text-xs font-semibold text-white">{stageLabel}</span>
-          <span className="text-[13px] text-zinc-500">Question {index + 1}</span>
-        </div>
-
-        {part.instruction ? <p className="text-sm font-medium text-zinc-600">{part.instruction}</p> : null}
-        {part.passage.title ? <h1 className={cn(examText, "mt-2 text-[26px] font-semibold leading-snug text-zinc-950")}>{part.passage.title}</h1> : null}
-        <div className="mt-3 space-y-2">
-          {part.passage.paragraphs.map((paragraph, i) => (
-            <p key={i} className={cn(examText, "text-[19px] leading-relaxed text-zinc-900")}>{paragraph.text}</p>
-          ))}
-        </div>
-
-        {images.length ? (
-          <div className={cn("mt-5 grid gap-3", images.length > 1 ? "grid-cols-2" : "grid-cols-1")}>
-            {images.map((id, i) => (
-              // eslint-disable-next-line @next/next/no-img-element -- a served file id, not a build-time asset
-              <img key={`${id}-${i}`} src={`/api/media/${id}`} alt={`Picture ${i + 1}`} className="aspect-[4/3] w-full rounded-xl object-cover ring-1 ring-zinc-950/10" />
+      <main key={index} className="ex-swap mx-auto grid w-full max-w-5xl flex-1 gap-8 px-6 py-8 lg:grid-cols-[1fr_320px]">
+        {/* the question */}
+        <div>
+          <div className="mb-3 flex items-center gap-2">
+            <span className="rounded-md bg-zinc-950 px-2 py-0.5 text-xs font-semibold text-white">{stageLabel}</span>
+            <span className="text-[13px] text-zinc-500">Question {index + 1}</span>
+          </div>
+          {part.instruction ? <p className="text-sm font-medium text-zinc-600">{part.instruction}</p> : null}
+          {part.passage.title ? (
+            <h1 className={cn(examText, "mt-2 text-[26px] font-semibold leading-snug text-zinc-950")}>{part.passage.title}</h1>
+          ) : null}
+          <div className="mt-3 space-y-2">
+            {part.passage.paragraphs.map((paragraph, i) => (
+              <p key={i} className={cn(examText, "text-[20px] leading-relaxed text-zinc-900")}>
+                {paragraph.text}
+              </p>
             ))}
           </div>
-        ) : null}
 
-        {argument ? (
-          <div className="mt-5 grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-            {(["for", "against"] as const).map((side) => (
-              <div key={side} className="rounded-xl bg-white p-4 ring-1 ring-zinc-950/[0.08]">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">{side === "for" ? "For" : "Against"}</p>
-                <ul className={cn(examText, "list-disc space-y-1 pl-5 text-[16px] text-zinc-900")}>
-                  {argument[side].map((point, i) => <li key={i}>{point}</li>)}
-                </ul>
+          {images.length ? (
+            <div className={cn("mt-6 grid gap-3", images.length > 1 ? "sm:grid-cols-2" : "grid-cols-1")}>
+              {images.map((id, i) => (
+                // eslint-disable-next-line @next/next/no-img-element -- a served file id, not a build-time asset
+                <img
+                  key={`${id}-${i}`}
+                  src={`/api/media/${id}`}
+                  alt={`Picture ${i + 1}`}
+                  className="aspect-[4/3] w-full rounded-xl object-cover ring-1 ring-zinc-950/10"
+                />
+              ))}
+            </div>
+          ) : null}
+
+          {argument ? (
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              {(["for", "against"] as const).map((side) => (
+                <div key={side} className="rounded-xl bg-white p-4 ring-1 ring-zinc-950/[0.08]">
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">{side === "for" ? "For" : "Against"}</p>
+                  <ul className={cn(examText, "list-disc space-y-1 pl-5 text-[16px] text-zinc-900")}>
+                    {argument[side].map((point, i) => (
+                      <li key={i}>{point}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        {/* the recorder panel */}
+        <aside className="lg:sticky lg:top-[88px] lg:self-start">
+          <div className="overflow-hidden rounded-2xl bg-white text-center shadow-[0_1px_2px_rgb(15_23_42/0.04),0_12px_32px_-12px_rgb(15_23_42/0.12)] ring-1 ring-zinc-950/[0.08]">
+            {stage === "prep" ? (
+              <div className="px-6 py-7">
+                <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Thinking time</p>
+                <div className="mt-4">
+                  <RingTimer seconds={seconds} total={prepTotal} tone="zinc" />
+                </div>
+                <p className="mt-4 text-sm text-zinc-500">Recording starts by itself at zero.</p>
               </div>
-            ))}
-          </div>
-        ) : null}
-
-        <div className="mt-8 overflow-hidden rounded-2xl bg-white text-center shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/[0.08]">
-          {stage === "prep" ? (
-            <div className="px-6 py-7">
-              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Thinking time</p>
-              <p className="mt-1 text-5xl font-semibold tabular-nums tracking-tight text-zinc-950">{formatClock(seconds)}</p>
-              <p className="mt-2 text-sm text-zinc-500">Recording starts by itself at zero.</p>
-            </div>
-          ) : recording ? (
-            <div className="px-6 py-7">
-              <p className="flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-wider text-red-600">
-                <span className="relative flex size-2.5">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-red-400 opacity-60" />
-                  <span className="relative inline-flex size-2.5 rounded-full bg-red-600" />
+            ) : recording ? (
+              <div className="px-6 py-7">
+                <p className="flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-wider text-red-600">
+                  <span className="relative flex size-2.5">
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-red-400 opacity-60" />
+                    <span className="relative inline-flex size-2.5 rounded-full bg-red-600" />
+                  </span>
+                  Recording
+                </p>
+                <div className="mt-4">
+                  <RingTimer seconds={seconds} total={speakTotal} tone="red" />
+                </div>
+                <div className="mt-4">
+                  <LevelMeter bars={meter.bars} tone="red" />
+                </div>
+                <button type="button" onClick={stopRecording} className={cn(backButton, "mt-5 w-full")}>
+                  I&apos;ve finished early
+                </button>
+              </div>
+            ) : stage === "uploading" ? (
+              <div className="px-6 py-10">
+                <Loader2 className="mx-auto size-6 animate-spin text-blue-600" />
+                <p className="mt-3 text-sm font-medium text-zinc-700">Saving your answer…</p>
+              </div>
+            ) : stage === "failed" ? (
+              <div className="bg-red-50 px-6 py-8">
+                <MicOff className="mx-auto size-6 text-red-600" />
+                <p className="mt-2 text-base font-semibold text-red-700">Your answer didn&apos;t save. Call the desk.</p>
+                <p className="mt-1 text-sm text-red-700/80">Don&apos;t close this screen. The recording is kept here.</p>
+                <button type="button" onClick={() => void store()} className={cn(submitButton, "mt-4 w-full")}>
+                  Try again
+                </button>
+              </div>
+            ) : (
+              <div className="ui-rise px-6 py-8">
+                <span className="mx-auto grid size-11 place-items-center rounded-full bg-zinc-900 text-white">
+                  <Check className="size-5" />
                 </span>
-                Recording
-              </p>
-              <p className="mt-1 text-5xl font-semibold tabular-nums tracking-tight text-zinc-950">{formatClock(seconds)}</p>
-              <button type="button" onClick={stopRecording} className={cn(backButton, "mt-4")}>I&apos;ve finished early</button>
-            </div>
-          ) : stage === "uploading" ? (
-            <div className="px-6 py-7">
-              <Loader2 className="mx-auto size-6 animate-spin text-blue-600" />
-              <p className="mt-2 text-sm font-medium text-zinc-700">Saving your answer…</p>
-            </div>
-          ) : stage === "failed" ? (
-            <div className="bg-red-50 px-6 py-7">
-              <MicOff className="mx-auto size-6 text-red-600" />
-              <p className="mt-2 text-base font-semibold text-red-700">Your answer didn&apos;t save. Call the desk.</p>
-              <p className="mt-1 text-sm text-red-700/80">Don&apos;t close this screen. The recording is kept here.</p>
-              <button type="button" onClick={() => void store()} className={cn(submitButton, "mt-4")}>Try again</button>
-            </div>
-          ) : (
-            <div className="px-6 py-7">
-              <p className="flex items-center justify-center gap-2 text-base font-semibold text-zinc-950">
-                <Check className="size-5 text-blue-600" />Question {index + 1} saved
-              </p>
-              <button type="button" onClick={() => begin(index + 1)} className={cn(submitButton, "mt-4 h-11 px-6 text-[15px]")}>
-                <Mic className="size-4" />Next question
-              </button>
-            </div>
-          )}
-        </div>
-        {micError ? <p className="mt-4 text-center text-sm font-medium text-red-700">{micError}</p> : null}
+                <p className="mt-3 text-base font-semibold text-zinc-950">Question {index + 1} saved</p>
+                <p className="mt-1 text-sm text-zinc-500">
+                  {total - index - 1} question{total - index - 1 === 1 ? "" : "s"} left
+                </p>
+                <button type="button" onClick={() => begin(index + 1)} className={buttonClass("primary", "xl", "mt-5 w-full")}>
+                  <Mic />
+                  Next question
+                </button>
+              </div>
+            )}
+          </div>
+          {micError ? <p className="mt-4 text-center text-sm font-medium text-red-700">{micError}</p> : null}
+        </aside>
       </main>
     </div>
   );

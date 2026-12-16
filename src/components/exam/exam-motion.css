@@ -1,0 +1,46 @@
+/* Small, calm motion for the exam screens. Imported by components/exam/shell.tsx.
+   The app-wide reduced-motion rule in globals.css also shortens these. */
+
+@keyframes ex-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+/* cards arriving: cover sheet, hand-in, saved */
+.ui-rise {
+  animation: ex-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ex-swap {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+/* the content of a part or question when you move to another one */
+.ex-swap {
+  animation: ex-swap 0.25s ease-out both;
+}
+
+/* a question you jumped to from the question bar: a brief blue wash */
+@keyframes ex-flash {
+  0% {
+    background-color: rgb(219 234 254);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+.ex-flash {
+  animation: ex-flash 1.2s ease-out;
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-rise,
+  .ex-swap,
+  .ex-flash {
+    animation: none;
+  }
+}
