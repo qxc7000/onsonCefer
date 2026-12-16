@@ -16,8 +16,15 @@ import { scrub, sendMessage, type Buttons, type From, type Update } from "./api"
 const SITE = "https://cefermock.chinozlik.uz";
 
 const WELCOME =
-  `This bot signs you in at the CeferMock exam centre and sends your result.\n\n` +
-  `Scan the QR code on the exam computer to start.\n\n${SITE}`;
+  `CeferMock — Multilevel mock exams.\n\n` +
+  `To book: send a message here with your name, the day you want and which ` +
+  `sections. The centre will reply in this chat.\n\n` +
+  `Already at the centre? Scan the QR code on the exam computer.\n\n${SITE}`;
+
+/** Anything that is not a command: treated as someone getting in touch. */
+const RECEIVED =
+  "Thanks — the centre has your message and will reply here.\n\n" +
+  "If you are at the centre now, scan the QR code on the exam computer instead.";
 
 /**
  * Logging in is two steps on purpose.
@@ -126,14 +133,33 @@ export async function press(data: string, from: From): Promise<string | null> {
   return null;
 }
 
-/** Handle one incoming message. Returns the reply, or null to stay silent. */
+/**
+ * Handle one incoming message.
+ *
+ * `notify` is what the operator should be told about, if anything. The
+ * public site's "Book on Telegram" button opens this chat, so a message
+ * arriving here is usually somebody trying to book — which is no use to
+ * anyone if it lands in a bot nobody reads.
+ */
 export async function handle(
   update: Update,
-): Promise<{ chatId: number; text: string; buttons?: Buttons } | null> {
+): Promise<{ chatId: number; text: string; buttons?: Buttons; notify?: string } | null> {
   const message = update.message;
   if (!message?.text || !message.from) return null;
 
   const text = message.text.trim();
+  const who = message.from.username
+    ? `@${message.from.username}`
+    : `${message.from.first_name ?? "someone"} (id ${message.from.id})`;
+
+  if (!text.startsWith("/")) {
+    return {
+      chatId: message.chat.id,
+      text: RECEIVED,
+      notify: `Message from ${who}:\n\n${text.slice(0, 600)}`,
+    };
+  }
+
   if (!text.startsWith("/start")) return null;
 
   const argument = text.slice("/start".length).trim();

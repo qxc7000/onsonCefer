@@ -31,6 +31,22 @@ let offset = 0;
 let lastAdminAt = 0;
 let stopping = false;
 
+/**
+ * Pass something on to the operator, every time.
+ *
+ * Separate from tellAdmin, which is rate-limited: a repeated error must
+ * not fill the chat, but every booking message must arrive.
+ */
+async function forwardToAdmin(text: string): Promise<void> {
+  const chat = process.env.ADMIN_CHAT_ID;
+  if (!chat) return;
+  try {
+    await sendMessage(chat, text);
+  } catch (error) {
+    console.error("could not forward to the operator:", scrub(error instanceof Error ? error.message : String(error)));
+  }
+}
+
 /** Tell the operator something is wrong, at most once a quarter of an hour. */
 async function tellAdmin(what: string): Promise<void> {
   const chat = process.env.ADMIN_CHAT_ID;
@@ -67,7 +83,10 @@ async function poll(): Promise<void> {
       }
 
       const reply = await handle(update);
-      if (reply) await sendMessage(reply.chatId, reply.text, reply.buttons);
+      if (reply) {
+        await sendMessage(reply.chatId, reply.text, reply.buttons);
+        if (reply.notify) await forwardToAdmin(reply.notify);
+      }
     } catch (error) {
       // One bad message must not stop the bot for everyone else.
       console.error("update failed:", scrub(error instanceof Error ? error.message : String(error)));

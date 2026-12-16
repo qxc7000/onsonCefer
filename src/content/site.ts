@@ -11,7 +11,7 @@ export const site = {
   hours: "[OPENING HOURS]",
   phone: "[PHONE]",
   /** Telegram username for bookings, without the @. Empty = booking buttons scroll to "How to book". */
-  telegram: "",
+  telegram: "cefermock_bot",
   prices: [
     { label: "One section", price: "[PRICE]" },
     { label: "Full mock, all four sections", price: "[PRICE]" },
