@@ -3,25 +3,38 @@
 // Teachers do not use this shell; MarkingView carries its own queue column.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronsUpDown, FileText, LayoutList, LogOut, Users } from "lucide-react";
+import { ChevronsUpDown, CreditCard, FileText, LayoutList, LogOut, Settings, UserRound, Users } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Avatar, cn } from "./ui";
 
+/**
+ * Money first.
+ *
+ * Bookings is at the top because it is the only page with somebody
+ * waiting on the other end of it: a student who has paid and is watching
+ * their phone. Everything else can wait a day.
+ */
 const NAV = [
+  { href: "/admin/bookings", label: "Bookings", icon: CreditCard, countKey: "toCheck" as const },
+  { href: "/admin/users", label: "Users", icon: UserRound },
+  { href: "/admin/teachers", label: "Teachers", icon: Users },
+  { href: "/admin/settings", label: "Settings", icon: Settings },
   { href: "/admin/sittings", label: "Sittings", icon: LayoutList, countKey: "photos" as const },
   { href: "/admin/papers", label: "Papers", icon: FileText },
-  { href: "/admin/teachers", label: "Teachers", icon: Users },
 ];
 
 export function AdminShell({
   userName,
   photosNeeded,
+  toCheck = 0,
   logoutAction,
   children,
 }: {
   userName: string;
   /** Sittings still waiting for Writing photos. Hidden when 0. */
   photosNeeded: number;
+  /** Payments waiting to be looked at. Hidden when 0. */
+  toCheck?: number;
   logoutAction: () => void | Promise<void>;
   children: ReactNode;
 }) {
@@ -44,7 +57,7 @@ export function AdminShell({
           {NAV.map((item) => {
             const active = path === item.href || path.startsWith(item.href + "/");
             const Icon = item.icon;
-            const count = item.countKey === "photos" ? photosNeeded : 0;
+            const count = item.countKey === "photos" ? photosNeeded : item.countKey === "toCheck" ? toCheck : 0;
             return (
               <Link
                 key={item.href}
@@ -62,7 +75,7 @@ export function AdminShell({
                 {count > 0 ? (
                   <span
                     className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold tabular-nums text-amber-800"
-                    title="Sittings waiting for Writing photos"
+                    title={item.countKey === "toCheck" ? "Payments waiting to be checked" : "Sittings waiting for Writing photos"}
                   >
                     {count}
                   </span>

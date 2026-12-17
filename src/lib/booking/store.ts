@@ -208,7 +208,14 @@ export async function move(
   id: string,
   to: Status,
   who: Mover,
-  extra: Prisma.BookingUpdateInput = {},
+  /**
+   * Scalars only. The move is an updateMany with the old status in its
+   * where clause — that is what makes it happen once when two admins
+   * press Confirm together — and updateMany cannot connect a relation.
+   * "Unchecked" is Prisma's word for writing the foreign key itself,
+   * which is what a bulk update has to do.
+   */
+  extra: Prisma.BookingUncheckedUpdateManyInput = {},
 ): Promise<Booking | null> {
   const current = await prisma.booking.findUnique({ where: { id }, select: { status: true } });
   if (!current || !canMove(current.status as Status, to, who)) return null;
@@ -217,7 +224,7 @@ export async function move(
   // if two requests arrive together.
   const done = await prisma.booking.updateMany({
     where: { id, status: current.status as BookingStatus },
-    data: { status: to as BookingStatus, ...(extra as Prisma.BookingUpdateManyMutationInput) },
+    data: { status: to as BookingStatus, ...extra },
   });
   if (done.count === 0) return null;
   return prisma.booking.findUnique({ where: { id } });

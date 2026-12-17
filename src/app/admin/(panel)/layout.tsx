@@ -4,6 +4,7 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { currentStaff } from "@/lib/admin/auth";
 import { homeFor } from "@/lib/admin/roles";
 import { awaitingWritingUpload } from "@/lib/admin/sittings";
+import { prisma } from "@/lib/db/client";
 import { logout } from "../_actions";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
@@ -17,6 +18,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     <AdminShell
       userName={staff.name}
       photosNeeded={await awaitingWritingUpload()}
+      toCheck={await prisma.booking.count({ where: { status: "CHECKING" } })}
       logoutAction={logout}
     >
       {children}

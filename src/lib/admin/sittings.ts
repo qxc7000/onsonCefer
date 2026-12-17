@@ -157,6 +157,17 @@ export const SECTION_NAMES: Record<Section, string> = {
   S: "Speaking",
 };
 
+/** A sitting's sections in the shape `overall` and `resultMessage` want. */
+export function scoreOfSection(
+  sections: { skill: Skill; rawScore: number | null; score75: number | null }[],
+): SittingRow["sections"] {
+  const out: SittingRow["sections"] = {};
+  for (const s of sections) {
+    out[SECTION_OF[s.skill]] = { state: "done", ...scoreOf(s.skill, s.rawScore, s.score75) };
+  }
+  return out;
+}
+
 /**
  * A sitting's score out of 75 and the level it comes to.
  *

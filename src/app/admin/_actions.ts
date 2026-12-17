@@ -7,6 +7,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Section } from "@/components/admin/types";
 import { record } from "@/lib/admin/audit";
+import { MarkRefused, applyMarks } from "@/lib/admin/marking";
 import { NotAllowed, requireStaff, requireSuperAdmin } from "@/lib/admin/auth";
 import { sessionCookie } from "@/lib/admin/session";
 import { SKILL_OF, markParts } from "@/lib/admin/sittings";
@@ -262,80 +263,19 @@ export async function resetTeacherPassword(section: "W" | "S"): Promise<{ passwo
 export async function submitMarks(itemId: string, marks: Record<string, number>): Promise<void> {
   const row = await prisma.sittingSection.findUnique({
     where: { id: itemId },
-    select: { id: true, skill: true, state: true, sittingId: true },
+    select: { skill: true },
   });
   if (!row) throw new Error("That work is no longer in the queue.");
-  if (row.skill !== "WRITING" && row.skill !== "SPEAKING") {
-    throw new NotAllowed(403, "That section is not marked by hand.");
+
+  // The Writing teacher cannot mark Speaking, and neither can mark a
+  // section that is not with them.
+  const staff = await requireStaff(row.skill === "WRITING" ? "writing-marking" : "speaking-marking");
+  try {
+    await applyMarks(itemId, marks, { id: staff.id, kind: "staff" });
+  } catch (error) {
+    if (error instanceof MarkRefused) throw new NotAllowed(403, error.message);
+    throw error;
   }
-
-  const section = row.skill === "WRITING" ? "W" : "S";
-  // The Writing teacher cannot mark Speaking, and neither can mark a section
-  // that is not with them.
-  const staff = await requireStaff(section === "W" ? "writing-marking" : "speaking-marking");
-  if (row.state !== "MARKING") {
-    throw new NotAllowed(403, "That work is not waiting to be marked.");
-  }
-
-  const parts = markParts(section);
-  const given: Array<{ key: string; value: number; maxValue: number | null }> = [];
-  for (const part of parts) {
-    const value = marks[part.key];
-    if (typeof value !== "number" || Number.isNaN(value)) {
-      throw new Error(`Part ${part.key} has no mark.`);
-    }
-    if (value < 0) throw new Error(`Part ${part.key} cannot be below zero.`);
-    if (part.max !== null && value > part.max) {
-      throw new Error(`Part ${part.key} is out of ${part.max}.`);
-    }
-    given.push({ key: part.key, value, maxValue: part.max });
-  }
-  const rawScore = given.reduce((t, m) => t + m.value, 0);
-
-  // One transaction: the marks, the score, the log and the state move
-  // together, or none of them do.
-  await prisma.$transaction(async (tx) => {
-    await tx.mark.deleteMany({ where: { sectionId: row.id } });
-    await tx.mark.createMany({
-      data: given.map((m) => ({ sectionId: row.id, ...m })),
-    });
-    await tx.sittingSection.update({
-      where: { id: row.id },
-      data: {
-        rawScore,
-        // score75 is derived from spec.ts when the result is read, never
-        // frozen here, so a corrected conversion corrects old results too.
-        state: "DONE",
-        markedById: staff.id,
-        markedAt: new Date(),
-      },
-    });
-    await record(
-      {
-        userId: staff.id,
-        action: "mark.submit",
-        entity: "SittingSection",
-        entityId: row.id,
-        after: { rawScore, marks: given },
-      },
-      tx,
-    );
-
-    // The result goes out once every section of the sitting is marked. The
-    // bot is step 4, so for now the sitting is simply left unsent.
-    const open = await tx.sittingSection.count({
-      where: { sittingId: row.sittingId, state: { not: "DONE" } },
-    });
-    if (open === 0) {
-      await tx.telegramSend.create({
-        data: {
-          sittingId: row.sittingId,
-          ok: false,
-          error: "Telegram is not configured.",
-        },
-      });
-    }
-  });
 
   refresh();
 }

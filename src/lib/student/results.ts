@@ -1,7 +1,7 @@
 import type { Skill } from "@/generated/prisma";
 import type { Section, SittingRow } from "@/components/admin/types";
 import type { ResultRow } from "@/components/auth/ProfilePage";
-import { SECTION_NAMES, overall, scoreOf } from "@/lib/admin/sittings";
+import { SECTION_NAMES, overall, scoreOfSection } from "@/lib/admin/sittings";
 import { prisma } from "@/lib/db/client";
 
 /**
@@ -56,14 +56,7 @@ export async function resultsFor(studentId: string): Promise<ResultRow[]> {
       return { id: row.id, title, when: longDate(row.date), status: "waiting" as const };
     }
 
-    const sections: SittingRow["sections"] = {};
-    for (const s of row.sections) {
-      sections[SECTION_OF[s.skill]] = {
-        state: "done",
-        ...scoreOf(s.skill, s.rawScore, s.score75),
-      };
-    }
-    const total = overall(sections);
+    const total = overall(scoreOfSection(row.sections));
     return {
       id: row.id,
       title,
