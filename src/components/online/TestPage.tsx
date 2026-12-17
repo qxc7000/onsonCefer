@@ -8,6 +8,8 @@ import type { ReactNode } from "react";
 import { ArrowRight, Building2, Check, Clock, Lock, MapPin, Send, XCircle } from "lucide-react";
 import { buttonClass, cx } from "@/components/ui/button-styles";
 import { useLang, useT } from "@/lib/i18n/client";
+import type { Dict, TestKind } from "@/lib/i18n/dict";
+import { MULTILEVEL, shapeOf } from "@/lib/exam/spec";
 import { longWhen } from "@/lib/i18n/dates";
 import { MobileNotice } from "./MobileNotice";
 import { KIND_ICON, type OnlineTestItem } from "./TestList";
@@ -42,6 +44,21 @@ function Title({ children }: { children: ReactNode }) {
   return <p className="mt-4 text-[17px] font-semibold tracking-[-0.01em] text-zinc-950">{children}</p>;
 }
 
+/**
+ * What a section is, in one line.
+ *
+ * Listening's play count and Writing's task count come from spec.ts
+ * rather than the sentence, because spec.ts is the only place a count may
+ * live — the same number written anywhere else is a bug waiting to
+ * disagree with the exam.
+ */
+function about(t: Dict, kind: TestKind): string {
+  const spec = MULTILEVEL;
+  if (kind === "listening") return t.tests.about.listening(shapeOf(spec, "listening").audioPlays);
+  if (kind === "writing") return t.tests.about.writing(shapeOf(spec, "writing").writingTasks?.length ?? 0);
+  return t.tests.about[kind];
+}
+
 export function TestPage({ test, state }: { test: OnlineTestItem; state: PageState }) {
   const t = useT();
   const lang = useLang();
@@ -63,7 +80,7 @@ export function TestPage({ test, state }: { test: OnlineTestItem; state: PageSta
             {t.kind[test.kind]}
           </span>
           <h1 className="mt-3 text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-zinc-950 sm:text-[36px]">{test.title}</h1>
-          <p className="mt-4 max-w-xl text-[16px] leading-relaxed text-zinc-600">{t.tests.about[test.kind]}</p>
+          <p className="mt-4 max-w-xl text-[16px] leading-relaxed text-zinc-600">{about(t, test.kind)}</p>
 
           <dl className={cx(card, "mt-6 grid grid-cols-3")}>
             {[

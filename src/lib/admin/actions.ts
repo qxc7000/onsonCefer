@@ -170,6 +170,39 @@ export async function updatePaper(formData: FormData) {
   refresh(id);
 }
 
+/**
+ * Offer this paper as the free sample, or stop offering it.
+ *
+ * One at a time: two free samples is a menu, and the point of a sample
+ * is to show somebody what the real thing feels like. Turning one on
+ * turns the others off, in one transaction.
+ */
+export async function setFreeSample(formData: FormData) {
+  await requireSuperAdmin();
+  const id = String(formData.get("id"));
+  const on = String(formData.get("on")) === "true";
+
+  await prisma.$transaction(async (tx) => {
+    if (on) await tx.paper.updateMany({ where: { freeSample: true }, data: { freeSample: false } });
+    await tx.paper.update({ where: { id }, data: { freeSample: on } });
+  });
+
+  refresh(id);
+  revalidatePath("/sample");
+  revalidatePath("/tests");
+  revalidatePath("/");
+}
+
+/** Put a paper in front of the teachers, or take it back. Drafts included. */
+export async function setForReview(formData: FormData) {
+  await requireSuperAdmin();
+  const id = String(formData.get("id"));
+  const on = String(formData.get("on")) === "true";
+  await prisma.paper.update({ where: { id }, data: { forReview: on } });
+  refresh(id);
+  revalidatePath("/teach");
+}
+
 /** Publishing is refused while the paper still has errors. */
 export async function setPublished(formData: FormData) {
   await requireSuperAdmin();

@@ -81,6 +81,18 @@ model Paper {
   /// database cannot, because it is a partial uniqueness rule.
   inUse Boolean @default(false)
 
+  /// Anyone may sit this one, free, without booking or logging in.
+  ///
+  /// It is a shop window rather than a product: nothing is stored, no
+  /// attempt is created, and it never reaches a result, the marking queue
+  /// or a teacher. It is also never offered for sale, so it carries no
+  /// price and takes no seat.
+  freeSample Boolean @default(false)
+
+  /// Waiting on a teacher to read it before it is trusted. Drafts
+  /// included — reviewing is what happens before publishing.
+  forReview Boolean @default(false)
+
   @@index([skill, published])
   @@index([exam, skill, inUse])
 }

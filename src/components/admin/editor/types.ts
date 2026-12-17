@@ -52,6 +52,10 @@ export type Paper = {
   published: boolean;
   /** The paper a new sitting of this section is given. */
   inUse: boolean;
+  /** Offered free to anyone, without booking. */
+  freeSample: boolean;
+  /** Waiting on a teacher to read it. */
+  forReview: boolean;
   exam: ExamId;
   skill: SkillId;
   parts: Part[];

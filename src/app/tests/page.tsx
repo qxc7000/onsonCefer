@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { SampleCta } from "@/components/online/SampleCta";
 import { TestList, type OnlineTestItem } from "@/components/online/TestList";
 import { SiteFooter, SiteHeader } from "@/components/site/chrome";
 import { currentStudentId } from "@/lib/auth/web-session";
 import { catalog } from "@/lib/booking/catalog";
 import { statusByTest } from "@/lib/booking/mine";
+import { hasFreeSample } from "@/lib/booking/sample";
 import { getSettings } from "@/lib/booking/settings";
 import type { TestKind } from "@/lib/i18n/dict";
 
@@ -18,7 +20,11 @@ export const dynamic = "force-dynamic";
 export default async function TestsPage() {
   const studentId = await currentStudentId();
   const settings = await getSettings();
-  const [items, mine] = await Promise.all([catalog(settings), statusByTest(studentId)]);
+  const [items, mine, sample] = await Promise.all([
+    catalog(settings),
+    statusByTest(studentId),
+    hasFreeSample(),
+  ]);
 
   const tests: OnlineTestItem[] = items.map((item) => ({
     id: item.id,
@@ -36,6 +42,7 @@ export default async function TestsPage() {
       <SiteHeader />
       <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10 sm:py-14">
         <TestList tests={tests} />
+        {sample ? <SampleCta className="mt-8" /> : null}
       </main>
       <SiteFooter />
     </div>

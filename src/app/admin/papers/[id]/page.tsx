@@ -61,6 +61,8 @@ export default async function PaperPage({
         seconds: row.seconds,
         published: row.published,
         inUse: row.inUse,
+        freeSample: row.freeSample,
+        forReview: row.forReview,
         exam: domain.exam,
         skill: domain.skill,
         problems,

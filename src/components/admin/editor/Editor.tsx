@@ -22,6 +22,8 @@ import {
   saveOptions,
   saveParagraphs,
   markPaperInUse,
+  setFreeSample,
+  setForReview,
   setPublished,
   unpublishPaper,
   updateGroup,
@@ -619,6 +621,18 @@ function Settings({
   const [busy, setBusy] = useState<null | "unpublish" | "inuse">(null);
   const [error, setError] = useState<string | null>(null);
 
+  /** The two flags that are a single on-or-off and save as they are pressed. */
+  const flag = async (action: (data: FormData) => Promise<void>, id: string, on: boolean) => {
+    const body = new FormData();
+    body.set("id", id);
+    body.set("on", String(on));
+    try {
+      await action(body);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That didn't work.");
+    }
+  };
+
   const run = async (what: "unpublish" | "inuse") => {
     setBusy(what);
     setError(null);
@@ -670,6 +684,30 @@ function Settings({
 
         <Field label="Duration" hint="Set by the exam spec.">
           <input className="input" value={`${minutes} minutes`} disabled readOnly />
+        </Field>
+
+        {/* Both work on a draft: a sample has to be published to be
+            offered, but a review happens before publishing, which is the
+            whole reason to review. */}
+        <Field
+          label="Free sample"
+          hint="Anyone can sit it, free, with no booking. Nothing is saved. Only one paper at a time."
+        >
+          <Toggle
+            on={paper.freeSample}
+            disabled={!live}
+            label={paper.freeSample ? "Offered as the free sample" : "Not the free sample"}
+            onToggle={() => void flag(setFreeSample, paper.id, !paper.freeSample)}
+          />
+          {!live && <p className="sm muted mt-1">Publish it first — a sample has to be live to be offered.</p>}
+        </Field>
+
+        <Field label="For review" hint="Puts it in the teachers' review list. Drafts included.">
+          <Toggle
+            on={paper.forReview}
+            label={paper.forReview ? "With the teachers" : "Not sent for review"}
+            onToggle={() => void flag(setForReview, paper.id, !paper.forReview)}
+          />
         </Field>
 
         <div className="ft">
@@ -921,3 +959,36 @@ const More = () => (
     <circle cx="19" cy="12" r="1" />
   </svg>
 );
+
+/**
+ * A single on-or-off that saves the moment it is pressed.
+ *
+ * No Save button, because there is nothing to compose: the state after
+ * the press is the whole of what was meant. The label says what is true
+ * now rather than what pressing would do, so a glance answers "is this
+ * the sample?" without reading the button.
+ */
+function Toggle({
+  on,
+  label,
+  disabled,
+  onToggle,
+}: {
+  on: boolean;
+  label: string;
+  disabled?: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      disabled={disabled}
+      onClick={onToggle}
+      className={`btn sm ${on ? "pri" : "out"}`}
+    >
+      {label}
+    </button>
+  );
+}

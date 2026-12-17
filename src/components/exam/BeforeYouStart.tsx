@@ -13,9 +13,13 @@ import type { TestKind } from "@/lib/i18n/dict";
 export function BeforeYouStart({
   test,
   start,
+  sample = false,
 }: {
   test: { id: string; kind: TestKind; title: string; minutes: number };
   start: () => Promise<void>;
+  /** There is a free sample to try first. Shown because this is the last
+   *  screen before a paid test is spent, and there are no refunds. */
+  sample?: boolean;
 }) {
   const t = useT();
   const [ready, setReady] = useState(false);
@@ -70,6 +74,11 @@ export function BeforeYouStart({
         <Link href={`/tests/${test.id}`} className={buttonClass("ghost", "lg")}>
           {t.start.notYet}
         </Link>
+        {sample ? (
+          <Link href="/sample" className={buttonClass("outline", "lg")}>
+            {t.sample.cta}
+          </Link>
+        ) : null}
         <form
           action={async () => {
             setBusy(true);

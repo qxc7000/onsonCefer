@@ -4,6 +4,7 @@ import { SiteFooter, SiteHeader } from "@/components/site/chrome";
 import { currentStudentId } from "@/lib/auth/web-session";
 import { catalogItem } from "@/lib/booking/catalog";
 import { stateOfTest } from "@/lib/booking/mine";
+import { hasFreeSample } from "@/lib/booking/sample";
 import { getSettings } from "@/lib/booking/settings";
 import type { TestKind } from "@/lib/i18n/dict";
 import { start } from "./actions";
@@ -42,6 +43,7 @@ export default async function StartPage({ params }: { params: Promise<{ id: stri
             minutes: item.minutes,
           }}
           start={start.bind(null, id)}
+          sample={await hasFreeSample()}
         />
       </main>
       <SiteFooter />

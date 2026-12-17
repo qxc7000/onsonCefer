@@ -6,6 +6,8 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, CheckCircle2, Headphones, MapPin, Mic, PenLine, Send } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { buttonClass, cx } from "@/components/ui/button-styles";
+import { SampleCta } from "@/components/online/SampleCta";
+import { hasFreeSample } from "@/lib/booking/sample";
 import { getSettings } from "@/lib/booking/settings";
 import { getT } from "@/lib/i18n/server";
 import type { TestKind } from "@/lib/i18n/dict";
@@ -23,6 +25,7 @@ const wrap = "mx-auto max-w-6xl px-6";
 
 export async function Hero() {
   const t = await getT();
+  const sample = await hasFreeSample();
   return (
     <section className="relative overflow-hidden border-b border-zinc-950/[0.06]">
       {/* faint grid, fading out downwards */}
@@ -50,6 +53,7 @@ export async function Hero() {
             <a href="#how" className={buttonClass("outline", "xl")}>
               {t.site.hero.how}
             </a>
+            {sample ? <SampleCta compact className="h-11 px-5 text-[15px]" /> : null}
           </div>
           <dl style={d(320)} className="hero-in mt-12 grid max-w-md grid-cols-3 gap-6 border-t border-zinc-950/[0.08] pt-6">
             {[
