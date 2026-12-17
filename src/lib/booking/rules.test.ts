@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BOOKING_DAYS,
+  acceptsScreenshot,
   CODE_ALPHABET,
   attemptsAllowed,
   attemptsLeft,
@@ -12,6 +13,7 @@ import {
   isCode,
   isDayKey,
   isFullName,
+  isOpen,
   isPhone,
   isTime,
   normalisePhone,
@@ -179,6 +181,27 @@ describe("who may move a booking where", () => {
 
   it("lets the desk confirm a cash payment with no screenshot", () => {
     expect(canMove("AWAITING_PAYMENT", "CONFIRMED", "owner")).toBe(true);
+  });
+});
+
+describe("a booking that is still open", () => {
+  it("is one waiting to be paid for, or one that was refused", () => {
+    // These are the two a student would otherwise book a second time,
+    // ending up competing with themselves for the last seat.
+    expect(isOpen("AWAITING_PAYMENT")).toBe(true);
+    expect(isOpen("REJECTED")).toBe(true);
+    for (const s of ["CHECKING", "CONFIRMED", "EXPIRED", "CANCELLED"] as Status[]) {
+      expect(isOpen(s)).toBe(false);
+    }
+  });
+
+  it("is the same two a screenshot may be sent against", () => {
+    expect(acceptsScreenshot("AWAITING_PAYMENT")).toBe(true);
+    expect(acceptsScreenshot("REJECTED")).toBe(true);
+    // Already checking, or already decided: a new picture changes nothing.
+    for (const s of ["CHECKING", "CONFIRMED", "EXPIRED", "CANCELLED"] as Status[]) {
+      expect(acceptsScreenshot(s)).toBe(false);
+    }
   });
 });
 
