@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { ProfilePage } from "@/components/auth/ProfilePage";
+import { WelcomeToast } from "@/components/auth/WelcomeToast";
+import { MyTests } from "@/components/online/MyTests";
+import { myBookings } from "@/lib/booking/mine";
 import { SiteFooter, SiteHeader } from "@/components/site/chrome";
 import { getAccount, currentStudentId } from "@/lib/auth/web-session";
 import { prisma } from "@/lib/db/client";
@@ -30,6 +34,7 @@ export default async function Profile() {
     select: { createdAt: true },
   });
   const results = await resultsFor(studentId);
+  const bookings = await myBookings(studentId);
 
   return (
     <div className="flex min-h-screen flex-col bg-zinc-50/70 text-zinc-900">
@@ -39,10 +44,14 @@ export default async function Profile() {
           account={account}
           since={longDate(student?.createdAt ?? new Date())}
           results={results}
+          tests={<MyTests rows={bookings} />}
           logout={logout}
         />
       </main>
       <SiteFooter />
+      <Suspense>
+        <WelcomeToast name={account.name.split(" ")[0]} />
+      </Suspense>
     </div>
   );
 }

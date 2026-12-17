@@ -5,9 +5,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { safeNext } from "@/lib/auth/login-token";
+import { useT } from "@/lib/i18n/client";
+import { LoginHelp } from "./LoginHelp";
 import { TelegramLogin, type LoginActions } from "./TelegramLogin";
 
 export function LoginPage({ actions, next }: { actions: LoginActions; next: string }) {
+  const t = useT();
   const router = useRouter();
   // Only same-site paths, so ?next= can't send anyone elsewhere. The
   // server checks it too, with this same rule — neither side is trusted
@@ -18,16 +21,20 @@ export function LoginPage({ actions, next }: { actions: LoginActions; next: stri
       <TelegramLogin
         actions={actions}
         onDone={() => {
-          router.replace(target);
+          // ?welcome=1 so the page they land on can say hello, and refresh
+          // so the header shows their avatar straight away rather than
+          // after the next navigation.
+          router.replace(target + (target.includes("?") ? "&" : "?") + "welcome=1");
           router.refresh();
         }}
       />
       <p className="mt-6 max-w-sm text-center text-[13px] leading-relaxed text-zinc-500">
-        Logging in lets you pay for tests, take them online and see your results. Nothing is posted to your Telegram.{" "}
+        {t.login.why}{" "}
         <Link href="/faq" className="font-medium text-zinc-800 underline-offset-4 hover:underline">
-          Questions?
+          {t.site.faq.title}
         </Link>
       </p>
+      <LoginHelp />
     </div>
   );
 }

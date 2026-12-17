@@ -29,12 +29,24 @@ export function WritingOnPaper({
   onFinish,
   candidate,
   resume,
+  secondsLeft,
+  atHome = false,
   onExpired,
 }: {
   paper: ReadingPaper;
   onFinish: () => void | Promise<void>;
   /** The student's name, shown in the top bar. */
   candidate?: string;
+  /**
+   * Sat at home rather than at the centre.
+   *
+   * The paper is the same and the clock is the same; what changes is what
+   * happens at the end. At the centre they hand the sheets to the desk;
+   * at home they photograph them, so the closing words have to say so.
+   */
+  atHome?: boolean;
+  /** The clock when resuming at home, where there is no resume object. */
+  secondsLeft?: number;
   /**
    * Picking the section up again. Nothing is typed here, so only the clock
    * has to survive — and it comes from the server, not the browser.
@@ -68,7 +80,7 @@ export function WritingOnPaper({
     }
   }, [onFinish]);
 
-  const [remaining] = useExamClock(resume ? resume.secondsLeft : paper.seconds, phase === "running", finish);
+  const [remaining] = useExamClock(resume?.secondsLeft ?? secondsLeft ?? paper.seconds, phase === "running", finish);
 
   // Already over when the page loaded. Hand in and move on rather than
   // sitting on a dead screen.

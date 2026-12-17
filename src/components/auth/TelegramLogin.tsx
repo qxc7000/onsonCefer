@@ -21,6 +21,7 @@ import { buttonClass, cx } from "@/components/ui/button-styles";
 // The states themselves are defined once, beside the rules that move a
 // code between them, so the screen and the server cannot disagree.
 import type { LoginStatus } from "@/lib/auth/login-token";
+import { useT } from "@/lib/i18n/client";
 
 export type { LoginStatus };
 
@@ -44,8 +45,8 @@ function isPhone() {
 export function TelegramLogin({
   actions,
   size = "md",
-  title = "Log in with Telegram",
-  intro = "No password. We only get your name and username from Telegram.",
+  title,
+  intro,
   onDone,
 }: {
   actions: LoginActions;
@@ -56,6 +57,9 @@ export function TelegramLogin({
   /** Called once after a confirmed login (navigate or refresh here). */
   onDone: (name?: string) => void;
 }) {
+  const t = useT();
+  const heading = title ?? t.login.title;
+  const lead = intro ?? t.login.intro;
   const [code, setCode] = useState<{ token: string; url: string; expiresAt: number } | null>(null);
   const [status, setStatus] = useState<LoginStatus>("pending");
   const [name, setName] = useState<string | undefined>();
@@ -102,8 +106,8 @@ export function TelegramLogin({
     } catch (e) {
       setError(
         e instanceof Error && e.message === "not-configured"
-          ? "Telegram login isn't set up yet."
-          : "Couldn't make a login code. Check the internet and try again.",
+          ? t.login.notSetUp
+          : t.login.noCode,
       );
     }
   }, []);
@@ -188,7 +192,7 @@ export function TelegramLogin({
 
   if (status === "confirmed") {
     return (
-      <Shell big={big} title="You're logged in" intro={name ? `Welcome, ${name}.` : "One moment…"}>
+      <Shell big={big} title={t.login.loggedIn} intro={name ? t.login.welcome(name) : t.login.oneMoment}>
         <div className="grid place-items-center py-8">
           <span className="ui-rise grid size-14 place-items-center rounded-full bg-blue-600 text-white shadow-[0_8px_20px_-6px_rgb(37_99_235/0.6)]">
             <Check className="size-7" strokeWidth={2.5} />
@@ -198,7 +202,7 @@ export function TelegramLogin({
             in this app is allowed to be a dead end. */}
         {stuck ? (
           <button type="button" onClick={() => api.current.onDone(name)} className={buttonClass("primary", "md", "w-full")}>
-            Continue
+            {t.login.continue}
           </button>
         ) : null}
       </Shell>
@@ -206,13 +210,13 @@ export function TelegramLogin({
   }
 
   return (
-    <Shell big={big} title={title} intro={intro}>
+    <Shell big={big} title={heading} intro={lead}>
       {error ? (
         <div className="rounded-xl bg-red-50 p-4 text-sm text-red-700 ring-1 ring-inset ring-red-600/15">
           {error}
           <button type="button" onClick={() => void fresh()} className={buttonClass("outline", "md", "mt-3 w-full")}>
             <RefreshCw />
-            Try again
+            {t.common.tryAgain}
           </button>
         </div>
       ) : status === "seen" ? (
@@ -221,20 +225,20 @@ export function TelegramLogin({
           <span className="mx-auto grid size-12 place-items-center rounded-full bg-blue-50 text-blue-600 ring-1 ring-inset ring-blue-600/15">
             <Smartphone className="size-6" />
           </span>
-          <p className="mt-4 text-[17px] font-semibold text-zinc-950">Check Telegram</p>
+          <p className="mt-4 text-[17px] font-semibold text-zinc-950">{t.login.checkTelegram}</p>
           <p className="mt-1 text-sm text-zinc-500">
             Tap <b className="font-semibold text-zinc-900">Yes, log me in</b> in the bot. This screen continues by itself.
           </p>
           <p className="mt-5 inline-flex items-center gap-2 text-[13px] text-zinc-400">
             <Loader2 className="size-3.5 animate-spin" />
-            Waiting for Telegram
+            {t.login.waiting}
           </p>
         </div>
       ) : (
         <>
           {cancelled ? (
             <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-inset ring-amber-600/20">
-              Login cancelled in Telegram. Here&apos;s a new code if you want to try again.
+              {t.login.cancelled}
             </p>
           ) : null}
 
@@ -268,7 +272,7 @@ export function TelegramLogin({
               {big ? (
                 <button type="button" onClick={() => void fresh()} className={buttonClass("outline", "md", "mt-5")}>
                   <RefreshCw />
-                  New code
+                  {t.login.newCode}
                 </button>
               ) : (
                 <button
@@ -276,7 +280,7 @@ export function TelegramLogin({
                   onClick={() => setView("button")}
                   className="mt-4 text-[13px] font-medium text-zinc-500 underline-offset-4 hover:text-zinc-900 hover:underline"
                 >
-                  Telegram is on this device? Open it here
+                  {t.login.openHere}
                 </button>
               )}
             </div>
@@ -290,7 +294,7 @@ export function TelegramLogin({
                 className={buttonClass("primary", "xl", cx("w-full", !code && "pointer-events-none opacity-50"))}
               >
                 <Send />
-                Open Telegram
+                {t.login.openTelegram}
               </a>
               <p className="mt-3 text-center text-[13px] leading-relaxed text-zinc-500">
                 Tap <b className="font-semibold text-zinc-800">Start</b>, then <b className="font-semibold text-zinc-800">Yes, log me in</b>. Then
@@ -302,7 +306,7 @@ export function TelegramLogin({
                 className="mx-auto mt-4 flex items-center gap-1.5 text-[13px] font-medium text-zinc-500 underline-offset-4 hover:text-zinc-900 hover:underline"
               >
                 <QrCode className="size-3.5" />
-                Show a QR code instead
+                {t.login.showQr}
               </button>
             </div>
           )}
@@ -311,10 +315,10 @@ export function TelegramLogin({
             {code ? (
               <>
                 <span className="size-1.5 animate-pulse rounded-full bg-blue-500" />
-                Waiting · new code in {left}s
+                {t.login.newCodeIn(left)}
               </>
             ) : (
-              "Making a code…"
+              t.login.making
             )}
           </p>
         </>
