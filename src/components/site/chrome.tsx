@@ -1,39 +1,46 @@
-// Header, footer, logo and the phone booking bar for the public pages.
+// Header, footer and section headings for the public pages.
 // Server components: no "use client". Same look as the panel and the centre:
-// zinc neutrals, one blue, Geist.
+// zinc neutrals, one blue, Geist. Every word a student reads comes from the
+// dictionary — there are no English strings in this file.
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Send } from "lucide-react";
 import { logout } from "@/app/account-actions";
 import { AccountMenu } from "@/components/auth/AccountMenu";
+import { LanguageSwitch } from "@/components/i18n/Language";
 import { buttonClass } from "@/components/ui/button-styles";
 import { getAccount } from "@/lib/auth/web-session";
-import { bookHref } from "@/content/site";
-
+import { isTeacher } from "@/lib/teach/roles";
+import { getT } from "@/lib/i18n/server";
 import { Logo } from "./Logo";
 
 export { Logo };
 
-const links = [
-  { label: "The exam", href: "/#exam" },
-  { label: "How it works", href: "/#how" },
-  { label: "Results", href: "/#result" },
-  { label: "FAQ", href: "/faq" },
-];
-
 /**
- * `showTests` stays off until the online tests exist: a "My tests" link to
- * a page that is not built yet is worse than no link at all.
+ * The public header.
+ *
+ * Booking is a button here rather than a link in the nav, because booking
+ * is the thing the site is for. It stays visible on a phone, where the
+ * nav itself collapses.
  */
 export async function SiteHeader() {
+  const t = await getT();
   const account = await getAccount();
+  const teacher = await isTeacher();
+
+  const links = [
+    { label: t.site.nav.exam, href: "/#exam" },
+    { label: t.site.nav.how, href: "/#how" },
+    { label: t.site.nav.results, href: "/#result" },
+    { label: t.site.nav.faq, href: "/faq" },
+  ];
+
   return (
     <header className="sticky top-0 z-40 border-b border-zinc-950/[0.06] bg-white/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-6">
-        <Link href="/" aria-label="CeferMock, home" className="rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-blue-500/40">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-6">
+        <Link href="/" aria-label="CeferMock" className="rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-blue-500/40">
           <Logo />
         </Link>
-        <nav aria-label="Main" className="hidden items-center gap-0.5 md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-0.5 lg:flex">
           {links.map((l) => (
             <Link
               key={l.href}
@@ -45,54 +52,38 @@ export async function SiteHeader() {
           ))}
         </nav>
         <div className="flex-1" />
-        <Link href="/faq" className={buttonClass("ghost", "sm", "md:hidden")}>
-          FAQ
+        <LanguageSwitch className="max-sm:hidden" />
+        <Link href="/book" className={buttonClass("primary", "sm")}>
+          {t.nav.book}
         </Link>
         {/* On phones too: the only way to reach a profile or log out. */}
-        <AccountMenu account={account} logout={logout} showTests={false} />
-        <a href={bookHref} className={buttonClass("primary", "sm", "max-md:hidden")}>
-          <Send />
-          Book on Telegram
-        </a>
+        <AccountMenu account={account} logout={logout} showTests teacher={teacher} />
       </div>
     </header>
   );
 }
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const t = await getT();
   return (
-    <footer className="border-t border-zinc-950/[0.06] bg-white pb-24 md:pb-0">
+    <footer className="border-t border-zinc-950/[0.06] bg-white">
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-10 md:flex-row md:items-start md:justify-between">
         <div className="max-w-sm">
           <Logo />
-          <p className="mt-4 text-[13px] leading-relaxed text-zinc-500">
-            Independent mock exams in the Multilevel format. Not affiliated with the agency that runs the exam. Mock
-            scores are not official results.
-          </p>
+          <p className="mt-4 text-[13px] leading-relaxed text-zinc-500">{t.site.footer.about}</p>
+          <LanguageSwitch className="mt-5 sm:hidden" />
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-2.5 text-sm">
-          <Link href="/#exam" className="text-zinc-600 hover:text-zinc-950">The exam</Link>
-          <a href={bookHref} className="text-zinc-600 hover:text-zinc-950">Book a seat</a>
-          <Link href="/#how" className="text-zinc-600 hover:text-zinc-950">How it works</Link>
-          <Link href="/faq" className="text-zinc-600 hover:text-zinc-950">FAQ</Link>
-          <Link href="/#result" className="text-zinc-600 hover:text-zinc-950">Results</Link>
-          <Link href="/admin/login" className="text-zinc-400 hover:text-zinc-950">Staff sign in</Link>
+          <Link href="/#exam" className="text-zinc-600 hover:text-zinc-950">{t.site.footer.exam}</Link>
+          <Link href="/book" className="text-zinc-600 hover:text-zinc-950">{t.site.footer.book}</Link>
+          <Link href="/#how" className="text-zinc-600 hover:text-zinc-950">{t.site.footer.how}</Link>
+          <Link href="/faq" className="text-zinc-600 hover:text-zinc-950">{t.site.footer.faq}</Link>
+          <Link href="/#result" className="text-zinc-600 hover:text-zinc-950">{t.site.footer.results}</Link>
+          <Link href="/admin/login" className="text-zinc-400 hover:text-zinc-950">{t.site.footer.staff}</Link>
         </nav>
       </div>
       <div className="mx-auto max-w-6xl px-6 pb-8 text-xs text-zinc-400">© {new Date().getFullYear()} CeferMock</div>
     </footer>
-  );
-}
-
-/** Phones only: booking is always one tap away. */
-export function BookBar() {
-  return (
-    <div className="fixed inset-x-4 bottom-4 z-50 md:hidden">
-      <a href={bookHref} className={buttonClass("primary", "xl", "w-full rounded-xl shadow-[0_12px_28px_-8px_rgb(37_99_235/0.55)]")}>
-        <Send />
-        Book on Telegram
-      </a>
-    </div>
   );
 }
 

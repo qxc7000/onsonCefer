@@ -1,5 +1,8 @@
 import { Geist, Source_Serif_4 } from "next/font/google";
 import type { Metadata } from "next";
+import { LanguageGate } from "@/components/i18n/Language";
+import { LangProvider } from "@/lib/i18n/client";
+import { chosenLang, getLang } from "@/lib/i18n/server";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -34,13 +37,24 @@ const serif = Source_Serif_4({
   display: "swap",
 });
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Uzbek until somebody says otherwise, and the gate asks the first time.
+  // Both of its buttons close it, so it can never be the thing a visitor
+  // is stuck behind.
+  const chosen = await chosenLang();
+  const lang = await getLang();
+
   return (
     // The admin layout's script writes its theme classes onto <html> before
     // the first paint, which React cannot know about when it renders on the
     // server. Without this it reports a mismatch and repaints — the flicker.
-    <html lang="en" className={`h-full antialiased ${sans.variable} ${serif.variable}`} suppressHydrationWarning>
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang={lang} className={`h-full antialiased ${sans.variable} ${serif.variable}`} suppressHydrationWarning>
+      <body className="min-h-full flex flex-col">
+        <LangProvider lang={lang}>
+          {children}
+          <LanguageGate show={chosen === null} />
+        </LangProvider>
+      </body>
     </html>
   );
 }

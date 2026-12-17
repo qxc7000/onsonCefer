@@ -2,6 +2,7 @@
 
 import { StatusPage } from "@/components/site/StatusPage";
 import { buttonClass } from "@/components/ui/button-styles";
+import { useT } from "@/lib/i18n/client";
 import { logout } from "./account-actions";
 
 /**
@@ -12,17 +13,18 @@ import { logout } from "./account-actions";
  * longer make sense of. Both are here so neither needs the desk.
  */
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const t = useT();
   return (
     <StatusPage
-      title="Something went wrong"
-      text={`Reload the page. If it keeps happening, log out and in again — or tell the desk${error.digest ? ` and show them this code: ${error.digest}` : ""}.`}
+      title={t.site.error.title}
+      text={`${t.site.error.body}${error.digest ? ` (${error.digest})` : ""}`}
     >
       <button type="button" onClick={reset} className={buttonClass("primary", "md")}>
-        Reload
+        {t.site.error.reload}
       </button>
       <form action={logout}>
         <button type="submit" className={buttonClass("outline", "md")}>
-          Log out
+          {t.nav.logout}
         </button>
       </form>
     </StatusPage>

@@ -23,9 +23,6 @@ import {
   type Status,
 } from "./rules";
 
-/** 2026-12-17 is a Thursday. 09:00 in Tashkent is 04:00 UTC. */
-const THU_09_TASHKENT = new Date("2026-12-17T04:00:00.000Z");
-
 /** Monday first, so index 3 is Thursday. */
 function week(day: number, times: string[]): string[][] {
   const w: string[][] = [[], [], [], [], [], [], []];

@@ -3,10 +3,12 @@
 // The two product pictures (the centre screen and the Telegram result) are
 // drawn from the real screens and marked "Example".
 import Link from "next/link";
-import { ArrowRight, BookOpen, CheckCircle2, Clock, Headphones, MapPin, Mic, PenLine, Phone, Send } from "lucide-react";
+import { ArrowRight, BookOpen, CheckCircle2, Headphones, MapPin, Mic, PenLine, Send } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { buttonClass, cx } from "@/components/ui/button-styles";
-import { bookHref, site, telegramLabel } from "@/content/site";
+import { getSettings } from "@/lib/booking/settings";
+import { getT } from "@/lib/i18n/server";
+import type { TestKind } from "@/lib/i18n/dict";
 import { Logo, SectionHead } from "./chrome";
 import { Reveal } from "./reveal";
 import { ChatScene, ExamScene, QrScene, ResultScene } from "./steps";
@@ -19,7 +21,8 @@ const wrap = "mx-auto max-w-6xl px-6";
 
 /* ---------------------------------------------------------------- hero */
 
-export function Hero() {
+export async function Hero() {
+  const t = await getT();
   return (
     <section className="relative overflow-hidden border-b border-zinc-950/[0.06]">
       {/* faint grid, fading out downwards */}
@@ -31,30 +34,28 @@ export function Hero() {
         <div>
           <p style={d(0)} className="hero-in inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-[13px] font-medium text-zinc-600 shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/10">
             <span className="size-1.5 rounded-full bg-blue-600" />
-            Multilevel CEFR mock exam
+            {t.site.hero.badge}
           </p>
           <h1 style={d(80)} className="hero-in mt-6 max-w-xl text-[40px] font-semibold leading-[1.04] tracking-[-0.035em] text-zinc-950 sm:text-[58px]">
-            Sit the Multilevel before the real one.
+            {t.site.hero.title}
           </h1>
           <p style={d(160)} className="hero-in mt-5 max-w-lg text-[17px] leading-relaxed text-zinc-600">
-            A full mock {site.city ? `at our centre in ${site.city}` : "at our centre"}, with the same parts and timing as
-            the real exam. Your scores and level come to your Telegram.
+            {t.site.hero.body}
           </p>
           <div style={d(240)} className="hero-in mt-8 flex flex-wrap gap-3">
-            <a href={bookHref} className={buttonClass("primary", "xl")}>
-              <Send />
-              Book on Telegram
-            </a>
-            <a href="#how" className={buttonClass("outline", "xl")}>
-              How it works
+            <Link href="/book" className={buttonClass("primary", "xl")}>
+              {t.site.hero.book}
               <ArrowRight />
+            </Link>
+            <a href="#how" className={buttonClass("outline", "xl")}>
+              {t.site.hero.how}
             </a>
           </div>
           <dl style={d(320)} className="hero-in mt-12 grid max-w-md grid-cols-3 gap-6 border-t border-zinc-950/[0.08] pt-6">
             {[
-              ["4", "sections, in exam order"],
-              ["0–75", "score for each section"],
-              ["B1–C1", "your level"],
+              ["4", t.site.hero.statSections],
+              ["0–75", t.site.hero.statScore],
+              ["B1–C1", t.site.hero.statLevel],
             ].map(([v, l]) => (
               <div key={l}>
                 <dt className="sr-only">{l}</dt>
@@ -71,33 +72,34 @@ export function Hero() {
   );
 }
 
-function HeroVisual() {
+async function HeroVisual() {
+  const t = await getT();
   const sections = [
-    { icon: Headphones, name: "Listening", note: "35 questions" },
-    { icon: BookOpen, name: "Reading", note: "60 minutes", on: true },
-    { icon: PenLine, name: "Writing", note: "On paper" },
-    { icon: Mic, name: "Speaking", note: "8 questions" },
+    { icon: Headphones, name: "Listening", note: t.tests.count(35, "questions") },
+    { icon: BookOpen, name: "Reading", note: t.common.minutes(60), on: true },
+    { icon: PenLine, name: "Writing", note: t.site.exam.onPaper },
+    { icon: Mic, name: "Speaking", note: t.tests.count(8, "questions") },
   ];
   return (
     <div className="relative mx-auto w-full max-w-[470px] pb-40">
       {/* the centre screen */}
       <div style={d(200)} className={cx(card, "hero-pop overflow-hidden shadow-[0_1px_2px_rgb(15_23_42/0.04),0_30px_60px_-20px_rgb(15_23_42/0.18)]")}>
         <div className="flex items-center justify-between border-b border-zinc-950/[0.06] px-5 py-3.5">
-          <Logo sub="Mock exam centre" />
-          <span className="text-xs font-medium text-zinc-400">Not you? Log out</span>
+          <Logo sub={t.site.hero.centreTitle} />
+          <span className="text-xs font-medium text-zinc-400">{t.site.hero.notYou}</span>
         </div>
         <div className="px-5 pb-6 pt-5">
-          <p className="text-xl font-semibold tracking-[-0.02em] text-zinc-950">Hi, Aziz</p>
-          <p className="mt-0.5 text-sm text-zinc-500">Which mock are you taking today?</p>
+          <p className="text-xl font-semibold tracking-[-0.02em] text-zinc-950">{t.site.hero.hi("Aziz")}</p>
+          <p className="mt-0.5 text-sm text-zinc-500">{t.site.hero.whichMock}</p>
           <div className="mt-4 flex items-center gap-3 rounded-lg px-3 py-2.5 ring-1 ring-zinc-950/10">
             <CheckCircle2 className="size-4 text-zinc-400" />
             <span className="flex-1">
-              <span className="block text-sm font-medium text-zinc-900">Full mock</span>
-              <span className="block text-xs text-zinc-500">All four sections</span>
+              <span className="block text-sm font-medium text-zinc-900">{t.kind.full}</span>
+              <span className="block text-xs text-zinc-500">{t.site.hero.allFour}</span>
             </span>
             <span className="size-4 rounded-full ring-1 ring-zinc-950/15" />
           </div>
-          <p className="my-3 text-center text-[10px] font-semibold tracking-[0.12em] text-zinc-400">OR ONE SECTION</p>
+          <p className="my-3 text-center text-[10px] font-semibold tracking-[0.12em] text-zinc-400">{t.site.hero.orOne}</p>
           <div className="grid grid-cols-2 gap-2">
             {sections.map((s) => (
               <div
@@ -115,7 +117,7 @@ function HeroVisual() {
               </div>
             ))}
           </div>
-          <div className={buttonClass("primary", "lg", "mt-4 w-full")}>Start</div>
+          <div className={buttonClass("primary", "lg", "mt-4 w-full")}>{t.site.hero.start}</div>
         </div>
       </div>
 
@@ -127,7 +129,8 @@ function HeroVisual() {
   );
 }
 
-function TelegramResult() {
+async function TelegramResult() {
+  const t = await getT();
   const rows = [
     ["Listening", 58],
     ["Reading", 60],
@@ -140,10 +143,10 @@ function TelegramResult() {
         <span className="grid size-7 place-items-center rounded-full bg-blue-600 text-white">
           <Send className="size-3.5" />
         </span>
-        <span className="flex-1 text-[13px] font-semibold text-zinc-950">CeferMock bot</span>
-        <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium text-zinc-500">Example</span>
+        <span className="flex-1 text-[13px] font-semibold text-zinc-950">{t.site.hero.bot}</span>
+        <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium text-zinc-500">{t.site.result.example}</span>
       </div>
-      <p className="mt-3 text-[13px] font-medium text-zinc-900">Your mock result is ready.</p>
+      <p className="mt-3 text-[13px] font-medium text-zinc-900">{t.site.result.ready}</p>
       <dl className="mt-2 space-y-1 text-[13px]">
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between">
@@ -153,7 +156,7 @@ function TelegramResult() {
         ))}
       </dl>
       <div className="mt-2.5 flex items-center justify-between border-t border-zinc-950/[0.06] pt-2.5">
-        <span className="text-[13px] text-zinc-500">Level</span>
+        <span className="text-[13px] text-zinc-500">{t.site.result.level}</span>
         <span className="text-lg font-semibold tracking-[-0.02em] text-zinc-950">B2</span>
       </div>
     </div>
@@ -162,61 +165,72 @@ function TelegramResult() {
 
 /* ---------------------------------------------------------------- the exam */
 
-const SECTIONS = [
+type Row = [key: "parts" | "questions" | "tasks" | "where" | "time", value: string];
+
+/**
+ * The facts of the format. The numbers are the exam's and stay as they
+ * are; only the labels around them are translated.
+ */
+const SECTIONS: { icon: typeof Headphones; name: string; rows: Row[]; marked: "computer" | "teacher" }[] = [
   {
     icon: Headphones,
     name: "Listening",
-    rows: [["Parts", "6"], ["Questions", "35"], ["Where", "Computer"]],
+    rows: [["parts", "6"], ["questions", "35"], ["where", "computer"]],
     marked: "computer",
   },
   {
     icon: BookOpen,
     name: "Reading",
-    rows: [["Parts", "5"], ["Questions", "35"], ["Time", "60 minutes"]],
+    rows: [["parts", "5"], ["questions", "35"], ["time", "60"]],
     marked: "computer",
   },
   {
     icon: PenLine,
     name: "Writing",
-    rows: [["Tasks", "1.1, 1.2 and 2"], ["Time", "60 minutes"], ["Where", "On paper, by hand"]],
+    rows: [["tasks", "1.1, 1.2, 2"], ["time", "60"], ["where", "paper"]],
     marked: "teacher",
   },
   {
     icon: Mic,
     name: "Speaking",
-    rows: [["Parts", "1.1, 1.2, 2 and 3"], ["Questions", "8"], ["Where", "Computer, recorded"]],
+    rows: [["parts", "1.1, 1.2, 2, 3"], ["questions", "8"], ["where", "recorded"]],
     marked: "teacher",
   },
-] as const;
+];
 
-export function Exam() {
+export async function Exam() {
+  const t = await getT();
+  // The three values that are words rather than numbers.
+  const value = (row: Row) =>
+    row[1] === "computer" ? t.site.exam.computer
+    : row[1] === "paper" ? t.site.exam.onPaper
+    : row[1] === "recorded" ? t.site.exam.onComputer
+    : row[0] === "time" ? t.common.minutes(Number(row[1]))
+    : row[1];
+
   return (
     <section id="exam" className="scroll-mt-16 border-b border-zinc-950/[0.06] bg-zinc-50/70 py-20 sm:py-28">
       <div className={wrap}>
         <Reveal>
-        <SectionHead
-          eyebrow="The exam"
-          title="The same four sections as the real exam"
-          text="Same order, same parts, same question types and timing. Take the full mock or any one section."
-        />
+          <SectionHead eyebrow={t.site.exam.eyebrow} title={t.site.exam.title} text={t.site.exam.body} />
         </Reveal>
         <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {SECTIONS.map((s, i) => (
-            <Reveal key={s.name} delay={i * 80} className={cx(card, "flex flex-col p-5")}>
+          {SECTIONS.map((sec, i) => (
+            <Reveal key={sec.name} delay={i * 80} className={cx(card, "flex flex-col p-5")}>
               <span className="grid size-9 place-items-center rounded-lg bg-blue-50 text-blue-600 ring-1 ring-inset ring-blue-600/10">
-                <s.icon className="size-[18px]" />
+                <sec.icon className="size-[18px]" />
               </span>
-              <h3 className="mt-4 text-[17px] font-semibold tracking-[-0.01em] text-zinc-950">{s.name}</h3>
+              <h3 className="mt-4 text-[17px] font-semibold tracking-[-0.01em] text-zinc-950">{sec.name}</h3>
               <dl className="mt-3 flex-1 divide-y divide-zinc-950/[0.06] text-sm">
-                {s.rows.map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-4 py-2">
-                    <dt className="text-zinc-500">{k}</dt>
-                    <dd className="text-right font-medium text-zinc-900">{v}</dd>
+                {sec.rows.map((row) => (
+                  <div key={row[0]} className="flex justify-between gap-4 py-2">
+                    <dt className="text-zinc-500">{t.site.exam[row[0]]}</dt>
+                    <dd className="text-right font-medium text-zinc-900">{value(row)}</dd>
                   </div>
                 ))}
               </dl>
               <p className="mt-3 text-[13px] text-zinc-500">
-                Marked by {s.marked === "computer" ? "the computer" : "a teacher"}
+                {sec.marked === "computer" ? t.site.exam.markedByComputer : t.site.exam.markedByTeacher}
               </p>
             </Reveal>
           ))}
@@ -228,31 +242,37 @@ export function Exam() {
 
 /* ---------------------------------------------------------------- how it works */
 
-const STEPS = [
-  { scene: ChatScene, title: "Book on Telegram", text: "Send us your name, the day you want and which sections. We reply with your time." },
-  { scene: QrScene, title: "Log in with a QR code", text: "At the centre, scan the code on the screen with Telegram. No password, no account." },
-  { scene: ExamScene, title: "Sit the exam", text: "Listening, Reading and Speaking on a computer. Writing on paper, like the real exam." },
-  { scene: ResultScene, title: "Get your result", text: "A teacher marks Writing and Speaking. Then all your scores come to your Telegram." },
-];
+const SCENES = [ChatScene, QrScene, ExamScene, ResultScene];
 
-export function How() {
+export async function How() {
+  const t = await getT();
+  const steps = [
+    { title: t.site.how.step1, text: t.site.how.step1body },
+    { title: t.site.how.step2, text: t.site.how.step2body },
+    { title: t.site.how.step3, text: t.site.how.step3body },
+    { title: t.site.how.step4, text: t.site.how.step4body },
+  ];
+
   return (
     <section id="how" className="scroll-mt-16 border-b border-zinc-950/[0.06] py-20 sm:py-28">
       <div className={wrap}>
         <Reveal>
-          <SectionHead eyebrow="How it works" title="From booking to your result" />
+          <SectionHead eyebrow={t.site.how.eyebrow} title={t.site.how.title} />
         </Reveal>
         <ol className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {STEPS.map((s, i) => (
-            <Reveal as="li" key={s.title} delay={i * 90} className={cx(card, "flex flex-col p-2.5")}>
-              <s.scene />
-              <div className="px-2.5 pb-2.5 pt-4">
-                <span className="text-[13px] font-medium tabular-nums text-blue-600">Step {i + 1}</span>
-                <h3 className="mt-1 text-[17px] font-semibold tracking-[-0.01em] text-zinc-950">{s.title}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-zinc-600">{s.text}</p>
-              </div>
-            </Reveal>
-          ))}
+          {steps.map((step, i) => {
+            const Scene = SCENES[i];
+            return (
+              <Reveal as="li" key={step.title} delay={i * 90} className={cx(card, "flex flex-col p-2.5")}>
+                <Scene />
+                <div className="px-2.5 pb-2.5 pt-4">
+                  <span className="text-[13px] font-medium tabular-nums text-blue-600">{t.site.booking.step(i + 1)}</span>
+                  <h3 className="mt-1 text-[17px] font-semibold tracking-[-0.01em] text-zinc-950">{step.title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-zinc-600">{step.text}</p>
+                </div>
+              </Reveal>
+            );
+          })}
         </ol>
       </div>
     </section>
@@ -267,7 +287,8 @@ const LEVELS = [
   ["B1", "38–50"],
 ];
 
-export function Result() {
+export async function Result() {
+  const t = await getT();
   const rows = [
     ["Listening", 58],
     ["Reading", 60],
@@ -279,9 +300,9 @@ export function Result() {
       <div className={cx(wrap, "grid items-center gap-14 lg:grid-cols-2")}>
         <Reveal>
           <SectionHead
-            eyebrow="Your result"
-            title="Four scores and your level"
-            text="Each section is scored from 0 to 75. The four are averaged into your level."
+            eyebrow={t.site.result.eyebrow}
+            title={t.site.result.title}
+            text={t.site.result.body}
           />
           <dl className={cx(card, "mt-8 max-w-sm divide-y divide-zinc-950/[0.06] px-5")}>
             {LEVELS.map(([l, r]) => (
@@ -291,18 +312,16 @@ export function Result() {
               </div>
             ))}
           </dl>
-          <p className="mt-4 max-w-sm text-[13px] leading-relaxed text-zinc-500">
-            You get the result once every section you sat is marked. Writing and Speaking are marked by a teacher.
-          </p>
+          <p className="mt-4 max-w-sm text-[13px] leading-relaxed text-zinc-500">{t.site.how.step4body}</p>
         </Reveal>
 
         <Reveal delay={120} className={cx(card, "mx-auto w-full max-w-md p-6 shadow-[0_1px_2px_rgb(15_23_42/0.04),0_30px_60px_-24px_rgb(15_23_42/0.18)]")}>
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-[15px] font-semibold text-zinc-950">Mock result</p>
-              <p className="mt-0.5 text-[13px] text-zinc-500">Aziz Karimov · Full mock</p>
+              <p className="text-[15px] font-semibold text-zinc-950">{t.site.result.ready}</p>
+              <p className="mt-0.5 text-[13px] text-zinc-500">Aziz Karimov · {t.kind.full}</p>
             </div>
-            <span className="rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-zinc-500">Example</span>
+            <span className="rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-zinc-500">{t.site.result.example}</span>
           </div>
           <div className="mt-6 space-y-4">
             {rows.map(([k, v], i) => (
@@ -325,11 +344,11 @@ export function Result() {
           </div>
           <div className="mt-6 flex items-end justify-between border-t border-zinc-950/[0.06] pt-5">
             <div>
-              <p className="text-[13px] text-zinc-500">Average</p>
+              <p className="text-[13px] text-zinc-500">{t.site.result.average}</p>
               <p className="text-lg font-semibold tabular-nums text-zinc-950">56</p>
             </div>
             <div className="text-right">
-              <p className="text-[13px] text-zinc-500">Level</p>
+              <p className="text-[13px] text-zinc-500">{t.site.result.level}</p>
               <p className="text-[34px] font-semibold leading-none tracking-[-0.03em] text-zinc-950">B2</p>
             </div>
           </div>
@@ -353,52 +372,47 @@ function InfoRow({ icon, label, children }: { icon: ReactNode; label: string; ch
   );
 }
 
-export function Book() {
+export async function Book() {
+  const t = await getT();
+  const settings = await getSettings();
+  // The full mock first: it is the thing most people want and the best
+  // value, and burying it under four section prices hides that.
+  const order: TestKind[] = ["full", "listening", "reading", "writing", "speaking"];
+
   return (
     <section id="book" className="scroll-mt-16 py-20 sm:py-28">
       <div className={wrap}>
         <Reveal className={cx(card, "grid overflow-hidden lg:grid-cols-[1.25fr_1fr]")}>
           <div className="p-7 sm:p-10">
-            <SectionHead eyebrow="Book a seat" title="Book in one message" />
-            <ol className="mt-8 space-y-4">
-              {[
-                "Write to us on Telegram: your name, the day you want and which sections.",
-                "We reply with your time.",
-                "Come to the centre with your phone. You log in by scanning a QR code with Telegram.",
-              ].map((t, i) => (
-                <li key={t} className="flex gap-3.5 text-[15px] leading-relaxed text-zinc-700">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-blue-50 text-xs font-semibold text-blue-700 ring-1 ring-inset ring-blue-600/15">
-                    {i + 1}
-                  </span>
-                  {t}
-                </li>
-              ))}
-            </ol>
-            <a href={bookHref} className={buttonClass("primary", "xl", "mt-9")}>
-              <Send />
-              Book on Telegram
-            </a>
+            <SectionHead eyebrow={t.site.booking.eyebrow} title={t.site.booking.title} text={t.site.booking.body} />
+
+            <div className="mt-8 flex items-start gap-3 rounded-xl bg-blue-50/70 p-4 ring-1 ring-inset ring-blue-600/15">
+              <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-blue-600" />
+              <p className="text-[14px] leading-relaxed text-zinc-700">
+                <b className="font-semibold text-zinc-950">{t.site.booking.recommended}:</b> {t.site.booking.centreWhy}
+              </p>
+            </div>
+
+            <Link href="/book" className={buttonClass("primary", "xl", "mt-8")}>
+              {t.site.booking.cta}
+              <ArrowRight />
+            </Link>
+            <p className="mt-4 text-[13px] leading-relaxed text-zinc-500">{t.site.booking.noRefund}</p>
           </div>
 
           <div className="border-t border-zinc-950/[0.06] bg-zinc-50/70 p-7 sm:p-10 lg:border-l lg:border-t-0">
             <dl className="divide-y divide-zinc-950/[0.06]">
-              <InfoRow icon={<Send />} label="Telegram">
-                <a href={bookHref} className="text-blue-600 hover:underline">{telegramLabel}</a>
+              <InfoRow icon={<MapPin />} label={t.book.address}>
+                {settings.address}
               </InfoRow>
-              <InfoRow icon={<Phone />} label="Phone">{site.phone}</InfoRow>
-              <InfoRow icon={<MapPin />} label="Address">
-                {site.centreName}
-                <span className="block font-normal text-zinc-600">{site.address}</span>
-              </InfoRow>
-              <InfoRow icon={<Clock />} label="Open">{site.hours}</InfoRow>
             </dl>
             <div className="mt-6 rounded-lg bg-white p-4 ring-1 ring-zinc-950/[0.08]">
-              <p className="text-[13px] font-medium text-zinc-500">Prices</p>
+              <p className="text-[13px] font-medium text-zinc-500">{t.site.booking.eyebrow}</p>
               <dl className="mt-2 space-y-2">
-                {site.prices.map((p) => (
-                  <div key={p.label} className="flex items-baseline justify-between gap-4 text-sm">
-                    <dt className="text-zinc-700">{p.label}</dt>
-                    <dd className="font-semibold tabular-nums text-zinc-950">{p.price}</dd>
+                {order.map((kind) => (
+                  <div key={kind} className="flex items-baseline justify-between gap-4 text-sm">
+                    <dt className="text-zinc-700">{t.kind[kind]}</dt>
+                    <dd className="font-semibold tabular-nums text-zinc-950">{t.common.price(settings.prices[kind])}</dd>
                   </div>
                 ))}
               </dl>
@@ -406,9 +420,8 @@ export function Book() {
           </div>
         </Reveal>
         <p className="mt-6 text-center text-sm text-zinc-500">
-          More questions?{" "}
           <Link href="/faq" className="font-medium text-zinc-900 underline-offset-4 hover:underline">
-            Read the FAQ
+            {t.site.faq.title}
           </Link>
         </p>
       </div>

@@ -2,6 +2,7 @@
 
 import { StatusPage } from "@/components/site/StatusPage";
 import { buttonClass } from "@/components/ui/button-styles";
+import { useT } from "@/lib/i18n/client";
 import { logout } from "./account-actions";
 import "./globals.css";
 
@@ -16,19 +17,22 @@ import "./globals.css";
  *
  */
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  // No provider above this — it replaces the root layout — so useT falls
+  // back to Uzbek. Better the wrong one of the two than English only.
+  const t = useT();
   return (
     <html lang="en" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
         <StatusPage
-          title="Something went wrong"
-          text={`Reload the page. If it keeps happening, log out and in again — or tell the desk${error.digest ? ` and show them this code: ${error.digest}` : ""}.`}
+          title={t.site.error.title}
+          text={`${t.site.error.body}${error.digest ? ` (${error.digest})` : ""}`}
         >
           <button type="button" onClick={reset} className={buttonClass("primary", "md")}>
-            Reload
+            {t.site.error.reload}
           </button>
           <form action={logout}>
             <button type="submit" className={buttonClass("outline", "md")}>
-              Log out
+              {t.nav.logout}
             </button>
           </form>
         </StatusPage>

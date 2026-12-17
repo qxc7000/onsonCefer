@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { ArrowRight, LogOut, Send } from "lucide-react";
 import { buttonClass, cx } from "@/components/ui/button-styles";
 import { Avatar, type Account } from "./AccountMenu";
+import { getT } from "@/lib/i18n/server";
 
 const card = "rounded-xl bg-white shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/[0.08]";
 
@@ -19,7 +20,7 @@ export type ResultRow = {
   level?: string;
 };
 
-export function ProfilePage({
+export async function ProfilePage({
   account,
   since,
   results,
@@ -34,6 +35,7 @@ export function ProfilePage({
   tests?: ReactNode;
   logout: () => Promise<void>;
 }) {
+  const t = await getT();
   return (
     <>
       <div className={cx(card, "flex flex-wrap items-center gap-5 p-6")}>
@@ -46,13 +48,13 @@ export function ProfilePage({
                 <Send className="size-3.5 text-blue-600" />@{account.username}
               </span>
             ) : null}
-            <span>Logged in with Telegram · since {since}</span>
+            <span>{t.site.profile.since(since)}</span>
           </p>
         </div>
         <form action={logout}>
           <button type="submit" className={buttonClass("outline", "md")}>
             <LogOut />
-            Log out
+            {t.nav.logout}
           </button>
         </form>
       </div>
@@ -60,13 +62,13 @@ export function ProfilePage({
       {tests ? <div className="mt-8">{tests}</div> : null}
 
       <section className="mt-8">
-        <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-zinc-950">Your results</h2>
+        <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-zinc-950">{t.site.profile.results}</h2>
         {results.length === 0 ? (
           <div className={cx(card, "mt-3 px-6 py-10 text-center")}>
-            <p className="text-[15px] font-medium text-zinc-900">No results yet</p>
-            <p className="mt-1 text-sm text-zinc-500">After you sit a mock, your scores appear here and in Telegram.</p>
+            <p className="text-[15px] font-medium text-zinc-900">{t.site.profile.noResults}</p>
+            <p className="mt-1 text-sm text-zinc-500">{t.site.profile.noResultsBody}</p>
             <Link href="/#how" className={buttonClass("outline", "md", "mt-4")}>
-              How it works
+              {t.site.profile.howItWorks}
               <ArrowRight />
             </Link>
           </div>
@@ -79,7 +81,7 @@ export function ProfilePage({
                   <p className="text-[13px] text-zinc-500">{r.when}</p>
                 </div>
                 {r.status === "waiting" ? (
-                  <span className="rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-zinc-600">Being marked</span>
+                  <span className="rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-zinc-600">{t.site.profile.beingMarked}</span>
                 ) : (
                   <div className="text-right">
                     <p className="text-[17px] font-semibold tabular-nums text-zinc-950">

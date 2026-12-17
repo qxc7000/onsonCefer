@@ -18,5 +18,9 @@ export const site = {
   ],
 };
 
-export const bookHref = site.telegram ? `https://t.me/${site.telegram}` : "/#book";
+/**
+ * The bot's handle, for the places that link to the bot as a bot — the
+ * login deep link and "write to us". Booking is /book now, and nothing
+ * here is a way to book.
+ */
 export const telegramLabel = site.telegram ? `@${site.telegram}` : "[@USERNAME]";

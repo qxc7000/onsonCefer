@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BookBar, SiteFooter, SiteHeader } from "@/components/site/chrome";
+import { SiteFooter, SiteHeader } from "@/components/site/chrome";
 import { Book, Exam, Hero, How, Result } from "@/components/site/landing";
 
 export const metadata: Metadata = {
@@ -21,7 +21,6 @@ export default function Home() {
         <Book />
       </main>
       <SiteFooter />
-      <BookBar />
     </div>
   );
 }

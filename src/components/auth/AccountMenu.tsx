@@ -5,9 +5,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { ClipboardList, LogOut, User } from "lucide-react";
+import { ClipboardList, GraduationCap, LogOut, User } from "lucide-react";
 import { buttonClass, cx } from "@/components/ui/button-styles";
 import { useReveal } from "@/components/ui/reveal";
+import { useT } from "@/lib/i18n/client";
 
 export type Account = { name: string; username: string | null; photoUrl: string | null };
 
@@ -32,12 +33,16 @@ export function AccountMenu({
   account,
   logout,
   showTests = true,
+  teacher = false,
 }: {
   account: Account | null;
   /** Server action: clears the web session cookie. */
   logout: () => Promise<void>;
   showTests?: boolean;
+  /** Adds the teacher area. Only the owner can make somebody a teacher. */
+  teacher?: boolean;
 }) {
+  const t = useT();
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const menu = useReveal(open);
@@ -58,7 +63,7 @@ export function AccountMenu({
   if (!account) {
     return (
       <Link href={`/login?next=${encodeURIComponent(path || "/")}`} className={buttonClass("ghost", "sm")}>
-        Log in
+        {t.nav.login}
       </Link>
     );
   }
@@ -91,11 +96,16 @@ export function AccountMenu({
           </div>
           <div className="my-1 h-px bg-zinc-950/[0.06]" />
           <MenuLink href="/profile" icon={<User />} onPick={() => setOpen(false)}>
-            Profile
+            {t.nav.profile}
           </MenuLink>
           {showTests ? (
-            <MenuLink href="/tests/my" icon={<ClipboardList />} onPick={() => setOpen(false)}>
-              My tests
+            <MenuLink href="/tests" icon={<ClipboardList />} onPick={() => setOpen(false)}>
+              {t.nav.myTests}
+            </MenuLink>
+          ) : null}
+          {teacher ? (
+            <MenuLink href="/teach" icon={<GraduationCap />} onPick={() => setOpen(false)}>
+              {t.nav.teacher}
             </MenuLink>
           ) : null}
           <div className="my-1 h-px bg-zinc-950/[0.06]" />
@@ -106,7 +116,7 @@ export function AccountMenu({
               className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 [&_svg]:size-4 [&_svg]:text-zinc-400"
             >
               <LogOut />
-              Log out
+              {t.nav.logout}
             </button>
           </form>
         </div>
