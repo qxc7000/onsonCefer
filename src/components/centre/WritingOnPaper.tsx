@@ -244,9 +244,12 @@ export function WritingOnPaper({
         open={confirming}
         title="Finished writing?"
         text={
-          atHome
-            ? "Check your name is on every page, then photograph them."
-            : "Check your name is on every page, then hand your paper to the desk."
+          <>
+            {atHome
+              ? "Check your name is on every page, then photograph them."
+              : "Check your name is on every page, then hand your paper to the desk."}
+            <span className="mt-2 block font-medium text-zinc-700">Payments are not refunded.</span>
+          </>
         }
         cancelLabel="Keep writing"
         confirmLabel="Yes, I'm done"

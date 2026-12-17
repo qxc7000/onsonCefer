@@ -5,9 +5,9 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { Check, X } from "lucide-react";
 import { cn } from "@/components/admin/ui";
 import { AudioPart } from "@/components/exam/AudioPart";
+import { HandInWarning } from "@/components/exam/HandInWarning";
 import { SpeakerTest } from "@/components/exam/SpeakerTest";
 import {
-  ConfirmFinish,
   ExamBar,
   ExamCover,
   HandingIn,
@@ -640,17 +640,14 @@ export function PaperRunner({
         }
       />
 
-      <ConfirmFinish
+      {/* The count is the point: handing in three of thirty-five by
+          mistake costs the whole test, and there are no refunds. */}
+      <HandInWarning
         open={confirming}
-        title={`Finish ${section.name}?`}
-        text={
-          <>
-            You have answered <b className="font-semibold text-zinc-900">{answeredTotal} of {allQuestions.length}</b>.
-            {answeredTotal < allQuestions.length ? " Unanswered questions score nothing." : ""} You can&apos;t come back to it.
-          </>
-        }
-        onCancel={() => setConfirming(false)}
-        onConfirm={submit}
+        answered={answeredTotal}
+        total={allQuestions.length}
+        onBack={() => setConfirming(false)}
+        onHandIn={submit}
       />
 
       {result ? (
