@@ -806,6 +806,17 @@ html.admin input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity
 .prow { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .prow .pn { width: 22px; text-align: right; font-size: 13px; color: var(--mut); flex: none; }
 
+/* Speaking: one box per picture the exam gives the part, side by side. */
+.pics { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.pic { display: flex; flex-direction: column; gap: 6px; }
+
+/* The motion's two lists, written side by side because that is how the
+   paper prints them and how the examiner reads them. */
+.args { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.arg { display: flex; flex-direction: column; gap: 6px; }
+.arg textarea { resize: vertical; }
+@media (max-width: 640px) { .args { grid-template-columns: 1fr; } }
+
 @media (max-width: 1000px) { .ed-hide { display: none; } }
 
 @media (max-width: 900px) {

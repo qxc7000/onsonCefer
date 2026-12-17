@@ -63,6 +63,7 @@ export function toDomainPaper(row: FullPaper): ReadingPaper {
       part: part.number,
       instruction: part.instruction,
       layout: part.layout === "TEXTS" ? "texts" : "passage",
+      ...(part.script ? { script: part.script } : {}),
       ...partExtras(part),
       passage: {
         title: part.title,

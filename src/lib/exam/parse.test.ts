@@ -748,3 +748,66 @@ describe("what the parser refuses about a speaking part", () => {
     expect(paper.parts[0].speaking).toEqual({ prepSeconds: 0, speakSeconds: 30 });
   });
 });
+
+describe("the Listening script", () => {
+  const listening = (script: string) => `TITLE Test
+SLUG script-test
+EXAM multilevel
+SKILL listening
+SUMMARY A paper with a script.
+MINUTES 35
+
+== PART 1
+AUDIO abcdefgh.mp3
+SECONDS 120
+INSTRUCTION Listen and answer.
+
+SCRIPT
+${script}
+
+QUESTIONS
+1 GAP The answer is {1}.
+= seven
+`;
+
+  it("keeps the script, line breaks and all", () => {
+    const { paper } = parseReadingPaper(listening("MAN: Good morning.\nWOMAN: Good morning to you."));
+    expect(paper?.parts[0].script).toBe("MAN: Good morning.\nWOMAN: Good morning to you.");
+  });
+
+  it("does not read speech as instructions", () => {
+    // Every one of these would be a directive anywhere else in a part.
+    const speech = "MAN: FOR the first time, we agree.\nWOMAN: AUDIO is my subject.\nMAN: TITLE deeds, she said.";
+    const { paper, problems } = parseReadingPaper(listening(speech));
+    expect(problems).toEqual([]);
+    expect(paper?.parts[0].script).toBe(speech);
+    // None of it leaked into the part's own fields.
+    expect(paper?.parts[0].speaking).toBeUndefined();
+    expect(paper?.parts[0].passage.title).toBe("");
+  });
+
+  it("ends at QUESTIONS, so the questions still parse", () => {
+    const { paper } = parseReadingPaper(listening("MAN: Seven."));
+    expect(paper?.parts[0].groups[0].questions).toHaveLength(1);
+  });
+
+  it("is absent when the part has none", () => {
+    const { paper } = parseReadingPaper(`TITLE Test
+SLUG no-script
+EXAM multilevel
+SKILL reading
+SUMMARY No script here.
+MINUTES 60
+
+== PART 1
+INSTRUCTION Read it.
+
+A paragraph.
+
+QUESTIONS
+1 GAP The answer is {1}.
+= seven
+`);
+    expect(paper?.parts[0].script).toBeUndefined();
+  });
+});

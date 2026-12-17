@@ -32,6 +32,12 @@ export type Part = {
   imageName: string | null;
   prepSeconds: number | null;
   speakSeconds: number | null;
+  /** SPEAKING: one entry per picture slot the exam gives this part. */
+  speakingImages: { id: string | null; name: string | null }[];
+  argumentFor: string[];
+  argumentAgainst: string[];
+  /** LISTENING: what is said in the recording. Staff only. */
+  script: string | null;
   paragraphs: { id: string; label: string | null; text: string }[];
   options: { id: string; letter: string; text: string }[];
   groups: { id: string; instruction: string; questions: Q[] }[];

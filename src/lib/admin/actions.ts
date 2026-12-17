@@ -286,6 +286,21 @@ export async function updatePart(formData: FormData) {
       ? { [name]: String(formData.get(name) ?? "").trim() || null }
       : {};
 
+  /**
+   * A list typed one point per line.
+   *
+   * The paper format writes FOR and AGAINST one per line too, so what is
+   * typed here is what a round trip through the text format produces.
+   */
+  const points = (name: string) => {
+    if (!formData.has(name)) return {};
+    const lines = String(formData.get(name) ?? "")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line !== "");
+    return { [name]: lines };
+  };
+
   const whole = (name: string) => {
     if (!formData.has(name)) return {};
     const raw = String(formData.get(name) ?? "").trim();
@@ -323,6 +338,9 @@ export async function updatePart(formData: FormData) {
       ...text("imageId"),
       ...whole("prepSeconds"),
       ...whole("speakSeconds"),
+      ...text("script"),
+      ...points("argumentFor"),
+      ...points("argumentAgainst"),
     },
   });
 
@@ -354,6 +372,43 @@ export async function attachFile(formData: FormData) {
 
   refresh(String(formData.get("paperId")));
   revalidatePath(`/admin/papers/${formData.get("paperId")}/parts/${partId}`);
+}
+
+/**
+ * Puts an uploaded picture in one of a speaking part's slots, or clears it.
+ *
+ * Slots rather than a list that grows: the exam fixes how many pictures a
+ * part shows, so the screen shows that many boxes and each one is filled
+ * or empty. A list with Add and Remove would let somebody build a part
+ * the exam does not have.
+ */
+export async function attachSpeakingImage(formData: FormData) {
+  await requireSuperAdmin();
+  const partId = String(formData.get("partId"));
+  const paperId = String(formData.get("paperId"));
+  const slot = Number(formData.get("slot"));
+  const value = String(formData.get("value") ?? "").trim();
+
+  const part = await prisma.part.findUnique({
+    where: { id: partId },
+    select: { speakingImageIds: true },
+  });
+  if (!part) throw new Error("No such part.");
+  if (!Number.isInteger(slot) || slot < 0 || slot > 8) {
+    throw new Error("That is not a picture slot.");
+  }
+
+  // Grown to reach the slot, so filling slot 2 before slot 1 does not
+  // silently drop it, and trailing empties are trimmed off the end.
+  const ids = [...part.speakingImageIds];
+  while (ids.length <= slot) ids.push("");
+  ids[slot] = value;
+  while (ids.length > 0 && ids[ids.length - 1] === "") ids.pop();
+
+  await prisma.part.update({ where: { id: partId }, data: { speakingImageIds: ids } });
+
+  refresh(paperId);
+  revalidatePath(`/admin/papers/${paperId}/parts/${partId}`);
 }
 
 /* ------------------------------------------------------------- paragraph -- */

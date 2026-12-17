@@ -94,6 +94,10 @@ export function paperCreateData(
         imageId: part.writing?.imageId ?? null,
         prepSeconds: part.speaking?.prepSeconds ?? null,
         speakSeconds: part.speaking?.speakSeconds ?? null,
+        speakingImageIds: part.speaking?.imageIds ?? [],
+        argumentFor: part.speaking?.argument?.for ?? [],
+        argumentAgainst: part.speaking?.argument?.against ?? [],
+        script: part.script ?? null,
 
         paragraphs: {
           create: part.passage.paragraphs.map((paragraph, order) => ({

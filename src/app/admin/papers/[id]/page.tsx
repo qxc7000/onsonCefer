@@ -3,6 +3,22 @@ import { notFound } from "next/navigation";
 import { Editor } from "@/components/admin/editor/Editor";
 import { getPaperForEdit } from "@/lib/db/admin";
 import { nameOf } from "@/lib/media";
+import { MULTILEVEL, IELTS_ACADEMIC, shapeOf } from "@/lib/exam/spec";
+import type { ReadingPaper } from "@/lib/exam/types";
+
+/**
+ * How many pictures this part shows, per the exam.
+ *
+ * Slots rather than a free list: the exam fixes the count, so the editor
+ * shows exactly that many boxes and each is filled or empty. Zero for
+ * every section but Speaking.
+ */
+function pictureSlots(paper: ReadingPaper, partNumber: number): number {
+  if (paper.skill !== "speaking") return 0;
+  const spec = paper.exam === "multilevel" ? MULTILEVEL : IELTS_ACADEMIC;
+  const parts = shapeOf(spec, "speaking").speakingParts ?? [];
+  return parts.find((p) => p.part === partNumber)?.images ?? 0;
+}
 
 export const metadata: Metadata = { title: "Editing — CeferMock" };
 export const dynamic = "force-dynamic";
@@ -28,6 +44,9 @@ export default async function PaperPage({
     row.parts.map(async (part) => ({
       audioName: part.audioId ? await nameOf(part.audioId) : null,
       imageName: part.imageId ? await nameOf(part.imageId) : null,
+      speakingImageNames: await Promise.all(
+        part.speakingImageIds.map((id) => (id ? nameOf(id) : Promise.resolve(null))),
+      ),
     })),
   );
 
@@ -60,6 +79,18 @@ export default async function PaperPage({
           imageName: names[i].imageName,
           prepSeconds: part.prepSeconds,
           speakSeconds: part.speakSeconds,
+          // One entry per slot the exam gives this part, whether or not a
+          // picture has been put in it yet.
+          speakingImages: Array.from(
+            { length: Math.max(pictureSlots(domain, part.number), part.speakingImageIds.length) },
+            (_, slot) => ({
+              id: part.speakingImageIds[slot] || null,
+              name: names[i].speakingImageNames[slot] ?? null,
+            }),
+          ),
+          argumentFor: part.argumentFor,
+          argumentAgainst: part.argumentAgainst,
+          script: part.script,
           paragraphs: part.paragraphs.map((p) => ({
             id: p.id,
             label: p.label,

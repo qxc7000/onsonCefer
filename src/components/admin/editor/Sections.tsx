@@ -71,6 +71,21 @@ export function Passage({
         </Field>
       )}
 
+      {listening && (
+        <Field
+          label={`Part ${part.number} script`}
+          hint="What is said, speaker by speaker. Staff and reviewing teachers only — never shown to a candidate, who is meant to listen. The recording is made from this."
+        >
+          <textarea
+            className="input"
+            rows={8}
+            defaultValue={part.script ?? ""}
+            placeholder={"MAN: Good morning. How can I help?\nWOMAN: I'd like to book a room."}
+            onBlur={(event) => onSavePart({ script: event.target.value })}
+          />
+        </Field>
+      )}
+
       <Editable
         value={part.title}
         placeholder={listening ? "Notes title" : "Passage title"}
@@ -213,6 +228,7 @@ export function Writing({
  */
 export function Speaking({
   part,
+  paperId,
   index,
   total,
   stage,
@@ -220,9 +236,11 @@ export function Speaking({
   onSaveParagraph,
   onAddParagraph,
   onDeleteParagraph,
+  onAttachPicture,
   problem,
 }: {
   part: Part;
+  paperId: string;
   index: number;
   /** How many parts this paper has — 3 for IELTS, 8 for multilevel. */
   total: number;
@@ -232,6 +250,8 @@ export function Speaking({
   onSaveParagraph: (id: string, changed: { text?: string }) => void;
   onAddParagraph: () => void;
   onDeleteParagraph: (id: string) => void;
+  /** Writes one picture into one slot. FormData: partId, paperId, slot, value. */
+  onAttachPicture: (data: FormData) => Promise<void>;
   problem?: string;
 }) {
   // IELTS Part 2 is the cue card: one minute to prepare, then talk. The
@@ -315,6 +335,67 @@ export function Speaking({
               </button>
               {problem && <div className="err">{problem}</div>}
             </Field>
+
+            {part.speakingImages.length > 0 && (
+              <Field
+                label={part.speakingImages.length === 1 ? "Picture" : "Pictures"}
+                hint="Shown beside the question while they answer. The exam fixes how many this part shows."
+              >
+                <div className="pics">
+                  {part.speakingImages.map((picture, slot) => (
+                    <div key={slot} className="pic">
+                      <span className="sm muted">
+                        {part.speakingImages.length === 1 ? "Picture" : `Picture ${slot + 1}`}
+                      </span>
+                      <AttachFile
+                        kind="image"
+                        partId={part.id}
+                        paperId={paperId}
+                        current={picture.id}
+                        currentName={picture.name}
+                        slot={slot}
+                        onAttached={onAttachPicture}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </Field>
+            )}
+
+            {/*
+              The motion's two lists. One point per line, which is how the
+              paper format writes them too, so what is typed here is what a
+              round trip through the text format gives back.
+            */}
+            {(part.argumentFor.length > 0 || part.argumentAgainst.length > 0 || index === total - 1) && (
+              <Field
+                label="For and against"
+                hint="Only for the part that argues a motion. One point per line. Leave both empty for every other part."
+              >
+                <div className="args">
+                  <label className="arg">
+                    <span className="sm muted">For</span>
+                    <textarea
+                      className="input"
+                      rows={5}
+                      defaultValue={part.argumentFor.join("\n")}
+                      placeholder={"It saves money\nIt is faster"}
+                      onBlur={(event) => onSavePart({ argumentFor: event.target.value })}
+                    />
+                  </label>
+                  <label className="arg">
+                    <span className="sm muted">Against</span>
+                    <textarea
+                      className="input"
+                      rows={5}
+                      defaultValue={part.argumentAgainst.join("\n")}
+                      placeholder={"It costs more to start\nPeople need training"}
+                      onBlur={(event) => onSavePart({ argumentAgainst: event.target.value })}
+                    />
+                  </label>
+                </div>
+              </Field>
+            )}
           </div>
         </div>
       </div>

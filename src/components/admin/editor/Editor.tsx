@@ -13,6 +13,7 @@ import {
   addParagraph,
   addQuestion,
   attachFile,
+  attachSpeakingImage,
   deleteOption,
   deleteParagraph,
   deletePaper,
@@ -392,12 +393,14 @@ export function Editor({
       ) : paper.skill === "speaking" ? (
         <Speaking
           part={part}
+          paperId={paper.id}
           index={index}
           total={paper.parts.length}
           stage={section.speakingParts?.[index]?.stage}
           onSavePart={savePart}
           onSaveParagraph={saveParagraph}
           onAddParagraph={() => run(addParagraph, {})}
+          onAttachPicture={attachSpeakingImage}
           onDeleteParagraph={(id) => run(deleteParagraph, { id })}
           problem={seen ? errors.find(partOnly)?.message : undefined}
         />

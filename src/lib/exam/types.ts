@@ -127,6 +127,16 @@ export type ReadingPart = {
   writing?: WritingTask;
   /** SPEAKING: how long they get to think, and to talk. */
   speaking?: SpeakingTask;
+
+  /**
+   * LISTENING: what is said in the recording, speaker by speaker.
+   *
+   * Staff only. A candidate is meant to listen, so this never reaches a
+   * runner they are sitting; it is what a teacher reviews before there is
+   * audio, and what the text-to-speech service reads when the real
+   * recording is made.
+   */
+  script?: string;
 };
 
 export type PartAudio = {

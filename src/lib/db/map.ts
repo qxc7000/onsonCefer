@@ -39,6 +39,9 @@ type SkillColumns = {
   imageId: string | null;
   prepSeconds: number | null;
   speakSeconds: number | null;
+  speakingImageIds: string[];
+  argumentFor: string[];
+  argumentAgainst: string[];
 };
 
 export type PartExtras = {
@@ -70,9 +73,17 @@ export function partExtras(row: SkillColumns): PartExtras {
   }
 
   if (row.prepSeconds !== null || row.speakSeconds !== null) {
+    const argument =
+      row.argumentFor.length > 0 || row.argumentAgainst.length > 0
+        ? { for: row.argumentFor, against: row.argumentAgainst }
+        : undefined;
     extras.speaking = {
       prepSeconds: row.prepSeconds ?? 0,
       speakSeconds: row.speakSeconds ?? 0,
+      // Omitted rather than present-and-empty, so a part with no pictures
+      // round-trips back to exactly what was imported.
+      ...(row.speakingImageIds.length > 0 ? { imageIds: row.speakingImageIds } : {}),
+      ...(argument ? { argument } : {}),
     };
   }
 

@@ -213,9 +213,17 @@ function parsePart(
   const argumentFor: string[] = [];
   const argumentAgainst: string[] = [];
 
-  type Mode = "head" | "options" | "passage" | "questions";
+  type Mode = "head" | "options" | "passage" | "questions" | "script";
   let mode: Mode = "head";
   let buffer: string[] = [];
+  /**
+   * The Listening script, kept line by line.
+   *
+   * Unlike a passage, blank lines and line breaks are the content: a
+   * script reads as speaker turns, and joining them into a paragraph
+   * would destroy the one thing it is for.
+   */
+  const scriptLines: string[] = [];
 
   const flushParagraph = () => {
     const joined = buffer.join(" ").trim();
@@ -359,6 +367,23 @@ function parsePart(
     const n_line = n;
     const d = directive(text);
 
+    /*
+     * Inside a script, almost nothing is a directive.
+     *
+     * A script is speech, and speech contains lines like "FOR the first
+     * time, we agree" or "AUDIO is my subject" — which the directive
+     * reader would otherwise swallow as instructions. Only QUESTIONS gets
+     * out of a script, because that is where the part's questions begin.
+     */
+    if (mode === "script") {
+      if (d?.key === "QUESTIONS") {
+        mode = "questions";
+        continue;
+      }
+      scriptLines.push(text);
+      continue;
+    }
+
     // --- directives that switch mode or set metadata ---
     if (d) {
       switch (d.key) {
@@ -397,6 +422,12 @@ function parsePart(
         case "OPTIONS":
           if (mode === "passage") flushParagraph();
           mode = "options";
+          continue;
+        // Everything after it, until the next directive, is the script.
+        case "SCRIPT":
+          if (mode === "passage") flushParagraph();
+          mode = "script";
+          if (d.value !== "") scriptLines.push(d.value);
           continue;
         case "QUESTIONS":
           if (mode === "passage") flushParagraph();
@@ -496,6 +527,8 @@ function parsePart(
   if (mode === "passage") flushParagraph();
   closePending();
 
+  const script = scriptLines.join("\n").trim();
+
   /** A directive that must be a whole positive number. */
   const positive = (key: string): number | undefined => {
     const raw = meta[key];
@@ -573,6 +606,7 @@ function parsePart(
     part: chunk.number,
     instruction: meta.INSTRUCTION ?? "",
     layout: meta.LAYOUT?.toLowerCase() === "texts" ? "texts" : "passage",
+    ...(script !== "" ? { script } : {}),
     passage: {
       title: meta.TITLE ?? "",
       intro: meta.INTRO || undefined,

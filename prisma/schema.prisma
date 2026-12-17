@@ -117,6 +117,22 @@ model Part {
   prepSeconds  Int?
   /// SPEAKING: seconds they are expected to speak for.
   speakSeconds Int?
+  /// SPEAKING: the pictures shown beside the question, in order. The
+  /// multilevel exam shows the same two for each of parts 4-6 and one for
+  /// part 7, so ids repeat across parts rather than parts referring to
+  /// one another — a part stays readable on its own.
+  speakingImageIds String[]
+  /// SPEAKING: the two lists printed beside a motion, for the part that
+  /// argues one rather than answering a question. Part 8 only.
+  argumentFor     String[]
+  argumentAgainst String[]
+
+  /// LISTENING: what is said in the recording, speaker by speaker.
+  ///
+  /// Staff only — never sent to a candidate, who is meant to listen. It
+  /// is what a teacher reviews before there is audio, and what the
+  /// text-to-speech service reads when the real recording is made.
+  script String?
 
   paragraphs Paragraph[]
   options    MatchOption[]

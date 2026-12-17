@@ -16,6 +16,7 @@ export function AttachFile({
   paperId,
   current,
   currentName,
+  slot,
   onAttached,
 }: {
   kind: "audio" | "image";
@@ -25,6 +26,12 @@ export function AttachFile({
   current: string | null;
   /** What that file was called when it was uploaded. */
   currentName: string | null;
+  /**
+   * Which picture slot this fills, for a speaking part that shows more
+   * than one. Absent everywhere else, where a part has a single file and
+   * the field name alone says which.
+   */
+  slot?: number;
   /** Server action that writes the id onto the part. */
   onAttached: (data: FormData) => Promise<void>;
 }) {
@@ -57,7 +64,8 @@ export function AttachFile({
       const attach = new FormData();
       attach.set("partId", partId);
       attach.set("paperId", paperId);
-      attach.set("field", kind === "audio" ? "audioId" : "imageId");
+      if (slot === undefined) attach.set("field", kind === "audio" ? "audioId" : "imageId");
+      else attach.set("slot", String(slot));
       attach.set("value", result.id);
       startBusy(async () => {
         await onAttached(attach);
@@ -74,7 +82,8 @@ export function AttachFile({
     const attach = new FormData();
     attach.set("partId", partId);
     attach.set("paperId", paperId);
-    attach.set("field", kind === "audio" ? "audioId" : "imageId");
+    if (slot === undefined) attach.set("field", kind === "audio" ? "audioId" : "imageId");
+    else attach.set("slot", String(slot));
     attach.set("value", "");
     startBusy(async () => {
       await onAttached(attach);

@@ -58,6 +58,13 @@ function serialisePart(part: ReadingPart): string[] {
     out.push(paragraph.label ? `${paragraph.label} | ${paragraph.text}` : paragraph.text);
   }
 
+  // Last of the part's own text, so its blank lines cannot be mistaken for
+  // the end of a passage. The parser reads everything after it verbatim.
+  if (part.script) {
+    out.push("", "SCRIPT");
+    for (const line of part.script.split("\n")) out.push(line);
+  }
+
   const hasQuestions = part.groups.some((g) => g.questions.length > 0);
   if (!hasQuestions) return out;
 
