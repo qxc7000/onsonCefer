@@ -33,7 +33,16 @@ export type SittingRow = {
 
 export type TeacherSlot = { id: string; name: string; login: string; waiting: number } | null;
 
-export type QueueItem = { id: string; number: number; date: string; count: number };
+/**
+ * Where an attempt was sat, and whether its pages came in late.
+ *
+ * The teacher is told because it changes what they are looking at: a
+ * photographed script from a kitchen table is not a scanned one from the
+ * desk, and a late upload is the centre's call rather than theirs.
+ */
+export type AttemptTag = "centre" | "online" | "late";
+
+export type QueueItem = { id: string; number: number; date: string; count: number; tags: AttemptTag[] };
 export type RecentItem = { id: string; number: number; score: string };
 
 export type MarkPart = { key: string; label?: string; max: number | null };
@@ -42,6 +51,7 @@ export type MarkingItem = {
   id: string;
   number: number;
   date: string;
+  tags: AttemptTag[];
   pages?: Array<{ id: string; url: string }>; // Writing
   recordings?: Array<{ stage: string; part: number; question: string; url: string; seconds: number }>; // Speaking
 };

@@ -10,6 +10,7 @@ import {
   writingScore75,
 } from "@/lib/exam/spec";
 import type {
+  AttemptTag,
   Conversion,
   MarkPart,
   MarkingItem,
@@ -254,13 +255,27 @@ export async function teacherNames(): Promise<Partial<Record<Section, string>>> 
  * Carries the candidate number and nothing else. The teacher's screen is
  * built so the name is not available to leak.
  */
+/** Where it was sat, and whether the pages were late. */
+function tagsOf(row: {
+  lateUpload: boolean;
+  sitting: { booking: { place: "CENTRE" | "ONLINE" } | null };
+}): AttemptTag[] {
+  const tags: AttemptTag[] = [];
+  // Sittings made before booking existed have no booking; those were all
+  // at the centre, which is what the absence means.
+  tags.push(row.sitting.booking?.place === "ONLINE" ? "online" : "centre");
+  if (row.lateUpload) tags.push("late");
+  return tags;
+}
+
 export async function markingQueue(section: "W" | "S"): Promise<QueueItem[]> {
   const rows = await prisma.sittingSection.findMany({
     where: { skill: SKILL_OF[section], state: "MARKING" },
     orderBy: { sitting: { date: "asc" } },
     select: {
       id: true,
-      sitting: { select: { number: true, date: true } },
+      lateUpload: true,
+      sitting: { select: { number: true, date: true, booking: { select: { place: true } } } },
       _count: { select: { pages: true, recordings: true } },
     },
   });
@@ -269,6 +284,7 @@ export async function markingQueue(section: "W" | "S"): Promise<QueueItem[]> {
     number: r.sitting.number,
     date: isoDate(r.sitting.date),
     count: section === "W" ? r._count.pages : r._count.recordings,
+    tags: tagsOf(r),
   }));
 }
 
@@ -311,7 +327,8 @@ export async function markingItem(
     where: { id, skill: SKILL_OF[section], state: "MARKING" },
     select: {
       id: true,
-      sitting: { select: { number: true, date: true } },
+      lateUpload: true,
+      sitting: { select: { number: true, date: true, booking: { select: { place: true } } } },
       pages: { orderBy: { order: "asc" }, select: { id: true, mediaId: true } },
       recordings: { orderBy: { part: "asc" }, select: { part: true, mediaId: true, seconds: true } },
       paper: { select: { parts: { orderBy: { number: "asc" }, select: { number: true, title: true } } } },
@@ -325,6 +342,7 @@ export async function markingItem(
     id: row.id,
     number: row.sitting.number,
     date: isoDate(row.sitting.date),
+    tags: tagsOf(row),
     ...(section === "W"
       ? { pages: row.pages.map((p) => ({ id: p.id, url: `/api/media/${p.mediaId}` })) }
       : {

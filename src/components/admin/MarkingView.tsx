@@ -7,7 +7,32 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, Inbox, Minus, Plus, ZoomIn, ZoomOut } from "lucide-react";
 import { UserMenu } from "./AdminShell";
 import { Badge, Button, Card, Empty, Toast, cn, useToast } from "./ui";
-import type { Conversion, MarkPart, MarkingItem, QueueItem, RecentItem } from "./types";
+import type { AttemptTag, Conversion, MarkPart, MarkingItem, QueueItem, RecentItem } from "./types";
+
+/**
+ * Where it was sat, and whether it came in late.
+ *
+ * Late is amber because it is a decision waiting to be made, not a fact
+ * to glance past: the centre says what a late script is worth, and the
+ * teacher should know they are looking at one before they start.
+ */
+function Tags({ tags }: { tags: AttemptTag[] }) {
+  const look: Record<AttemptTag, string> = {
+    centre: "bg-zinc-100 text-zinc-600",
+    online: "bg-blue-50 text-blue-700",
+    late: "bg-amber-100 text-amber-800",
+  };
+  const label: Record<AttemptTag, string> = { centre: "Centre", online: "Online", late: "Late" };
+  return (
+    <>
+      {tags.map((t) => (
+        <span key={t} className={cn("rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide", look[t])}>
+          {label[t]}
+        </span>
+      ))}
+    </>
+  );
+}
 
 const fmtDate = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
@@ -67,6 +92,7 @@ export function MarkingView({
                   )}
                 >
                   <span className="text-sm font-semibold tabular-nums text-zinc-950">#{q.number}</span>
+                  <Tags tags={q.tags} />
                   <span className="ml-auto text-xs text-zinc-500">
                     {fmtDate(q.date)} · {q.count} {W ? (q.count === 1 ? "page" : "pages") : "rec."}
                   </span>
@@ -100,6 +126,7 @@ export function MarkingView({
           <div className="mb-6 flex items-center gap-3">
             <h1 className="text-2xl font-semibold tracking-[-0.02em] text-zinc-950">Candidate {current ? `#${current.number}` : ""}</h1>
             {current ? <Badge tone="muted">{fmtDate(current.date)}</Badge> : null}
+            {current ? <Tags tags={current.tags} /> : null}
           </div>
           {current ? (
             <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-6 max-xl:grid-cols-1">
