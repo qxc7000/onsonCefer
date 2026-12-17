@@ -36,6 +36,12 @@ export type Update = {
     text?: string;
     chat: { id: number };
     from?: From;
+    /** Telegram sends several sizes; the last is the largest. */
+    photo?: { file_id: string; file_size?: number }[];
+    /** A screenshot sent as a file rather than a photo. */
+    document?: { file_id: string; mime_type?: string; file_size?: number };
+    /** Only trusted when contact.user_id is the sender's own id. */
+    contact?: { phone_number: string; user_id?: number };
   };
   /** A button press on one of our own messages. */
   callback_query?: {
@@ -62,6 +68,23 @@ function keyboard(buttons?: Buttons) {
     inline_keyboard: [
       buttons.map((b) => ("url" in b ? { text: b.text, url: b.url } : { text: b.text, callback_data: b.data })),
     ],
+  };
+}
+
+/**
+ * The menu under the message box.
+ *
+ * A reply keyboard rather than inline buttons: it stays put between
+ * messages, so the three things a student ever needs are always one tap
+ * away and never scrolled off the top of the chat.
+ */
+export type Menu = string[][];
+
+function replyKeyboard(menu: Menu) {
+  return {
+    keyboard: menu.map((row) => row.map((text) => ({ text }))),
+    resize_keyboard: true,
+    is_persistent: true,
   };
 }
 
@@ -119,17 +142,43 @@ export async function sendMessage(
   chatId: string | number,
   text: string,
   buttons?: Buttons,
-): Promise<void> {
-  await call<unknown>(
+  options: { menu?: Menu; forceReply?: boolean; requestContact?: string } = {},
+): Promise<number> {
+  const markup = options.requestContact
+    ? {
+        keyboard: [[{ text: options.requestContact, request_contact: true }]],
+        resize_keyboard: true,
+        one_time_keyboard: true,
+      }
+    : options.menu
+      ? replyKeyboard(options.menu)
+      : keyboard(buttons);
+
+  const sent = await call<{ message_id: number }>(
     "sendMessage",
     {
       chat_id: chatId,
       text,
+      // Everything the bot sends is HTML; anything a person typed is
+      // escaped before it gets here.
+      parse_mode: "HTML",
       disable_web_page_preview: true,
-      reply_markup: keyboard(buttons),
+      reply_markup: markup,
     },
     15_000,
   );
+  return sent.message_id;
+}
+
+/**
+ * Make a person's text safe to put inside a message.
+ *
+ * Their name is the usual one. A name with an angle bracket in it would
+ * otherwise break the message, and Telegram would refuse to send it at
+ * all — so the student would get silence rather than a reply.
+ */
+export function escapeHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 /**
@@ -174,25 +223,6 @@ export async function sendPhoto(
   return sizes.length ? sizes[sizes.length - 1].file_id : null;
 }
 
-/* ------------------------------------------------------ the bot's profile */
-
-/** The one line under the bot's name in a chat list. Max 120 characters. */
-export async function setMyShortDescription(text: string): Promise<void> {
-  await call<unknown>("setMyShortDescription", { short_description: text }, 15_000);
-}
-
-/** The paragraph shown in an empty chat, above the Start button. */
-export async function setMyDescription(text: string): Promise<void> {
-  await call<unknown>("setMyDescription", { description: text }, 15_000);
-}
-
-/** The menu beside the message box. */
-export async function setMyCommands(
-  commands: { command: string; description: string }[],
-): Promise<void> {
-  await call<unknown>("setMyCommands", { commands }, 15_000);
-}
-
 /**
  * Replace the text of a message we sent, dropping its buttons.
  *
@@ -203,12 +233,57 @@ export async function editMessageText(
   chatId: string | number,
   messageId: number,
   text: string,
+  buttons?: Buttons,
 ): Promise<void> {
   await call<unknown>(
     "editMessageText",
-    { chat_id: chatId, message_id: messageId, text, reply_markup: { inline_keyboard: [] } },
+    {
+      chat_id: chatId,
+      message_id: messageId,
+      text,
+      parse_mode: "HTML",
+      disable_web_page_preview: true,
+      // No buttons means the question is answered and cannot be answered
+      // again by somebody scrolling back to it.
+      reply_markup: keyboard(buttons) ?? { inline_keyboard: [] },
+    },
     15_000,
   );
+}
+
+/* ------------------------------------------------------------- files -- */
+
+/**
+ * Fetch a file a student sent.
+ *
+ * The URL Telegram gives back has the bot token in its path, so it is
+ * never logged, never stored and never passed anywhere but straight into
+ * the fetch below.
+ */
+export async function downloadFile(fileId: string): Promise<{ bytes: Uint8Array; type: string }> {
+  const file = await call<{ file_path: string }>("getFile", { file_id: fileId }, 15_000);
+  const response = await fetch(`${API}/file/bot${token()}/${file.file_path}`);
+  if (!response.ok) throw new Error(`could not fetch the file (${response.status})`);
+  const type = response.headers.get("content-type") ?? "image/jpeg";
+  return { bytes: new Uint8Array(await response.arrayBuffer()), type: type.split(";")[0] };
+}
+
+/* ------------------------------------------- what the bot says it is -- */
+
+/** All three take a language, so a student sees their own in the chat list. */
+export async function setMyShortDescription(text: string, languageCode?: string): Promise<void> {
+  await call<unknown>("setMyShortDescription", { short_description: text, language_code: languageCode }, 15_000);
+}
+
+export async function setMyDescription(text: string, languageCode?: string): Promise<void> {
+  await call<unknown>("setMyDescription", { description: text, language_code: languageCode }, 15_000);
+}
+
+export async function setMyCommands(
+  commands: { command: string; description: string }[],
+  languageCode?: string,
+): Promise<void> {
+  await call<unknown>("setMyCommands", { commands, language_code: languageCode }, 15_000);
 }
 
 /** Stops the spinner on the pressed button. Telegram requires it. */

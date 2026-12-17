@@ -1,4 +1,6 @@
 import "dotenv/config";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import {
   answerCallbackQuery,
   configured,
@@ -6,8 +8,18 @@ import {
   getUpdates,
   scrub,
   sendMessage,
+  sendPhoto,
+  setMyCommands,
+  setMyDescription,
+  setMyShortDescription,
+  type Buttons,
 } from "@/lib/telegram/api";
-import { describeSelf, handle, pendingResults, press, sendResult, sendWelcome } from "@/lib/telegram/bot";
+import { handle, type Out } from "@/bot/conversation";
+import { BOT, PROFILE, type BotLang } from "@/bot/messages";
+import { expireStale, remindersDue } from "@/lib/booking/jobs";
+import { getSettings } from "@/lib/booking/settings";
+import { pendingResults, sendResult } from "@/lib/telegram/bot";
+import { tellStudent } from "@/lib/telegram/notify";
 import { prisma } from "@/lib/db/client";
 
 /**
@@ -21,22 +33,26 @@ import { prisma } from "@/lib/db/client";
  *   npm run bot
  *
  * Runs under systemd as cefermock-bot, which restarts it if it dies.
+ *
+ * It owns three clocks: the inbox, results every minute, and the booking
+ * jobs every five. The conversation itself decides nothing here — it
+ * hands back a list of things to send and this carries them out.
  */
 
 const RESULTS_EVERY_MS = 60_000;
+const BOOKING_JOBS_EVERY_MS = 5 * 60_000;
 /** Stops a broken Telegram account filling the operator's chat. */
 const ADMIN_QUIET_MS = 15 * 60_000;
+
+const WELCOME_PICTURE = path.join(process.cwd(), "bot", "welcome.png");
 
 let offset = 0;
 let lastAdminAt = 0;
 let stopping = false;
+/** Telegram's id for the welcome picture, so it is uploaded once. */
+let welcomeFileId: string | null = null;
 
-/**
- * Pass something on to the operator, every time.
- *
- * Separate from tellAdmin, which is rate-limited: a repeated error must
- * not fill the chat, but every booking message must arrive.
- */
+/** Pass something on to the operator, every time. */
 async function forwardToAdmin(text: string): Promise<void> {
   const chat = process.env.ADMIN_CHAT_ID;
   if (!chat) return;
@@ -60,37 +76,62 @@ async function tellAdmin(what: string): Promise<void> {
   }
 }
 
+/** The welcome picture, uploaded the first time and reused after. */
+async function sendWelcomePhoto(chatId: string, caption: string, buttons?: Buttons): Promise<void> {
+  try {
+    if (welcomeFileId) {
+      await sendPhoto(chatId, welcomeFileId, caption, buttons);
+      return;
+    }
+    const bytes = new Uint8Array(await readFile(WELCOME_PICTURE));
+    welcomeFileId = await sendPhoto(chatId, { bytes, filename: "welcome.png" }, caption, buttons);
+  } catch (error) {
+    // A missing picture must not cost somebody their welcome.
+    console.error("welcome picture:", scrub(error instanceof Error ? error.message : String(error)));
+    await sendMessage(chatId, caption, buttons);
+  }
+}
+
+/** Carry out what the conversation decided. */
+async function perform(out: Out[]): Promise<void> {
+  for (const item of out) {
+    switch (item.do) {
+      case "answer":
+        await answerCallbackQuery(item.id, item.text);
+        break;
+      case "send":
+        await sendMessage(item.chatId, item.text, item.buttons, {
+          menu: item.menu,
+          requestContact: item.requestContact,
+        });
+        break;
+      case "edit":
+        await editMessageText(item.chatId, item.messageId, item.text, item.buttons);
+        break;
+      case "photo":
+        await sendWelcomePhoto(item.chatId, item.caption, item.buttons);
+        break;
+      case "notify":
+        await forwardToAdmin(item.text);
+        break;
+    }
+  }
+}
+
 /** One pass of the inbox. */
 async function poll(): Promise<void> {
   const updates = await getUpdates(offset);
   for (const update of updates) {
     offset = Math.max(offset, update.update_id + 1);
     try {
-      const query = update.callback_query;
-      if (query) {
-        // Answer first, whatever happens next: an unanswered press leaves
-        // the button spinning on the phone.
-        await answerCallbackQuery(query.id);
-        const text = query.data ? await press(query.data, query.from) : null;
-        if (text && query.message) {
-          // Replace the question rather than adding a message, so the
-          // Yes/No pair cannot be pressed a second time.
-          await editMessageText(query.message.chat.id, query.message.message_id, text);
-        } else if (text) {
-          await sendMessage(query.from.id, text);
-        }
-        continue;
-      }
-
-      const reply = await handle(update);
-      if (reply) {
-        if ("photo" in reply) await sendWelcome(reply.chatId);
-        else await sendMessage(reply.chatId, reply.text, reply.buttons);
-        if (reply.notify) await forwardToAdmin(reply.notify);
-      }
+      await perform(await handle(update));
     } catch (error) {
-      // One bad message must not stop the bot for everyone else.
+      // One bad message must not stop the bot for everyone else. An
+      // unanswered button spins on the phone, so answer it regardless.
       console.error("update failed:", scrub(error instanceof Error ? error.message : String(error)));
+      if (update.callback_query) {
+        await answerCallbackQuery(update.callback_query.id).catch(() => {});
+      }
       await tellAdmin("failed to handle a message. The exam side is unaffected.");
     }
   }
@@ -109,6 +150,57 @@ async function results(): Promise<void> {
   }
 }
 
+/**
+ * Bookings that ran out of time, and tomorrow's reminders.
+ *
+ * Both are stamped in the database before anything is sent, so running
+ * this every five minutes cannot expire a booking twice or remind anybody
+ * more than once.
+ */
+async function bookingJobs(): Promise<void> {
+  const settings = await getSettings();
+  try {
+    for (const notice of await expireStale()) {
+      const booking = await prisma.booking.findUnique({
+        where: { id: notice.bookingId },
+        include: { student: true, paper: { select: { title: true } } },
+      });
+      if (booking) await tellStudent(notice.chatId, "expired", booking);
+    }
+    for (const notice of await remindersDue()) {
+      const booking = await prisma.booking.findUnique({
+        where: { id: notice.bookingId },
+        include: { student: true, paper: { select: { title: true } } },
+      });
+      if (booking) await tellStudent(notice.chatId, "reminder", booking, settings.address);
+    }
+  } catch (error) {
+    console.error("booking jobs failed:", scrub(error instanceof Error ? error.message : String(error)));
+  }
+}
+
+/**
+ * What the bot says about itself, in both languages.
+ *
+ * Telegram stores these against the bot rather than a message, so once
+ * per start is enough. The default is Uzbek, because most students here
+ * are. The two pictures — its avatar and the one in an empty chat —
+ * cannot be set through the API and are done by hand in @BotFather.
+ */
+async function describeSelf(): Promise<void> {
+  const langs: { code: BotLang; telegram: string | undefined }[] = [
+    { code: "uz", telegram: undefined }, // the default
+    { code: "uz", telegram: "uz" },
+    { code: "en", telegram: "en" },
+  ];
+  for (const { code, telegram } of langs) {
+    const profile = PROFILE[code];
+    await setMyShortDescription(profile.short, telegram);
+    await setMyDescription(profile.description, telegram);
+    await setMyCommands(profile.commands, telegram);
+  }
+}
+
 async function main(): Promise<void> {
   if (!configured()) {
     console.error("TELEGRAM_BOT_TOKEN and TELEGRAM_BOT_USERNAME must both be set.");
@@ -117,10 +209,6 @@ async function main(): Promise<void> {
   }
 
   console.log("bot started");
-  // What the bot says about itself: the one-liner in a chat list, the
-  // paragraph in an empty chat, and the command menu. Telegram stores
-  // these against the bot, so once per start is enough — and a refusal
-  // here is not worth taking the bot down for.
   try {
     await describeSelf();
   } catch (error) {
@@ -128,16 +216,19 @@ async function main(): Promise<void> {
   }
   await tellAdmin("started.");
 
-  const timer = setInterval(() => void results().catch(() => {}), RESULTS_EVERY_MS);
+  const resultsTimer = setInterval(() => void results().catch(() => {}), RESULTS_EVERY_MS);
+  const jobsTimer = setInterval(() => void bookingJobs(), BOOKING_JOBS_EVERY_MS);
   const stop = () => {
     stopping = true;
-    clearInterval(timer);
+    clearInterval(resultsTimer);
+    clearInterval(jobsTimer);
   };
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
 
-  // Send anything that was already waiting before the first poll blocks.
+  // Anything already waiting, before the first poll blocks.
   await results().catch(() => {});
+  await bookingJobs();
 
   while (!stopping) {
     try {
@@ -150,7 +241,8 @@ async function main(): Promise<void> {
     }
   }
 
-  clearInterval(timer);
+  clearInterval(resultsTimer);
+  clearInterval(jobsTimer);
   await prisma.$disconnect();
   console.log("bot stopped");
 }

@@ -1,0 +1,663 @@
+import { record } from "@/lib/admin/audit";
+import { kindOf, markSeen, offerable } from "@/lib/auth/login";
+import { catalog, type CatalogTest } from "@/lib/booking/catalog";
+import {
+  cleanFullName,
+  isFullName,
+  normalisePhone,
+  type Kind,
+} from "@/lib/booking/rules";
+import { saveScreenshot } from "@/lib/booking/screenshots";
+import { getSettings, paymentsOpen } from "@/lib/booking/settings";
+import {
+  bookingByCode,
+  createBooking,
+  move,
+  openSlots,
+} from "@/lib/booking/store";
+import { prisma } from "@/lib/db/client";
+import { dayChip, dayKey, longWhen, shortWhen, timeOf } from "@/lib/i18n/dates";
+import { money } from "@/lib/i18n/dict";
+import { notifyAdmin, tellStudent } from "@/lib/telegram/notify";
+import {
+  downloadFile,
+  escapeHtml,
+  type Buttons,
+  type From,
+  type Menu,
+  type Update,
+} from "@/lib/telegram/api";
+import { BOT, LANG_PICK, type BotLang } from "./messages";
+import { clearState, readState, writeState, type Draft, type State } from "./state";
+
+/**
+ * The bot's conversation.
+ *
+ * Everything a student can do in Telegram happens here, and every booking
+ * it makes goes through the same `createBooking` the website uses. Two
+ * booking paths with two sets of rules is two products.
+ *
+ * What this file returns, rather than does: a list of things to send. The
+ * process that owns the Telegram connection carries them out. That keeps
+ * the decisions testable and stops a half-sent conversation from leaving
+ * the database in a state nobody chose.
+ */
+
+export type Out =
+  | { do: "send"; chatId: string; text: string; buttons?: Buttons; menu?: Menu; requestContact?: string }
+  | { do: "edit"; chatId: string; messageId: number; text: string; buttons?: Buttons }
+  | { do: "photo"; chatId: string; caption: string; buttons?: Buttons }
+  | { do: "answer"; id: string; text?: string }
+  | { do: "notify"; text: string };
+
+export const YES = "login:yes:";
+export const NO = "login:no:";
+
+const SITE = process.env.SITE_URL ?? "https://cefermock.chinozlik.uz";
+
+/* ------------------------------------------------------------- helpers -- */
+
+function menuOf(lang: BotLang): Menu {
+  const m = BOT[lang].menu;
+  return [
+    [m.book, m.myTests],
+    [m.website, m.help, m.language],
+  ];
+}
+
+async function studentOf(from: From) {
+  const telegramId = String(from.id);
+  return prisma.student.upsert({
+    where: { telegramId },
+    // Their Telegram name may have changed since they last sat one.
+    update: {
+      firstName: from.first_name ?? "Student",
+      lastName: from.last_name ?? null,
+      username: from.username ?? null,
+    },
+    create: {
+      telegramId,
+      firstName: from.first_name ?? "Student",
+      lastName: from.last_name ?? null,
+      username: from.username ?? null,
+    },
+  });
+}
+
+function langOf(student: { lang: "UZ" | "EN" | null }): BotLang {
+  return student.lang === "EN" ? "en" : "uz";
+}
+
+function kindLabel(lang: BotLang, kind: Kind): string {
+  return BOT[lang].kind[kind.toLowerCase() as "full"];
+}
+
+function nameOfTest(lang: BotLang, test: CatalogTest): string {
+  return test.kind === "FULL" ? kindLabel(lang, "FULL") : test.title;
+}
+
+/** Back and cancel, on every step of the booking. */
+function nav(lang: BotLang, back: string): Buttons {
+  return [
+    { text: BOT[lang].back, data: back },
+    { text: BOT[lang].cancel, data: "b:cancel" },
+  ];
+}
+
+/* ------------------------------------------------------- booking steps -- */
+
+async function stepKind(lang: BotLang): Promise<{ text: string; buttons: Buttons }> {
+  const settings = await getSettings();
+  const items = await catalog(settings);
+  const kinds = [...new Set(items.map((i) => i.kind))];
+  const buttons: Buttons = kinds.map((kind) => ({
+    text: BOT[lang].kindButton(kindLabel(lang, kind), `${money(settings.prices[kind.toLowerCase() as "full"])} ${lang === "uz" ? "soʻm" : "so'm"}`),
+    data: `b:kind:${kind}`,
+  }));
+  return { text: `${BOT[lang].pickKind}\n\n${BOT[lang].kindNote}`, buttons: [...buttons, { text: BOT[lang].cancel, data: "b:cancel" }] };
+}
+
+async function stepTest(lang: BotLang, kind: Kind): Promise<{ text: string; buttons: Buttons } | null> {
+  const settings = await getSettings();
+  const items = (await catalog(settings)).filter((i) => i.kind === kind);
+  if (items.length <= 1) return null;
+  return {
+    text: BOT[lang].pickTest(kindLabel(lang, kind)),
+    buttons: [...items.map((i) => ({ text: i.title, data: `b:test:${i.id}` })), ...nav(lang, "b:back:kind")],
+  };
+}
+
+function stepPlace(lang: BotLang): { text: string; buttons: Buttons } {
+  return {
+    text: BOT[lang].pickPlace,
+    buttons: [
+      { text: BOT[lang].centre, data: "b:place:CENTRE" },
+      { text: BOT[lang].online, data: "b:place:ONLINE" },
+      ...nav(lang, "b:back:kind"),
+    ],
+  };
+}
+
+async function stepDay(lang: BotLang): Promise<{ text: string; buttons: Buttons }> {
+  const settings = await getSettings();
+  const slots = await openSlots(settings);
+  if (slots.length === 0) {
+    return { text: BOT[lang].noTimes, buttons: nav(lang, "b:back:place") };
+  }
+  // Only days that still have a seat.
+  const days = [...new Set(slots.map((s) => dayKey(s.start.toISOString())))];
+  return {
+    text: BOT[lang].pickDay,
+    buttons: [
+      ...days.map((d) => {
+        const chip = dayChip(`${d}T12:00:00.000Z`, lang);
+        return { text: `${chip.weekday} ${chip.day} ${chip.month}`, data: `b:day:${d}` };
+      }),
+      ...nav(lang, "b:back:place"),
+    ],
+  };
+}
+
+async function stepTime(lang: BotLang, day: string): Promise<{ text: string; buttons: Buttons }> {
+  const settings = await getSettings();
+  const slots = (await openSlots(settings)).filter((s) => dayKey(s.start.toISOString()) === day);
+  const chip = dayChip(`${day}T12:00:00.000Z`, lang);
+  return {
+    text: BOT[lang].pickTime(`${chip.weekday} ${chip.day} ${chip.month}`),
+    buttons: [
+      ...slots.map((s) => ({
+        text: BOT[lang].timeButton(timeOf(s.start.toISOString()), s.seatsLeft),
+        data: `b:time:${s.start.toISOString()}`,
+      })),
+      ...nav(lang, "b:back:day"),
+    ],
+  };
+}
+
+function stepName(lang: BotLang, suggestion: string | null): { text: string; buttons: Buttons } {
+  const buttons: Buttons = suggestion
+    ? [{ text: BOT[lang].useName(suggestion), data: "b:name:use" }, ...nav(lang, "b:back:place")]
+    : nav(lang, "b:back:place");
+  return { text: BOT[lang].askName, buttons };
+}
+
+async function stepSummary(
+  lang: BotLang,
+  draft: Draft,
+): Promise<{ text: string; buttons: Buttons }> {
+  const settings = await getSettings();
+  const test = (await catalog(settings)).find((i) => i.id === draft.testId);
+  return {
+    text: BOT[lang].summary({
+      test: test ? escapeHtml(nameOfTest(lang, test)) : "—",
+      place: draft.place === "CENTRE" ? BOT[lang].centre : BOT[lang].online,
+      time: draft.slotStart ? longWhen(draft.slotStart, lang) : null,
+      name: escapeHtml(draft.fullName ?? ""),
+      phone: escapeHtml(draft.phone ?? ""),
+      price: `${money(test?.price ?? 0)} ${lang === "uz" ? "soʻm" : "so'm"}`,
+    }),
+    buttons: [
+      { text: BOT[lang].correct, data: "b:confirm" },
+      { text: BOT[lang].change, data: "b:back:place" },
+      { text: BOT[lang].cancel, data: "b:cancel" },
+    ],
+  };
+}
+
+async function stepPay(lang: BotLang, code: string): Promise<{ text: string; buttons: Buttons }> {
+  const settings = await getSettings();
+  const booking = await bookingByCode(code);
+  const test = booking
+    ? (await catalog(settings)).find((i) => i.id === (booking.paperId ?? "full"))
+    : null;
+  return {
+    text: BOT[lang].pay({
+      price: `${money(booking?.price ?? test?.price ?? 0)} ${lang === "uz" ? "soʻm" : "so'm"}`,
+      card: settings.card.replace(/(\d{4})(?=\d)/g, "$1 "),
+      holder: escapeHtml(settings.cardHolder),
+      code,
+    }),
+    buttons: [{ text: BOT[lang].cancelBooking, data: `b:drop:${code}` }],
+  };
+}
+
+/* ------------------------------------------------------------- the bot -- */
+
+/**
+ * One update in, a list of things to send out.
+ *
+ * Nothing in the callback data is trusted: every id it carries is looked
+ * up again, and every booking is made by the shared function that checks
+ * the seat inside the transaction that takes it.
+ */
+export async function handle(update: Update): Promise<Out[]> {
+  if (update.callback_query) return onPress(update);
+  if (update.message) return onMessage(update);
+  return [];
+}
+
+/* ---------------------------------------------------------- messages -- */
+
+async function onMessage(update: Update): Promise<Out[]> {
+  const message = update.message!;
+  if (!message.from) return [];
+  const chatId = String(message.chat.id);
+  const student = await studentOf(message.from);
+  const lang = langOf(student);
+  const m = BOT[lang];
+  const state = await readState(chatId);
+
+  // A photo while a booking is waiting on one is a payment screenshot,
+  // whatever step the conversation thinks it is on.
+  const photo = message.photo?.[message.photo.length - 1]?.file_id;
+  const asFile = message.document?.mime_type?.startsWith("image/") ? message.document.file_id : null;
+  if ((photo || asFile) && state.draft.code) {
+    return takeScreenshot(chatId, lang, state, (photo ?? asFile)!);
+  }
+
+  // A shared contact is only believed when it is the sender's own.
+  if (message.contact && state.step === "phone") {
+    if (message.contact.user_id !== message.from.id) {
+      return [{ do: "send", chatId, text: m.badPhone, requestContact: m.sharePhone }];
+    }
+    const phone = normalisePhone(message.contact.phone_number);
+    if (!phone) return [{ do: "send", chatId, text: m.badPhone, requestContact: m.sharePhone }];
+    return afterPhone(chatId, lang, state, phone, student.id);
+  }
+
+  const text = (message.text ?? "").trim();
+  if (!text) return [{ do: "send", chatId, text: m.useButtons, menu: menuOf(lang) }];
+
+  /* ---- commands ---- */
+  if (text.startsWith("/start")) {
+    const argument = text.slice("/start".length).trim();
+    if (!argument) return welcome(chatId, student, lang);
+    if (argument.startsWith("pay_")) return resumePayment(chatId, lang, argument.slice(4), student.id);
+    return login(chatId, lang, argument, student.lang === null);
+  }
+  if (text.startsWith("/language")) return [{ do: "send", chatId, text: LANG_PICK.text, buttons: LANG_PICK.buttons }];
+  if (text.startsWith("/help") || text === m.menu.help) {
+    return [{ do: "send", chatId, text: m.help, buttons: [{ text: m.writeToUs, data: "h:write" }] }];
+  }
+  if (text.startsWith("/book") || text === m.menu.book) return startBooking(chatId, lang, student.lang === null);
+  if (text === m.menu.myTests) return myTests(chatId, lang, student.id);
+  if (text === m.menu.website) return [{ do: "send", chatId, text: SITE, menu: menuOf(lang) }];
+  if (text === m.menu.language) return [{ do: "send", chatId, text: LANG_PICK.text, buttons: LANG_PICK.buttons }];
+
+  /* ---- a step that is waiting for typed text ---- */
+  if (state.step === "name") {
+    const name = cleanFullName(text);
+    if (!isFullName(name)) return [{ do: "send", chatId, text: m.badName }];
+    return afterName(chatId, lang, state, name);
+  }
+  if (state.step === "phone") {
+    const phone = normalisePhone(text);
+    if (!phone) return [{ do: "send", chatId, text: m.badPhone, requestContact: m.sharePhone }];
+    return afterPhone(chatId, lang, state, phone, student.id);
+  }
+  if (state.step === "writing") {
+    // They tapped "Write to us" and this is the one message that goes on.
+    await clearState(chatId);
+    const who = student.username ? `@${student.username}` : `${student.firstName} (id ${student.telegramId})`;
+    const codes = await prisma.booking.findMany({
+      where: { studentId: student.id },
+      select: { code: true },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+    });
+    return [
+      { do: "send", chatId, text: m.sentToUs, menu: menuOf(lang) },
+      {
+        do: "notify",
+        text:
+          `✉️ ${who}\n📱 ${student.phone ?? "—"}\n🧾 ${codes.map((c) => c.code).join(", ") || "—"}\n\n` +
+          escapeHtml(text.slice(0, 1000)),
+      },
+    ];
+  }
+
+  // Anything else. The owner does not want loose messages arriving.
+  return [{ do: "send", chatId, text: m.useButtons, menu: menuOf(lang) }];
+}
+
+/* --------------------------------------------------------- the pieces -- */
+
+async function welcome(chatId: string, student: { lang: "UZ" | "EN" | null; firstName: string }, lang: BotLang): Promise<Out[]> {
+  if (student.lang === null) {
+    return [{ do: "send", chatId, text: LANG_PICK.text, buttons: LANG_PICK.buttons }];
+  }
+  await clearState(chatId);
+  return [
+    { do: "photo", chatId, caption: BOT[lang].welcome(escapeHtml(student.firstName)) },
+    { do: "send", chatId, text: BOT[lang].menu.book, menu: menuOf(lang) },
+  ];
+}
+
+async function login(chatId: string, lang: BotLang, token: string, needsLang: boolean): Promise<Out[]> {
+  if (needsLang) {
+    // Ask the language first, then carry on with the login they came for.
+    await writeState(chatId, { step: "idle", draft: { code: `login:${token}` } });
+    return [{ do: "send", chatId, text: LANG_PICK.text, buttons: LANG_PICK.buttons }];
+  }
+  if (!(await offerable(token))) {
+    return [{ do: "send", chatId, text: BOT[lang].loginExpired }];
+  }
+  await markSeen(token);
+  const where = (await kindOf(token)) === "WEB" ? "website" : "centre";
+  return [
+    {
+      do: "send",
+      chatId,
+      text: BOT[lang].loginAsk(where),
+      buttons: [
+        { text: BOT[lang].loginYes, data: YES + token },
+        { text: BOT[lang].loginNo, data: NO + token },
+      ],
+    },
+  ];
+}
+
+async function startBooking(chatId: string, lang: BotLang, needsLang: boolean): Promise<Out[]> {
+  if (needsLang) return [{ do: "send", chatId, text: LANG_PICK.text, buttons: LANG_PICK.buttons }];
+  const settings = await getSettings();
+  if (!paymentsOpen(settings)) {
+    return [{ do: "send", chatId, text: BOT[lang].noTimes, menu: menuOf(lang) }];
+  }
+  await writeState(chatId, { step: "kind", draft: {} });
+  const step = await stepKind(lang);
+  return [{ do: "send", chatId, text: step.text, buttons: step.buttons }];
+}
+
+async function afterName(chatId: string, lang: BotLang, state: State, name: string): Promise<Out[]> {
+  await writeState(chatId, { step: "phone", draft: { ...state.draft, fullName: name } });
+  return [{ do: "send", chatId, text: BOT[lang].askPhone, requestContact: BOT[lang].sharePhone }];
+}
+
+async function afterPhone(
+  chatId: string,
+  lang: BotLang,
+  state: State,
+  phone: string,
+  studentId: string,
+): Promise<Out[]> {
+  await prisma.student.update({ where: { id: studentId }, data: { phone } });
+  const draft = { ...state.draft, phone };
+  await writeState(chatId, { step: "summary", draft });
+  const step = await stepSummary(lang, draft);
+  return [
+    { do: "send", chatId, text: step.text, buttons: step.buttons, menu: menuOf(lang) },
+  ];
+}
+
+async function myTests(chatId: string, lang: BotLang, studentId: string): Promise<Out[]> {
+  const settings = await getSettings();
+  const items = await catalog(settings);
+  const rows = await prisma.booking.findMany({
+    where: { studentId, status: { notIn: ["EXPIRED", "CANCELLED"] } },
+    orderBy: { createdAt: "desc" },
+    include: { paper: { select: { title: true } } },
+    take: 20,
+  });
+  if (rows.length === 0) {
+    return [{ do: "send", chatId, text: `${BOT[lang].myTestsTitle}\n\n${BOT[lang].myTestsEmpty}`, menu: menuOf(lang) }];
+  }
+
+  const lines = rows.map((b) => {
+    const test = items.find((i) => i.id === (b.paperId ?? "full"));
+    const name = escapeHtml(b.paper?.title ?? (test ? nameOfTest(lang, test) : "—"));
+    const status =
+      b.status === "AWAITING_PAYMENT" ? BOT[lang].status.awaiting
+      : b.status === "CHECKING" ? BOT[lang].status.checking
+      : b.status === "REJECTED" ? BOT[lang].status.rejected
+      : BOT[lang].status.confirmed;
+    const when = b.slotStart ? ` · ${shortWhen(b.slotStart.toISOString(), lang)}` : "";
+    return `• <b>${name}</b>${when}\n  ${status} · <code>${b.code}</code>`;
+  });
+
+  // One button for the one thing most likely to be next.
+  const open = rows.find((b) => b.status === "AWAITING_PAYMENT" || b.status === "REJECTED");
+  const buttons: Buttons | undefined = open
+    ? [{ text: BOT[lang].menu.myTests, url: `${SITE}/profile` }, { text: BOT[lang].status.awaiting, url: `${SITE}/book?code=${open.code}` }]
+    : [{ text: BOT[lang].menu.myTests, url: `${SITE}/profile` }];
+
+  return [{ do: "send", chatId, text: `${BOT[lang].myTestsTitle}\n\n${lines.join("\n\n")}`, buttons }];
+}
+
+async function resumePayment(chatId: string, lang: BotLang, code: string, studentId: string): Promise<Out[]> {
+  const booking = await bookingByCode(code, studentId);
+  if (!booking || (booking.status !== "AWAITING_PAYMENT" && booking.status !== "REJECTED")) {
+    return [{ do: "send", chatId, text: BOT[lang].loginExpired, menu: menuOf(lang) }];
+  }
+  await writeState(chatId, { step: "pay", draft: { code } });
+  const step = await stepPay(lang, code);
+  return [{ do: "send", chatId, text: step.text, buttons: step.buttons, menu: menuOf(lang) }];
+}
+
+async function takeScreenshot(chatId: string, lang: BotLang, state: State, fileId: string): Promise<Out[]> {
+  const code = state.draft.code!;
+  const booking = await bookingByCode(code);
+  if (!booking) return [{ do: "send", chatId, text: BOT[lang].loginExpired }];
+
+  const file = await downloadFile(fileId);
+  const saved = await saveScreenshot(file.bytes, file.type);
+  const moved = await move(booking.id, "CHECKING", "student", {
+    screenshotPath: saved.name,
+    screenshotVia: "BOT",
+    sentAt: new Date(),
+    // Sending the screenshot is how they accept it in the bot; the pay
+    // message says so right above the card number.
+    noRefundAt: booking.noRefundAt ?? new Date(),
+  });
+  if (!moved) return [{ do: "send", chatId, text: BOT[lang].loginExpired }];
+
+  await record({
+    userId: null,
+    action: "booking.screenshot",
+    entity: "Booking",
+    entityId: booking.id,
+    after: { code: booking.code, via: "BOT" },
+  });
+  await clearState(chatId);
+  await notifyAdmin(booking);
+
+  return [{ do: "send", chatId, text: BOT[lang].gotScreenshot, menu: menuOf(lang) }];
+}
+
+/* ----------------------------------------------------------- presses -- */
+
+async function onPress(update: Update): Promise<Out[]> {
+  const query = update.callback_query!;
+  const data = query.data ?? "";
+  const chatId = String(query.message?.chat.id ?? query.from.id);
+  const messageId = query.message?.message_id;
+  const student = await studentOf(query.from);
+  const out: Out[] = [{ do: "answer", id: query.id }];
+  const state = await readState(chatId);
+
+  /* language */
+  if (data.startsWith("lang:")) {
+    const picked: BotLang = data.slice(5) === "en" ? "en" : "uz";
+    await prisma.student.update({ where: { id: student.id }, data: { lang: picked === "en" ? "EN" : "UZ" } });
+    if (messageId) out.push({ do: "edit", chatId, messageId, text: BOT[picked].languageSet });
+    // Whatever they were doing before the question, carry on with it.
+    const pending = state.draft.code?.startsWith("login:") ? state.draft.code.slice(6) : null;
+    await clearState(chatId);
+    if (pending) return [...out, ...(await login(chatId, picked, pending, false))];
+    return [...out, ...(await welcome(chatId, { ...student, lang: picked === "en" ? "EN" : "UZ" }, picked))];
+  }
+
+  const lang = langOf(student);
+  const m = BOT[lang];
+
+  /* login */
+  if (data.startsWith(YES) || data.startsWith(NO)) {
+    const token = data.slice((data.startsWith(YES) ? YES : NO).length);
+    const text = await answerLogin(data.startsWith(YES), token, query.from, student.id, lang);
+    if (messageId) out.push({ do: "edit", chatId, messageId, text });
+    else out.push({ do: "send", chatId, text });
+    return out;
+  }
+
+  /* help */
+  if (data === "h:write") {
+    await writeState(chatId, { step: "writing", draft: {} });
+    if (messageId) out.push({ do: "edit", chatId, messageId, text: m.writeNow });
+    return out;
+  }
+
+  /* booking */
+  if (!data.startsWith("b:")) return out;
+  const [, verb, ...rest] = data.split(":");
+  const value = rest.join(":");
+  const draft = { ...state.draft };
+
+  const show = async (step: State["step"], made: { text: string; buttons: Buttons }) => {
+    await writeState(chatId, { step, draft });
+    if (messageId) out.push({ do: "edit", chatId, messageId, text: made.text, buttons: made.buttons });
+    else out.push({ do: "send", chatId, text: made.text, buttons: made.buttons });
+    return out;
+  };
+
+  switch (verb) {
+    case "cancel":
+      await clearState(chatId);
+      if (messageId) out.push({ do: "edit", chatId, messageId, text: m.cancelled });
+      return out;
+
+    case "kind": {
+      const kind = value as Kind;
+      draft.kind = kind;
+      const chooseTest = await stepTest(lang, kind);
+      if (chooseTest) return show("test", chooseTest);
+      // Only one paper for this kind: take it and move on.
+      const settings = await getSettings();
+      draft.testId = (await catalog(settings)).find((i) => i.kind === kind)?.id;
+      return show("place", stepPlace(lang));
+    }
+
+    case "test":
+      draft.testId = value;
+      return show("place", stepPlace(lang));
+
+    case "place":
+      draft.place = value === "CENTRE" ? "CENTRE" : "ONLINE";
+      if (draft.place === "ONLINE") {
+        draft.slotStart = undefined;
+        return show("name", stepName(lang, suggestedName(student)));
+      }
+      return show("day", await stepDay(lang));
+
+    case "day":
+      draft.day = value;
+      return show("time", await stepTime(lang, value));
+
+    case "time":
+      draft.slotStart = value;
+      return show("name", stepName(lang, suggestedName(student)));
+
+    case "name": {
+      const suggestion = suggestedName(student);
+      if (!suggestion) return out;
+      draft.fullName = suggestion;
+      await writeState(chatId, { step: "phone", draft });
+      out.push({ do: "send", chatId, text: m.askPhone, requestContact: m.sharePhone });
+      return out;
+    }
+
+    case "back":
+      if (value === "kind") return show("kind", await stepKind(lang));
+      if (value === "place") return show("place", stepPlace(lang));
+      if (value === "day") return show("day", await stepDay(lang));
+      return out;
+
+    case "confirm":
+      return [...out, ...(await makeBooking(chatId, lang, draft, student.id, messageId))];
+
+    case "drop": {
+      const booking = await bookingByCode(value, student.id);
+      if (booking) await move(booking.id, "CANCELLED", "student");
+      await clearState(chatId);
+      if (messageId) out.push({ do: "edit", chatId, messageId, text: m.cancelled });
+      return out;
+    }
+  }
+  return out;
+}
+
+function suggestedName(student: { firstName: string; lastName: string | null; fullName: string | null }): string | null {
+  if (student.fullName && isFullName(student.fullName)) return student.fullName;
+  const both = [student.firstName, student.lastName].filter(Boolean).join(" ");
+  return isFullName(both) ? both : null;
+}
+
+async function makeBooking(
+  chatId: string,
+  lang: BotLang,
+  draft: Draft,
+  studentId: string,
+  messageId?: number,
+): Promise<Out[]> {
+  const result = await createBooking({
+    studentId,
+    testId: draft.testId ?? "",
+    place: draft.place ?? "ONLINE",
+    slotStart: draft.slotStart ?? null,
+    fullName: draft.fullName ?? "",
+    phone: draft.phone ?? "",
+  });
+
+  if (!result.ok) {
+    // The seat went while they were typing. Back to the day list, which
+    // now shows what is actually free.
+    if (result.error === "slot_full") {
+      await writeState(chatId, { step: "day", draft: { ...draft, slotStart: undefined } });
+      const step = await stepDay(lang);
+      return messageId
+        ? [{ do: "edit", chatId, messageId, text: step.text, buttons: step.buttons }]
+        : [{ do: "send", chatId, text: step.text, buttons: step.buttons }];
+    }
+    return [{ do: "send", chatId, text: BOT[lang].badName }];
+  }
+
+  const code = result.booking.code;
+  await writeState(chatId, { step: "pay", draft: { code } });
+  const step = await stepPay(lang, code);
+  return messageId
+    ? [{ do: "edit", chatId, messageId, text: step.text, buttons: step.buttons }]
+    : [{ do: "send", chatId, text: step.text, buttons: step.buttons }];
+}
+
+async function answerLogin(
+  yes: boolean,
+  token: string,
+  from: From,
+  studentId: string,
+  lang: BotLang,
+): Promise<string> {
+  if (!(await offerable(token))) return BOT[lang].loginExpired;
+
+  if (!yes) {
+    await prisma.loginToken.updateMany({
+      where: { token, status: { in: ["PENDING", "SEEN"] } },
+      data: { status: "DECLINED" },
+    });
+    return BOT[lang].loginDeclined;
+  }
+
+  const claimed = await prisma.loginToken.updateMany({
+    where: { token, status: { in: ["PENDING", "SEEN"] } },
+    data: { status: "CONFIRMED", studentId },
+  });
+  if (claimed.count === 0) return BOT[lang].loginExpired;
+
+  await record({
+    userId: null,
+    action: "student.confirm",
+    entity: "Student",
+    entityId: studentId,
+    after: { username: from.username ?? null },
+  });
+  return BOT[lang].loginDone;
+}
+
+export { tellStudent };

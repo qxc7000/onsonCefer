@@ -1,0 +1,59 @@
+import type { Prisma } from "@/generated/prisma";
+import { prisma } from "@/lib/db/client";
+
+/**
+ * Where a conversation has got to.
+ *
+ * Stored rather than held in memory, so a deploy or a crash does not drop
+ * somebody halfway through booking. Each step knows only what it needs:
+ * the draft is whatever has been chosen so far, and nothing in it is
+ * trusted — every value is checked again when the booking is made.
+ */
+
+export type Step =
+  | "idle"
+  | "kind"
+  | "test"
+  | "place"
+  | "day"
+  | "time"
+  | "name"
+  | "phone"
+  | "summary"
+  | "pay"
+  | "writing";
+
+export type Draft = {
+  testId?: string;
+  kind?: string;
+  place?: "CENTRE" | "ONLINE";
+  day?: string;
+  slotStart?: string;
+  fullName?: string;
+  phone?: string;
+  code?: string;
+  /** The message being edited as the steps move, so one message is reused. */
+  messageId?: number;
+};
+
+export type State = { step: Step; draft: Draft };
+
+const EMPTY: State = { step: "idle", draft: {} };
+
+export async function readState(chatId: string): Promise<State> {
+  const row = await prisma.botState.findUnique({ where: { chatId } });
+  if (!row) return { ...EMPTY };
+  return { step: row.step as Step, draft: (row.draft as Draft) ?? {} };
+}
+
+export async function writeState(chatId: string, state: State): Promise<void> {
+  await prisma.botState.upsert({
+    where: { chatId },
+    update: { step: state.step, draft: state.draft as Prisma.InputJsonValue },
+    create: { chatId, step: state.step, draft: state.draft as Prisma.InputJsonValue },
+  });
+}
+
+export async function clearState(chatId: string): Promise<void> {
+  await prisma.botState.deleteMany({ where: { chatId } });
+}
