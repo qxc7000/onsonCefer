@@ -5,7 +5,8 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PaperRunner, type CentreFinish } from "@/components/PaperRunner";
 import type { LoginActions } from "@/components/auth/TelegramLogin";
-import { CENTRE_ORDER, CentreNotice, ChooseMock, FinishedScreen, type CentreSkill, type MockChoice } from "./CentreScreens";
+import { CentreNotice, FinishedScreen, type CentreSkill } from "./CentreScreens";
+import { TicketsScreen, type Ticket } from "./TicketsScreen";
 import { CentreLogin } from "./CentreLogin";
 import { SpeakingCentre } from "./SpeakingCentre";
 import { WritingOnPaper } from "./WritingOnPaper";
@@ -17,8 +18,10 @@ import { newest, type ResumeState, type SectionProgress } from "@/lib/centre/pro
 export type CentreStudent = { firstName: string; username: string | null };
 
 export type CentreActions = LoginActions & {
-  /** Create the sitting with the "In use" paper for each chosen section. */
-  startSitting: (sections: CentreSkill[]) => Promise<{ sittingId: string; papers: Partial<Record<CentreSkill, ReadingPaper>> }>;
+  /** What this student has paid for and not yet sat, on this computer. */
+  myTickets: () => Promise<Ticket[]>;
+  /** Begin, or pick up, the section a ticket names. */
+  startTicket: (ticketId: string) => Promise<{ sittingId: string; sections: CentreSkill[]; papers: Partial<Record<CentreSkill, ReadingPaper>> }>;
   /** Stamp the moment a section is entered. Idempotent: it never restarts a running clock. */
   beginSection: (sittingId: string, section: CentreSkill) => Promise<void>;
   /** Store what has been done so far, so an interrupted attempt can be resumed. */
@@ -95,13 +98,13 @@ function localSnapshot(sittingId: string, skill: CentreSkill): SectionProgress |
 }
 
 export function CentreFlow({
-  sectionOptions,
+  initialTickets,
   initialStudent,
   resume,
   actions,
 }: {
-  /** Per section: display name, time text, and whether a paper is "In use". From spec.ts + the database. */
-  sectionOptions: Record<CentreSkill, { name: string; minutes: string; available: boolean }>;
+  /** What the student has paid for, read when the page loads. */
+  initialTickets: Ticket[];
   /** Set when the PC already has a student session (e.g. after a reload). */
   initialStudent: CentreStudent | null;
   /** A section this student is in the middle of. Read fresh on every page load. */
@@ -127,6 +130,34 @@ export function CentreFlow({
         : { name: "login" },
   );
 
+  /* ---------------- tickets → start a section ---------------- */
+  const [tickets, setTickets] = useState<Ticket[]>(initialTickets);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+
+  // Read again whenever the tickets screen appears: the desk may have just
+  // marked a cash payment, and the student is standing there waiting for it.
+  const refreshTickets = useCallback(async () => {
+    try {
+      setTickets(await actions.myTickets());
+    } catch {
+      /* the screen keeps what it had, and has a button to try again */
+    }
+  }, [actions]);
+
+  const start = async (ticketId: string) => {
+    setStarting(true);
+    setStartError(null);
+    try {
+      const r = await actions.startTicket(ticketId);
+      setStage({ name: "exam", sittingId: r.sittingId, sections: r.sections, papers: r.papers, at: 0 });
+    } catch (e) {
+      setStartError(e instanceof Error ? e.message : "Couldn't start. Tell the desk.");
+    } finally {
+      setStarting(false);
+    }
+  };
+
   /* ---------------- login ---------------- */
   /** Set by endSession, so the focus check below does not undo a logout. */
   const justLoggedOut = useRef(false);
@@ -146,6 +177,7 @@ export function CentreFlow({
       const who = await actions.whoami();
       if (who) {
         setStudent(who);
+        await refreshTickets();
         setStage({ name: "choose" });
         return;
       }
@@ -153,7 +185,7 @@ export function CentreFlow({
       /* fall through to the notice */
     }
     setLoginStuck(true);
-  }, [actions]);
+  }, [actions, refreshTickets]);
 
   /**
    * Recover a login screen that missed its own confirmation.
@@ -196,24 +228,6 @@ export function CentreFlow({
       window.removeEventListener("pageshow", check);
     };
   }, [loginStage, actions]);
-
-  /* ---------------- choose → start sitting ---------------- */
-  const [starting, setStarting] = useState(false);
-  const [startError, setStartError] = useState<string | null>(null);
-
-  const start = async (choice: MockChoice) => {
-    const sections = choice === "full" ? CENTRE_ORDER : [choice];
-    setStarting(true);
-    setStartError(null);
-    try {
-      const r = await actions.startSitting(sections);
-      setStage({ name: "exam", sittingId: r.sittingId, sections, papers: r.papers, at: 0 });
-    } catch (e) {
-      setStartError(e instanceof Error ? e.message : "Couldn't start. Tell the desk.");
-    } finally {
-      setStarting(false);
-    }
-  };
 
   /* ---------------- end of the session ---------------- */
   const loggingOut = useRef(false);
@@ -337,12 +351,13 @@ export function CentreFlow({
       );
     }
     return (
-      <ChooseMock
+      <TicketsScreen
         firstName={student.firstName}
-        options={sectionOptions}
+        tickets={tickets}
         busy={starting}
         error={startError}
-        onStart={(c) => void start(c)}
+        onStart={(id) => void start(id)}
+        onRefresh={() => void refreshTickets()}
         onLogout={() => void endSession()}
       />
     );

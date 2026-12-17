@@ -4,14 +4,15 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import type { CentreStudent } from "@/components/centre/CentreFlow";
-import type { CentreSkill } from "@/components/centre/CentreScreens";
+import { CENTRE_ORDER, type CentreSkill } from "@/components/centre/CentreScreens";
+import type { Ticket } from "@/components/centre/TicketsScreen";
 import { record } from "@/lib/admin/audit";
 import { claim, createLoginToken, statusOf, type LoginStatus } from "@/lib/auth/login";
 import { createStudentToken, readStudentToken, studentCookie } from "@/lib/centre/session";
 import { shouldReplace, type SectionProgress } from "@/lib/centre/progress";
 import { paperInUse } from "@/lib/centre/papers";
 import { prisma } from "@/lib/db/client";
-import { SKILL_TO_DB } from "@/lib/db/map";
+import { SKILL_FROM_DB, SKILL_TO_DB } from "@/lib/db/map";
 import { gradePaper } from "@/lib/exam/grade";
 import { MULTILEVEL, listeningReadingScore75, shapeOf } from "@/lib/exam/spec";
 import type { ReadingPaper } from "@/lib/exam/types";
@@ -84,55 +85,6 @@ export async function pollLogin(token: string): Promise<{ status: LoginStatus; n
   });
 
   return { status: "confirmed", name: student.firstName };
-}
-
-export async function startSitting(
-  sections: CentreSkill[],
-): Promise<{ sittingId: string; papers: Partial<Record<CentreSkill, ReadingPaper>> }> {
-  const student = await requireStudent();
-  if (sections.length === 0) throw new Error("Pick at least one section.");
-
-  // Every chosen section must have a paper in use before anything is
-  // created, so a sitting is never started half-formed.
-  const papers: Partial<Record<CentreSkill, ReadingPaper>> = {};
-  for (const skill of sections) {
-    const paper = await paperInUse(skill);
-    if (!paper) throw new Error(`There is no ${skill} test available right now.`);
-    papers[skill] = paper;
-  }
-
-  const ids = await prisma.paper.findMany({
-    where: { exam: "MULTILEVEL", inUse: true, published: true },
-    select: { id: true, skill: true },
-  });
-  const paperIdOf = (skill: CentreSkill) =>
-    ids.find((p) => p.skill === SKILL_TO_DB[skill])?.id ?? null;
-
-  const sitting = await prisma.sitting.create({
-    data: {
-      studentId: student.studentId,
-      kind: sections.length === 4 ? "FULL" : "SINGLE",
-      sections: {
-        create: sections.map((skill) => ({
-          skill: SKILL_TO_DB[skill],
-          paperId: paperIdOf(skill),
-          state: "IN_PROGRESS" as const,
-        })),
-      },
-    },
-    select: { id: true, number: true },
-  });
-
-  await record({
-    userId: null,
-    action: "sitting.start",
-    entity: "Sitting",
-    entityId: sitting.id,
-    after: { number: sitting.number, sections },
-  });
-  revalidatePath("/admin/sittings");
-
-  return { sittingId: sitting.id, papers };
 }
 
 /** The section of this sitting, insisting it belongs to the signed-in student. */
@@ -344,4 +296,119 @@ export async function finishSpeaking(sittingId: string): Promise<void> {
 export async function studentLogout(): Promise<void> {
   const store = await cookies();
   store.delete(studentCookie.name);
+}
+
+/* ------------------------------------------------------------- tickets -- */
+
+/**
+ * What this student may sit on this computer right now.
+ *
+ * One ticket per section still to do inside a confirmed centre booking,
+ * so a full mock is four tickets taken in order and a single section is
+ * one. Nothing a student has not paid for appears here, which is the
+ * whole point: the centre PC no longer offers a menu, it shows what they
+ * bought.
+ */
+export async function myTickets(): Promise<Ticket[]> {
+  const student = await requireStudent();
+  const bookings = await prisma.booking.findMany({
+    where: { studentId: student.studentId, status: "CONFIRMED", place: "CENTRE" },
+    orderBy: { createdAt: "asc" },
+    include: {
+      paper: { select: { title: true } },
+      sittings: {
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: { sections: { select: { skill: true, state: true } } },
+      },
+    },
+  });
+
+  const tickets: Ticket[] = [];
+  for (const booking of bookings) {
+    const skills: CentreSkill[] =
+      booking.kind === "FULL" ? CENTRE_ORDER : [booking.kind.toLowerCase() as CentreSkill];
+    const sitting = booking.sittings[0];
+    // Every section finished: this booking is spent.
+    if (sitting && sitting.sections.every((s) => s.state !== "IN_PROGRESS")) continue;
+
+    for (const skill of skills) {
+      const row = sitting?.sections.find((s) => SKILL_FROM_DB[s.skill] === skill);
+      if (row && row.state !== "IN_PROGRESS") continue;
+      const section = MULTILEVEL.sections.find((x) => x.id === skill);
+      const minutes = section ? Math.round(section.seconds / 60) : 0;
+      tickets.push({
+        id: `${booking.id}:${skill}`,
+        skill,
+        title: booking.paper?.title ?? section?.name ?? skill,
+        time: section?.transferSeconds
+          ? `${minutes} min + ${Math.round(section.transferSeconds / 60)} to transfer`
+          : `${minutes} minutes`,
+        started: Boolean(row),
+      });
+    }
+  }
+  return tickets;
+}
+
+/**
+ * Begin, or pick up, the section a ticket names.
+ *
+ * The sitting is created once per booking and reused for its later
+ * sections, so a full mock is one attempt rather than four.
+ */
+export async function startTicket(
+  ticketId: string,
+): Promise<{ sittingId: string; sections: CentreSkill[]; papers: Partial<Record<CentreSkill, ReadingPaper>> }> {
+  const student = await requireStudent();
+  const [bookingId, skill] = ticketId.split(":") as [string, CentreSkill];
+
+  const booking = await prisma.booking.findFirst({
+    where: { id: bookingId, studentId: student.studentId, status: "CONFIRMED", place: "CENTRE" },
+    include: { sittings: { orderBy: { createdAt: "desc" }, take: 1, select: { id: true } } },
+  });
+  if (!booking) throw new Error("That test is not booked on this account.");
+
+  const paper = await paperInUse(skill);
+  if (!paper) throw new Error(`There is no ${skill} test available right now.`);
+
+  const skills: CentreSkill[] =
+    booking.kind === "FULL" ? CENTRE_ORDER : [booking.kind.toLowerCase() as CentreSkill];
+
+  const inUse = await prisma.paper.findMany({
+    where: { exam: "MULTILEVEL", inUse: true, published: true },
+    select: { id: true, skill: true },
+  });
+  const paperIdOf = (s: CentreSkill) => inUse.find((p) => p.skill === SKILL_TO_DB[s])?.id ?? null;
+
+  let sittingId = booking.sittings[0]?.id ?? null;
+  if (!sittingId) {
+    const sitting = await prisma.sitting.create({
+      data: {
+        studentId: student.studentId,
+        bookingId: booking.id,
+        kind: booking.kind === "FULL" ? "FULL" : "SINGLE",
+        sections: {
+          create: skills.map((s) => ({
+            skill: SKILL_TO_DB[s],
+            paperId: paperIdOf(s),
+            state: "IN_PROGRESS" as const,
+          })),
+        },
+      },
+      select: { id: true, number: true },
+    });
+    sittingId = sitting.id;
+    await record({
+      userId: null,
+      action: "sitting.start",
+      entity: "Sitting",
+      entityId: sitting.id,
+      after: { number: sitting.number, booking: booking.code, sections: skills },
+    });
+  }
+  revalidatePath("/admin/sittings");
+
+  // Only the section they chose runs now; the rest wait as their own tickets.
+  return { sittingId, sections: [skill], papers: { [skill]: paper } };
 }

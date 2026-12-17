@@ -1,20 +1,19 @@
 // The centre PCs open this page and leave it open all day.
 import { cookies } from "next/headers";
 import { CentreFlow } from "@/components/centre/CentreFlow";
-import { sectionsInUse } from "@/lib/centre/papers";
 import { resumeFor } from "@/lib/centre/resume";
 import { readStudentToken, studentCookie } from "@/lib/centre/session";
-import { MULTILEVEL } from "@/lib/exam/spec";
 import {
   beginSection,
   finishCounted,
   finishSpeaking,
   finishWriting,
   handInExpired,
+  myTickets,
   pollLogin,
   saveProgress,
   startLogin,
-  startSitting,
+  startTicket,
   studentLogout,
   touchSession,
   whoami,
@@ -24,7 +23,6 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function CentrePage() {
-  const inUse = await sectionsInUse();
   // Set when the PC already has a student session — after a reload, say, so
   // a candidate mid-sitting is not thrown back to the QR code.
   const store = await cookies();
@@ -38,23 +36,16 @@ export default async function CentrePage() {
   // the section they were sitting rather than at the choose screen.
   const resume = session ? await resumeFor(session.studentId) : null;
 
-  const minutes = (skill: "listening" | "reading" | "writing" | "speaking") => {
-    const s = MULTILEVEL.sections.find((x) => x.id === skill)!;
-    const m = Math.round(s.seconds / 60);
-    return s.transferSeconds ? `${m} min + ${Math.round(s.transferSeconds / 60)} to transfer` : skill === "writing" ? `${m} min · on paper` : `${m} minutes`;
-  };
-  const opt = (skill: "listening" | "reading" | "writing" | "speaking") => ({
-    name: MULTILEVEL.sections.find((x) => x.id === skill)!.name,
-    minutes: minutes(skill),
-    available: inUse[skill],
-  });
+  // What they have paid for. Read on every load, so a cash payment the
+  // desk marked a moment ago is already here when the screen draws.
+  const tickets = session ? await myTickets() : [];
 
   return (
     <CentreFlow
-      sectionOptions={{ listening: opt("listening"), reading: opt("reading"), writing: opt("writing"), speaking: opt("speaking") }}
+      initialTickets={tickets}
       initialStudent={initialStudent}
       resume={resume}
-      actions={{ startLogin, pollLogin, startSitting, beginSection, saveProgress, touchSession, handInExpired, finishCounted, finishWriting, uploadRecording, finishSpeaking, whoami, logout: studentLogout }}
+      actions={{ startLogin, pollLogin, myTickets, startTicket, beginSection, saveProgress, touchSession, handInExpired, finishCounted, finishWriting, uploadRecording, finishSpeaking, whoami, logout: studentLogout }}
     />
   );
 }

@@ -419,6 +419,11 @@ model SittingSection {
   markedById String?
   markedAt   DateTime?
 
+  /// Writing photographed at home and sent after the 20-minute window.
+  /// Taken anyway — refusing them would lose the work — but flagged, so
+  /// the teacher sees it and the centre decides what it is worth.
+  lateUpload Boolean @default(false)
+
   /// When the candidate actually began this section — not when the sitting
   /// was created, or a full mock would run all four clocks at once. Null
   /// until they enter it. The clock is worked out from this on the server,

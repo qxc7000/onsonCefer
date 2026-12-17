@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 // Writing online, the same as at the centre: the tasks on screen, the answers
 // by hand on paper, with the clock. When time is up (or they hand in early)
 // the student photographs their pages and uploads them here. The photos go to
@@ -101,9 +103,9 @@ export function WritingAtHome({
           </span>
           <p className="mt-3 text-base font-semibold text-zinc-950">Writing handed in</p>
           <p className="mt-1 text-sm leading-relaxed text-zinc-500">A teacher marks it. Your result comes to your Telegram.</p>
-          <a href="/tests/my" className={buttonClass("outline", "lg", "mt-5 w-full")}>
+          <Link href="/profile" className={buttonClass("outline", "lg", "mt-5 w-full")}>
             My tests
-          </a>
+          </Link>
         </div>
       </div>
     );

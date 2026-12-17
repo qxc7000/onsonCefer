@@ -114,7 +114,11 @@ export function WritingOnPaper({
           void enterFullscreen();
           setPhase("running");
         }}
-        note="The clock starts now. When time runs out, stop writing and hand your paper to the desk."
+        note={
+          atHome
+            ? "The clock starts now. When time runs out, stop writing and photograph your pages."
+            : "The clock starts now. When time runs out, stop writing and hand your paper to the desk."
+        }
       />
     );
   }
@@ -239,7 +243,11 @@ export function WritingOnPaper({
       <ConfirmFinish
         open={confirming}
         title="Finished writing?"
-        text="Check your name is on every page, then hand your paper to the desk."
+        text={
+          atHome
+            ? "Check your name is on every page, then photograph them."
+            : "Check your name is on every page, then hand your paper to the desk."
+        }
         cancelLabel="Keep writing"
         confirmLabel="Yes, I'm done"
         onCancel={cancel}
