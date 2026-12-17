@@ -35,7 +35,19 @@ export type AuditAction =
   /** The phone scanned the code. Distinct from student.sign-in, which is
       the centre PC taking the session a moment later. */
   | "student.confirm"
-  | "sitting.start";
+  | "sitting.start"
+  /* ---- booking and payment ---- */
+  | "booking.create"
+  | "booking.screenshot"
+  | "booking.confirm"
+  | "booking.reject"
+  | "booking.cash"
+  | "booking.expire"
+  | "booking.cancel"
+  | "booking.retry"
+  | "settings.save"
+  | "teacher.set"
+  | "teacher.remove";
 
 export type AuditEntry = {
   /** Null where the system acted rather than a person — seeding, say. */

@@ -74,6 +74,7 @@ model Paper {
 
   /// Sittings that were sat against this paper.
   sittingSections SittingSection[]
+  bookings        Booking[]
 
   /// The one published paper per section a new sitting is given. Only one
   /// may be true per exam and skill, which setPaperInUse enforces — the
@@ -338,9 +339,20 @@ model Student {
   username   String?
   createdAt  DateTime @default(now())
 
+  /// What they wrote on their first booking, offered back on the next one.
+  /// Their Telegram name is a nickname as often as not, and the centre
+  /// needs the name that goes on a result.
+  fullName String?
+  phone    String?
+  /// Null until they choose. The site and the bot read the same field, so
+  /// picking a language in one is picking it in both.
+  lang     Lang?
+
   sittings Sitting[]
   tokens   LoginToken[]
   sessions StudentSession[]
+  bookings Booking[]
+  teacher  TeacherRole?
 }
 
 /// A student signed in on the public website.
@@ -374,10 +386,16 @@ model Sitting {
   resultSentAt DateTime?
   createdAt    DateTime  @default(now())
 
+  /// The booking this attempt was spent on. Null for the sittings made
+  /// before booking existed, and for anything the desk starts by hand.
+  bookingId String?
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
   sections SittingSection[]
   sends    TelegramSend[]
 
   @@index([date])
+  @@index([bookingId])
 }
 
 /// One section of one sitting, and how far it has got.
@@ -516,4 +534,171 @@ model LoginToken {
   createdAt DateTime         @default(now())
 
   @@index([status, expiresAt])
+}
+
+/* ------------------------------------------------------------ booking -- */
+
+/// Which language a student is spoken to in, on the site and in the bot.
+enum Lang {
+  UZ
+  EN
+}
+
+/// What a student can buy. FULL is all four sections; the rest are one
+/// section on its own. Kept apart from `Skill` because FULL is not a skill.
+enum TestKind {
+  FULL
+  LISTENING
+  READING
+  WRITING
+  SPEAKING
+}
+
+/// Where a booked test is sat.
+enum BookingPlace {
+  CENTRE
+  ONLINE
+}
+
+/// How a payment screenshot reached us.
+enum ScreenshotVia {
+  WEB
+  BOT
+}
+
+/// How far a booking has got.
+///
+/// AWAITING_PAYMENT → CHECKING → CONFIRMED | REJECTED is the ordinary path.
+/// EXPIRED is the two-hour hold running out before anything was paid;
+/// CANCELLED is the student dropping it themselves. Neither can be
+/// confirmed afterwards — a new booking is made instead.
+enum BookingStatus {
+  AWAITING_PAYMENT
+  CHECKING
+  CONFIRMED
+  REJECTED
+  EXPIRED
+  CANCELLED
+}
+
+/// Everything the owner sets and nobody else may: prices, the card people
+/// pay into, the centre's address, how many seats a time has, which times
+/// the centre runs, and which days it is shut.
+///
+/// One row, always. `id` is fixed rather than generated so that reading it
+/// is a lookup by a known key and there is no way to end up with two.
+model Setting {
+  id String @id @default("settings")
+
+  /// { full, listening, reading, writing, speaking } in so'm.
+  prices Json
+  /// Empty until the owner fills them in. Until then the site says
+  /// payments open soon rather than showing a card nobody can pay.
+  card       String @default("")
+  cardHolder String @default("")
+  address    String
+  seatsPerTime Int  @default(6)
+  /// Seven lists of "HH:MM", Monday first. Seeded empty on purpose: the
+  /// centre's hours are not ours to invent.
+  week   Json
+  /// Days the centre is shut, as "YYYY-MM-DD".
+  closed Json
+
+  updatedAt DateTime @updatedAt
+}
+
+/// Someone the owner has made a teacher, and what they may do.
+///
+/// One row per student, so a person has one role. The one-teacher-per-section
+/// rule lives in the code that writes this: giving a section to somebody
+/// takes it from whoever had it, in the same transaction.
+model TeacherRole {
+  id        String  @id @default(cuid())
+  studentId String  @unique
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  /// May review tests before they are published. The screen for this
+  /// arrives with the next job; the flag is stored now.
+  review Boolean @default(false)
+  /// The sections they mark.
+  mark   Skill[]
+
+  createdAt DateTime @default(now())
+}
+
+/// One test somebody has booked and is paying for, or has paid for.
+///
+/// The booking is the thing that is sold, and an attempt belongs to one.
+/// `price` is a snapshot: changing the price list must not change what
+/// somebody already agreed to pay, and must not change the history either.
+model Booking {
+  id   String @id @default(cuid())
+  /// Six characters the student can read out over the phone. No letters
+  /// that can be misread as digits, so there is no I/1 or O/0 confusion.
+  code String @unique
+
+  studentId String
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  /// The paper they booked. Null for a full mock, which is the four
+  /// papers in use on the day rather than one of them.
+  paperId String?
+  paper   Paper?  @relation(fields: [paperId], references: [id], onDelete: SetNull)
+  kind    TestKind
+
+  place BookingPlace
+  /// The centre seat they hold. Null for an online test.
+  slotStart DateTime?
+
+  fullName String
+  phone    String
+  /// So'm, as it stood when they booked.
+  price    Int
+
+  status BookingStatus @default(AWAITING_PAYMENT)
+
+  /// Where the payment screenshot is kept. Never public: it is reachable
+  /// only through a route that checks for the super admin.
+  screenshotPath String?
+  screenshotVia  ScreenshotVia?
+  sentAt         DateTime?
+  /// When they agreed there are no refunds — the tick on the site, or
+  /// sending the screenshot in the bot.
+  noRefundAt     DateTime?
+
+  /// Paid over the desk rather than to the card.
+  cash Boolean @default(false)
+
+  decidedById String?
+  decidedAt   DateTime?
+  /// Why it was rejected, in the owner's words. Sent to the student.
+  reason      String?
+
+  /// Attempts allowed are 1 + this. Only the owner can raise it, and
+  /// students are never told the button exists.
+  extraTries Int @default(0)
+
+  /// When the evening-before reminder went out. Stamped so the job can run
+  /// as often as it likes without anybody being reminded twice.
+  reminderSentAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  sittings Sitting[]
+
+  @@index([studentId, status])
+  @@index([status, createdAt])
+  @@index([slotStart, status])
+}
+
+/// Where the bot has got to in a conversation.
+///
+/// Stored rather than held in memory so that a restart — a deploy, a
+/// crash, systemd — does not drop somebody halfway through booking.
+model BotState {
+  chatId    String   @id
+  step      String
+  /// What they have chosen so far.
+  draft     Json
+  updatedAt DateTime @updatedAt
 }
