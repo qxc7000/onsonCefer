@@ -50,6 +50,12 @@ else
 fi
 DEPLOYED_COMMIT="$(git -C "$SOURCE_DIR" rev-parse --short HEAD)"
 
+# Draft audio is spoken by macOS's built-in voices, which Apple licenses
+# for personal, non-commercial use only. It must never reach a box that
+# sells tests, so the deploy stops here rather than tidying up after.
+say "Checking for draft audio"
+"$SOURCE_DIR/ops/check-no-draft-audio.sh" "$SOURCE_DIR"
+
 say "Syncing into $REPO_DIR"
 mkdir -p "$REPO_DIR"
 # .env, media/ and node_modules are excluded: they live on the server and
@@ -65,6 +71,7 @@ rsync -az --delete \
   --exclude "/.env" \
   --exclude "/media" \
   --exclude "/reference" \
+  --exclude "/draft-audio" \
   "$SOURCE_DIR/" "$REPO_DIR/"
 
 if [[ ! -f "$REPO_DIR/.env" ]]; then
