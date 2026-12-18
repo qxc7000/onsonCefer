@@ -66,7 +66,9 @@ export function fullMockMinutes(): number {
  */
 export async function catalog(settings: Settings): Promise<CatalogTest[]> {
   const papers = await prisma.paper.findMany({
-    where: { exam: "MULTILEVEL", published: true },
+    // A free sample is published so that anyone can sit it, but it is not
+    // for sale and must never appear in a list of things to buy.
+    where: { exam: "MULTILEVEL", published: true, freeSample: false },
     select: { id: true, title: true, skill: true, inUse: true },
     orderBy: [{ skill: "asc" }, { title: "asc" }],
   });

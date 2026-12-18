@@ -1,0 +1,53 @@
+TITLE Free sample — Listening
+SLUG sample-listening
+EXAM multilevel
+SKILL listening
+SAMPLE yes
+SUMMARY One short recording about a lost bag, with five questions. A taste of the Listening paper.
+MINUTES 8
+
+== PART 1
+AUDIO AUDIO_SAMPLE
+INSTRUCTION Listen and answer questions 1-5. This is a short sample, not a full Listening paper. You will hear the recording twice.
+TITLE A lost bag
+
+SCRIPT
+NARRATOR: You will hear a woman reporting a lost bag at a railway station. You will hear the recording twice. First, you have some time to look at questions one to five.
+[pause 15]
+WOMAN: Excuse me, I think I've left a bag on a train.
+MAN: Right. Which train was it?
+WOMAN: The one that came in from Samarkand. It got here about twenty past two.
+MAN: Two twenty. And what does the bag look like?
+WOMAN: It's a green rucksack, quite small. There's a water bottle in the side pocket.
+MAN: Green rucksack. Anything inside that would tell us it's yours?
+WOMAN: A blue folder with my name on it, and a pair of glasses in a hard case.
+MAN: Good, the folder helps. Where were you sitting?
+WOMAN: Coach four, by the window. I put the bag on the rack above my head and then I forgot it completely.
+MAN: That happens more than you'd think. Now, anything found on that train goes to the lost property office, but it won't arrive there until about six this evening.
+WOMAN: Six. Can I wait?
+MAN: You can, but I'd telephone instead. The number is on the card by the door. If it's been handed in, they'll keep it for twenty-eight days.
+WOMAN: Twenty-eight days. Thank you.
+MAN: Could I take your name and a telephone number, in case it turns up before then?
+WOMAN: Yes, of course.
+[pause 8]
+NARRATOR: Now listen again.
+[pause 3]
+
+QUESTIONS
+GROUP Complete the notes. Write NO MORE THAN TWO WORDS OR A NUMBER for each answer.
+
+MAXWORDS 2
+1 GAP The train arrived from {1}.
+= Samarkand / samarkand
+
+2 GAP The bag is a small {2} rucksack.
+= green
+
+3 GAP Inside there is a blue folder and a pair of {3}.
+= glasses
+
+4 GAP The woman was sitting in coach {4}.
+= four / 4
+
+5 GAP Lost items are kept for {5} days.
+= twenty-eight / 28

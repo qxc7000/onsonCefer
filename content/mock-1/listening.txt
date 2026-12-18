@@ -1,0 +1,298 @@
+TITLE Mock 1 — Listening
+SLUG mock-1-listening
+EXAM multilevel
+SKILL listening
+SUMMARY Booking a sports hall, a notice about a bus route, a talk on sleep, two students on a project, a tour of a printing works, and a radio piece about street trees.
+MINUTES 35
+
+== PART 1
+AUDIO AUDIO_PART_1
+INSTRUCTION You will hear a telephone conversation. Complete the booking form for questions 1-6.
+TITLE Booking the sports hall
+
+SCRIPT
+NARRATOR: Part one. You will hear a man telephoning a sports centre to book a hall. You will hear the conversation twice. First, you have some time to look at questions one to six.
+[pause 20]
+WOMAN: Good afternoon, Yunusobod Sports Centre.
+MAN: Good afternoon. I'd like to book the small hall for a volleyball practice, if that's possible.
+WOMAN: Certainly. Which day were you thinking of?
+MAN: Thursday, if it's free.
+WOMAN: Let me look. Thursday... the small hall is taken until six, but it's free after that.
+MAN: Six would be fine. We usually play for two hours.
+WOMAN: So six until eight. And how many people will there be?
+MAN: Fourteen. We're a work team, not a club.
+WOMAN: That's fine, the small hall takes twenty. Now, the hire is sixty thousand for the two hours.
+MAN: Sixty. All right.
+WOMAN: And there's a deposit of twenty thousand, which you get back if nothing is damaged.
+MAN: Understood. Do we bring our own net?
+WOMAN: No, the net is already up in the small hall. You'll need your own ball, though. We stopped lending those last year.
+MAN: Right, our own ball. Anything else?
+WOMAN: Indoor shoes only, please. Nobody is allowed on the floor in shoes they've worn outside.
+MAN: Of course.
+WOMAN: Could I take a name for the booking?
+MAN: Yes, it's Rustam Nazarov. N-A-Z-A-R-O-V.
+WOMAN: Nazarov. And a telephone number?
+MAN: Nine seven, two four one, six six, eight three.
+WOMAN: Nine seven, two four one, six six, eight three. That's all booked. Please come to the desk ten minutes early to pay.
+MAN: Ten minutes early. Thank you very much.
+[pause 10]
+NARRATOR: Now listen again.
+[pause 3]
+
+QUESTIONS
+GROUP Complete the form. Write NO MORE THAN TWO WORDS OR A NUMBER for each answer.
+
+MAXWORDS 2
+1 GAP Day of booking: {1}
+= Thursday / thursday
+
+2 GAP Hall is booked from {2} until eight
+= six / 6 / 6pm / six o'clock
+
+3 GAP Number of players: {3}
+= fourteen / 14
+
+4 GAP Hire charge: {4} som
+= sixty thousand / 60000 / 60,000
+
+5 GAP The group must bring its own {5}
+= ball / own ball
+
+6 GAP Name for the booking: Rustam {6}
+= Nazarov / nazarov
+
+== PART 2
+AUDIO AUDIO_PART_2
+INSTRUCTION You will hear an announcement about a change to a bus route. Answer questions 7-11.
+TITLE A change to the number 12
+
+SCRIPT
+NARRATOR: Part two. You will hear an announcement about a bus route. You will hear it twice. First, you have some time to look at questions seven to eleven.
+[pause 20]
+MAN: This is an announcement for passengers who use the number twelve bus. From Monday the fifteenth, the number twelve will not run along Bogishamol Street. The road is being resurfaced, and the work is expected to take about three weeks.
+During that time the bus will turn left at the hospital and go along Sayram Street instead. Two stops will not be used: the stop outside the swimming pool, and the stop at the corner of the market. Passengers for the market should use the stop by the post office and walk about four minutes.
+The timetable itself does not change. Buses run every twelve minutes from half past five in the morning until eleven at night, as they do now. However, the journey from the station to the last stop will take roughly five minutes longer than usual, so passengers with an appointment are advised to take an earlier bus.
+Tickets bought on the bus are not affected. The ticket machine at the swimming pool stop will be switched off while the stop is closed, so passengers who normally use it should buy their tickets at the post office or on the bus.
+We are sorry for the trouble this causes. The number twelve will return to Bogishamol Street as soon as the work is finished, and a further announcement will be made.
+[pause 10]
+NARRATOR: Now listen again.
+[pause 3]
+
+QUESTIONS
+GROUP Choose the correct answer.
+
+7 CHOICE The number 12 is changing route because
+- a new stop is being built
+* a road is being resurfaced
+- the hospital has moved
+- there are not enough drivers
+
+8 CHOICE The work is expected to last about
+- one week
+- two weeks
+* three weeks
+- three months
+
+9 CHOICE Passengers for the market are told to
+* get off at the post office and walk
+- use the swimming pool stop
+- take the number twelve to the station
+- wait for a different bus
+
+10 CHOICE What does the announcement say about the timetable?
+* It stays exactly the same.
+- Buses will run every fifteen minutes.
+- The last bus will be earlier.
+- There will be fewer buses in the morning.
+
+11 CHOICE The ticket machine at the swimming pool will be
+- moved to the post office
+- repaired during the work
+* turned off while the stop is closed
+- used only in the mornings
+
+== PART 3
+AUDIO AUDIO_PART_3
+INSTRUCTION You will hear part of a talk about sleep. Complete the notes for questions 12-17.
+TITLE A talk about sleep
+
+SCRIPT
+NARRATOR: Part three. You will hear part of a talk about sleep given to first-year students. You will hear it twice. First, you have some time to look at questions twelve to seventeen.
+[pause 20]
+WOMAN: Good morning, everyone. I've been asked to talk for ten minutes about sleep, and I want to start with the number most of you already know and most of you ignore. For someone of your age, the figure is eight hours. Not seven, which is what people your age usually tell me they manage, and not ten.
+Now, the part that surprises people. It is not only how much you sleep that matters, but how regular it is. Going to bed at midnight every night is better for you than going to bed at ten on four nights and at two in the morning on three. Your body keeps its own clock, and that clock dislikes being moved about.
+The second thing is light. Bright light in the evening tells that clock it is still daytime. A phone held close to the face is, for this purpose, a small lamp. If you read on a screen in bed, you are telling your body to stay awake while asking it to go to sleep.
+The third thing is temperature. A room that is too warm keeps people awake far more often than one that is slightly cold. Eighteen degrees is about right for most people, which is cooler than most bedrooms I have been in.
+And finally, the one nobody wants to hear: catching up at the weekend does not work as well as people hope. You can recover a little, but sleeping until midday on Sunday pushes your clock later, and Monday morning then feels worse. The better answer is dull: the same bedtime, most nights.
+[pause 10]
+NARRATOR: Now listen again.
+[pause 3]
+
+QUESTIONS
+GROUP Complete the notes. Write NO MORE THAN TWO WORDS OR A NUMBER for each answer.
+
+MAXWORDS 2
+12 GAP Students of this age need about {12} hours of sleep.
+= eight / 8
+
+13 GAP What matters as much as the amount is how {13} it is.
+= regular
+
+14 GAP Bright light in the evening tells the body's clock that it is still {14}.
+= daytime / day
+
+15 GAP A phone near the face acts like a small {15}.
+= lamp
+
+16 GAP The best bedroom temperature for most people is about {16} degrees.
+= eighteen / 18
+
+17 GAP Sleeping late on Sunday pushes the body's clock {17}.
+= later
+
+== PART 4
+AUDIO AUDIO_PART_4
+INSTRUCTION You will hear two students planning a project. Answer questions 18-23.
+TITLE Planning the project
+
+SCRIPT
+NARRATOR: Part four. You will hear two students, Dilnoza and Timur, planning a project. You will hear the conversation twice. First, you have some time to look at questions eighteen to twenty-three.
+[pause 20]
+WOMAN: Timur, we have to hand the project in on the twenty-eighth, and we haven't decided what it's about.
+MAN: I thought we'd agreed on water use.
+WOMAN: We said water or waste. I'd rather do waste, honestly. There's more we can actually measure.
+MAN: Go on.
+WOMAN: With water we'd be copying numbers out of a report. With waste we could weigh what our own building throws out in a week. That's our own data.
+MAN: That's a fair point. All right, waste. Who does what?
+WOMAN: I'll do the weighing, because I live there. Could you do the reading — find out what other people have measured, so we have something to compare with?
+MAN: I can do that. What about the writing?
+WOMAN: Both of us, at the end, when we know what we've got. But I don't want to leave the writing until the last two days.
+MAN: Agreed. Shall we say the weighing is finished by the twentieth?
+WOMAN: Let's say the eighteenth. Then we have ten days.
+MAN: The eighteenth. Fine. One thing — are we allowed to weigh it? It's the building's rubbish, not ours.
+WOMAN: I asked the caretaker yesterday. He said yes, as long as we do it before he takes the bins out, which is seven in the morning.
+MAN: Seven. That's early.
+WOMAN: It is. I'll do it, you do the reading.
+MAN: Deal. And the presentation — five minutes each?
+WOMAN: Ten minutes between us, they said. So yes, five each.
+[pause 10]
+NARRATOR: Now listen again.
+[pause 3]
+
+QUESTIONS
+GROUP Choose the correct answer.
+
+18 CHOICE The students decide to do their project on
+- water use
+* waste
+- both water and waste
+- a subject chosen by their teacher
+
+19 CHOICE Dilnoza prefers this subject because
+* they can collect their own measurements
+- it is easier to write about
+- their teacher suggested it
+- there is more published about it
+
+20 CHOICE Timur agrees to
+- do the weighing
+* find out what others have measured
+- write the whole report
+- speak to the caretaker
+
+21 CHOICE They agree the weighing must be finished by
+- the eighteenth of next month
+* the eighteenth
+- the twentieth
+- the twenty-eighth
+
+22 CHOICE The caretaker's condition is that the weighing happens
+* before seven in the morning
+- at the weekend only
+- while he is watching
+- after the bins are emptied
+
+23 CHOICE Each student will speak for
+- three minutes
+* five minutes
+- ten minutes
+- as long as they need
+
+== PART 5
+AUDIO AUDIO_PART_5
+INSTRUCTION You will hear a guide showing visitors around a printing works. Complete the sentences for questions 24-29.
+TITLE A tour of the printing works
+
+SCRIPT
+NARRATOR: Part five. You will hear a guide showing a group of visitors around a printing works. You will hear it twice. First, you have some time to look at questions twenty-four to twenty-nine.
+[pause 20]
+MAN: Welcome, everybody. Before we go in, two rules. Keep behind the yellow line, and do not touch anything, because almost all of it is moving even when it looks still.
+This building has been a printing works since nineteen sixty-two. It printed newspapers for the first thirty years. It doesn't any more — newspapers moved to a bigger works outside the city — and today almost everything we print here is packaging. Boxes, mostly.
+The paper arrives in rolls, and a full roll weighs about nine hundred kilograms, which is why you will see nobody lifting one. They are moved by the machine you can hear on your left.
+Through this door is the press itself. It prints four colours, one after the other, and the paper goes through at about four metres a second. At that speed a fault is not something a person can catch, so there are cameras along the line. If the camera sees a bad sheet, the machine marks it and it is pulled out at the end rather than stopping everything.
+The ink is the part visitors ask about most. It is water-based, which was not true twenty years ago, and it dries by being warmed rather than by being left. That is the smell you noticed as we came in.
+What I would ask you to look at is not the press but the people. There are four of them on this line. Twenty years ago there were nineteen. The work has not become easier, but it has become different: nobody here lifts anything, and everybody here reads screens.
+[pause 10]
+NARRATOR: Now listen again.
+[pause 3]
+
+QUESTIONS
+GROUP Complete the sentences. Write NO MORE THAN TWO WORDS OR A NUMBER for each answer.
+
+MAXWORDS 2
+24 GAP The building has been a printing works since {24}.
+= 1962 / nineteen sixty-two
+
+25 GAP Today the works mainly prints {25}.
+= packaging / boxes
+
+26 GAP One full roll of paper weighs about {26} kilograms.
+= 900 / nine hundred
+
+27 GAP The press prints {27} colours.
+= four / 4
+
+28 GAP Bad sheets are found by {28} along the line.
+= cameras / the cameras
+
+29 GAP The ink is dried by being {29}.
+= warmed
+
+== PART 6
+AUDIO AUDIO_PART_6
+INSTRUCTION You will hear a radio piece about street trees. Answer questions 30-35.
+TITLE Trees in the street
+
+SCRIPT
+NARRATOR: Part six. You will hear a radio piece about street trees. You will hear it twice. First, you have some time to look at questions thirty to thirty-five.
+[pause 20]
+WOMAN: Most people, asked why a city plants trees along its streets, will say: because they look nice. That is true, and it is the least of it.
+MAN: The first reason is heat. A street with trees over it can be eight degrees cooler on a summer afternoon than the same street without them. Not because of the shade alone — a tree also loses water through its leaves, and that cools the air around it the way sweat cools a person.
+WOMAN: The second is water. When rain falls on a paved street, all of it arrives in the drains at once. Leaves and soil hold some of it back and let it go slowly, so the drains are not overwhelmed. A city that plants trees is, among other things, buying itself smaller drains.
+MAN: Third, and this one surprises people: noise. A line of trees does not block sound as a wall does. What it does is break it up, so traffic becomes a wash rather than a series of separate noises, and people report the street as quieter even when the measured level has barely moved.
+WOMAN: There are costs. Roots lift pavements, leaves block drains in autumn, and a tree planted in a space too small for it will die within ten years and have to be replaced. The usual mistake is not planting too few trees. It is planting them in holes that are too small, and then blaming the tree.
+MAN: The cities that do this well tend to do one unglamorous thing: they dig a bigger hole.
+[pause 10]
+NARRATOR: Now listen again.
+[pause 3]
+
+QUESTIONS
+GROUP Do the following statements agree with what the speakers say? Write TRUE, FALSE or NO INFORMATION.
+
+30 TF The speakers say that looking attractive is the main reason for planting street trees.
+= FALSE
+
+31 TF A street with trees can be considerably cooler on a summer afternoon.
+= TRUE
+
+32 TF Trees cool the air partly by losing water through their leaves.
+= TRUE
+
+33 TF Trees stop traffic noise in the same way a wall does.
+= FALSE
+
+34 TF People say a street with trees seems quieter even when the measured noise is similar.
+= TRUE
+
+35 TF The speakers say most cities plant too few trees.
+= FALSE

@@ -185,6 +185,15 @@ export type SpeakingArgument = {
  */
 export type ReadingPaper = {
   slug: string;
+  /**
+   * A free sample rather than the exam.
+   *
+   * A sample is one short part, not a whole paper, so the part and
+   * question counts the exam fixes do not apply to it. Everything else
+   * does: its questions, answers and file ids are checked exactly as a
+   * real paper's are. A sample is never sold and never listed for sale.
+   */
+  sample?: boolean;
   /** Which exam's shape and wording this paper follows. */
   exam: ExamId;
   /** Which of the four skills this paper tests. */

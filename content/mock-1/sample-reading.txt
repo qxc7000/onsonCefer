@@ -1,0 +1,51 @@
+TITLE Free sample — Reading
+SLUG sample-reading
+EXAM multilevel
+SKILL reading
+SAMPLE yes
+SUMMARY One short text about a repair cafe, with six questions. A taste of the Reading paper.
+MINUTES 10
+
+== PART 1
+INSTRUCTION Read the text and answer questions 1-6. This is a short sample, not a full Reading paper.
+TITLE THE REPAIR AFTERNOON
+
+On the last Saturday of each month, the community centre on Gulbahor Street gives one of its rooms to a group of people with screwdrivers. Anyone may bring something broken. There is no charge, and nothing is guaranteed.
+
+The rule is that the owner stays. Volunteers will not take a kettle away and hand it back working; the owner sits at the table, holds the torch, and is shown what is being done. The organisers say this is the point of the afternoon rather than a condition of it. A person who has watched a lamp being opened once will usually open the next one themselves.
+
+Not everything can be helped. Items that run from the mains and have a damaged cable are refused outright, because the risk is not theirs to take. Anything still under guarantee is sent back to the shop, since a repair here would end that guarantee. In practice about three things in five leave the room working.
+
+The group began with four volunteers and now has nineteen, of whom six can sew. That was not planned. The organisers had expected electrical goods and found that most of what arrives is clothing, bags and shoes, and that the longest queue in the room is almost always for the sewing table.
+
+QUESTIONS
+GROUP Choose the correct answer.
+
+1 CHOICE The repair afternoon takes place
+- every Saturday
+* once a month
+- twice a month
+- on the first Saturday of the month
+
+2 CHOICE Owners are asked to stay with their item because the organisers
+- cannot be responsible for it otherwise
+* want people to learn to do it themselves
+- need help holding the tools
+- are short of volunteers
+
+3 CHOICE An item with a damaged mains cable is
+* refused
+- repaired first
+- sent to the shop
+- put at the back of the queue
+
+GROUP Do the following statements agree with the information in the text? Write TRUE, FALSE or NO INFORMATION.
+
+4 TF Items still under guarantee are repaired at the afternoon.
+= FALSE
+
+5 TF Most of the items brought in are electrical.
+= FALSE
+
+6 TF The volunteers are paid for their time.
+= NO INFORMATION

@@ -20,7 +20,24 @@ export type Problem = {
   /** Where it is, e.g. "Part 1 · question 3". */
   where: string;
   message: string;
+  /**
+   * A stable name for the kinds of problem something else needs to
+   * recognise, rather than matching on the message. Only set where
+   * something does.
+   */
+  code?: ProblemCode;
 };
+
+/**
+ * NO_AUDIO is the one error a paper is allowed to be stored with.
+ *
+ * A Listening paper is written long before the recordings are made, and
+ * the teachers review its script in the meantime. Refusing to store it
+ * would mean the paper could not exist until the audio did. Publishing
+ * still refuses — see setPublished — so no candidate can ever meet a
+ * Listening paper with nothing to listen to.
+ */
+export type ProblemCode = "NO_AUDIO";
 
 // How many parts and questions a paper must have now comes from the exam's
 // spec — multilevel is 5 and 35, IELTS Academic is 3 and 40.
@@ -41,6 +58,7 @@ function validatePart(
   problems: Problem[],
   spec: ExamSpec,
   section: Section,
+  sample: boolean,
 ): void {
   const at = (extra?: string) =>
     extra ? `Part ${part.part} · ${extra}` : `Part ${part.part}`;
@@ -74,7 +92,7 @@ function validatePart(
     });
   }
 
-  validatePartMedia(part, problems, at, section);
+  validatePartMedia(part, problems, at, section, sample);
 
   // --- gaps written into the passage ---------------------------------------
   const markers = passageMarkers(part);
@@ -295,7 +313,13 @@ export function validateReadingPaper(paper: ReadingPaper): Problem[] {
     problems.push({ level: "error", where: "Paper", message: "No time limit." });
   }
 
-  if (paper.parts.length !== section.parts) {
+  /*
+   * A free sample is one short part, not a paper. The counts the exam
+   * fixes are the one thing that cannot apply to it; everything else
+   * below still does, so its questions, answers and ids are held to
+   * exactly the standard a real paper's are.
+   */
+  if (!paper.sample && paper.parts.length !== section.parts) {
     problems.push({
       level: "error",
       where: "Paper",
@@ -309,7 +333,7 @@ export function validateReadingPaper(paper: ReadingPaper): Problem[] {
   }
 
   const questions = questionsOfPaper(paper);
-  if (questions.length !== section.questions) {
+  if (!paper.sample && questions.length !== section.questions) {
     problems.push({
       level: "error",
       where: "Paper",
@@ -347,7 +371,7 @@ export function validateReadingPaper(paper: ReadingPaper): Problem[] {
     });
   }
 
-  for (const part of paper.parts) validatePart(part, problems, spec, section);
+  for (const part of paper.parts) validatePart(part, problems, spec, section, paper.sample === true);
 
   return problems;
 }
@@ -362,6 +386,7 @@ function validatePartMedia(
   problems: Problem[],
   at: (extra?: string) => string,
   section: Section,
+  sample: boolean,
 ): void {
   const wrong = (field: string) =>
     problems.push({
@@ -379,6 +404,7 @@ function validatePartMedia(
       if (!part.audio) {
         problems.push({
           level: "error",
+          code: "NO_AUDIO",
           where: at(),
           message: "No recording. Add one at the top of this part.",
         });
@@ -450,7 +476,7 @@ function validatePartMedia(
           message: "SPEAK must be more than zero — there is nothing to record otherwise.",
         });
       } else {
-        validateSpeakingPart(part, problems, at, section);
+        validateSpeakingPart(part, problems, at, section, sample);
       }
       break;
 
@@ -470,6 +496,7 @@ function validateSpeakingPart(
   problems: Problem[],
   at: (extra?: string) => string,
   section: Section,
+  sample: boolean,
 ): void {
   const task = part.speaking;
   if (!task) return;
@@ -495,7 +522,7 @@ function validateSpeakingPart(
     }
   }
 
-  const shape = section.speakingParts?.find((p) => p.part === part.part);
+  const shape = sample ? undefined : section.speakingParts?.find((p) => p.part === part.part);
   if (!shape) return;
 
   if (task.prepSeconds !== shape.prepSeconds) {

@@ -1,0 +1,15 @@
+TITLE Free sample — Speaking
+SLUG sample-speaking
+EXAM multilevel
+SKILL speaking
+SAMPLE yes
+SUMMARY One short speaking question. A taste of the Speaking paper.
+MINUTES 5
+
+== PART 1
+PREP 0
+SPEAK 30
+INSTRUCTION Answer the question. You have 30 seconds. This is a short sample, not a full Speaking paper. In the real test there are eight parts and your answers are recorded and marked.
+TITLE A meal you remember
+
+Tell me about a meal you enjoyed recently. Who were you with, and what made it good?

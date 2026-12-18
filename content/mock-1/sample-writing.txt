@@ -1,0 +1,19 @@
+TITLE Free sample — Writing
+SLUG sample-writing
+EXAM multilevel
+SKILL writing
+SAMPLE yes
+SUMMARY One short writing task. A taste of the Writing paper.
+MINUTES 10
+
+== PART 1
+WORDS 50
+INSTRUCTION Write about 50 words. This is a short sample, not a full Writing paper. In the real test there are three tasks and you have one hour.
+TITLE A note to a neighbour
+
+Your neighbour looked after your plants while you were away. Write a short note to thank them.
+
+In your note:
+- thank them for their help
+- say how the plants were when you got back
+- offer to do something for them in return

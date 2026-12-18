@@ -1,0 +1,86 @@
+TITLE Mock 1 — Speaking
+SLUG mock-1-speaking
+EXAM multilevel
+SKILL speaking
+SUMMARY Three short questions, a pair of pictures to compare, a market stall to describe, and a motion about school hours.
+MINUTES 15
+
+== PART 1
+PREP 0
+SPEAK 30
+INSTRUCTION Part 1.1. Answer the question. You have 30 seconds.
+TITLE Where you live
+
+Tell me about the place where you live. What do you like about it?
+
+== PART 2
+PREP 0
+SPEAK 30
+INSTRUCTION Part 1.1. Answer the question. You have 30 seconds.
+TITLE Getting around
+
+How do you usually travel around your city, and why?
+
+== PART 3
+PREP 0
+SPEAK 30
+INSTRUCTION Part 1.1. Answer the question. You have 30 seconds.
+TITLE Free time
+
+What do you most enjoy doing when you are not studying or working?
+
+== PART 4
+PREP 0
+SPEAK 45
+IMAGES PICTURE_PARK PICTURE_ROOM
+INSTRUCTION Part 1.2. Look at the two pictures and answer the question. You have 45 seconds.
+TITLE Two places to spend an hour
+
+Compare the two places in the pictures. What can you see in each one?
+
+== PART 5
+PREP 0
+SPEAK 30
+IMAGES PICTURE_PARK PICTURE_ROOM
+INSTRUCTION Part 1.2. Look at the same two pictures and answer the question. You have 30 seconds.
+TITLE Which one for studying
+
+If you had an hour before a class, which of these two places would you choose to study in, and why?
+
+== PART 6
+PREP 0
+SPEAK 30
+IMAGES PICTURE_PARK PICTURE_ROOM
+INSTRUCTION Part 1.2. Look at the same two pictures and answer the question. You have 30 seconds.
+TITLE A problem with each
+
+What is one disadvantage of each of these two places?
+
+== PART 7
+PREP 60
+SPEAK 120
+IMAGES PICTURE_MARKET
+INSTRUCTION Part 2. You have one minute to think, then two minutes to speak.
+TITLE At the market
+
+Describe what you can see in the picture, and then talk about buying food in your city.
+
+You should say:
+- what is being sold and how it is arranged
+- where people in your city usually buy food like this
+- whether you prefer a market or a shop, and why
+- how the way people buy food has changed since your parents were young
+
+== PART 8
+PREP 60
+SPEAK 120
+INSTRUCTION Part 3. You have one minute to think, then two minutes to argue the motion. Use the points below and add your own.
+TITLE Schools and colleges should start later in the morning
+FOR Students would arrive awake and would learn more in the first lessons
+FOR Fewer people would be travelling at the busiest hour of the morning
+FOR Older students often study late, and an early start costs them sleep
+AGAINST The day would end later, leaving less time for work and family
+AGAINST Many parents leave for work early and could not bring younger children
+AGAINST Buses and trains already run on a timetable built around the present hours
+
+Do you agree with the motion? Give your opinion and your reasons.

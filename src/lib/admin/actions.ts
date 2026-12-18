@@ -171,19 +171,28 @@ export async function updatePaper(formData: FormData) {
 }
 
 /**
- * Offer this paper as the free sample, or stop offering it.
+ * Offer this paper as the free sample for its section, or stop.
  *
- * One at a time: two free samples is a menu, and the point of a sample
- * is to show somebody what the real thing feels like. Turning one on
- * turns the others off, in one transaction.
+ * One per section rather than one in total: a sample that shows only
+ * Reading tells somebody nothing about what Speaking will ask of them.
+ * Turning one on turns off any other sample of the same skill, in one
+ * transaction, so a section never has two.
  */
 export async function setFreeSample(formData: FormData) {
   await requireSuperAdmin();
   const id = String(formData.get("id"));
   const on = String(formData.get("on")) === "true";
 
+  const paper = await prisma.paper.findUnique({ where: { id }, select: { skill: true } });
+  if (!paper) throw new Error("No such paper.");
+
   await prisma.$transaction(async (tx) => {
-    if (on) await tx.paper.updateMany({ where: { freeSample: true }, data: { freeSample: false } });
+    if (on) {
+      await tx.paper.updateMany({
+        where: { freeSample: true, skill: paper.skill, NOT: { id } },
+        data: { freeSample: false },
+      });
+    }
     await tx.paper.update({ where: { id }, data: { freeSample: on } });
   });
 
@@ -211,6 +220,10 @@ export async function setPublished(formData: FormData) {
 
   if (publish) {
     const found = await getPaperForEdit(id);
+    // Every error blocks, NO_AUDIO included. The import lets a Listening
+    // paper be stored without its recordings so the script can be
+    // written and reviewed first; this is the gate that means a
+    // candidate never meets one with nothing to listen to.
     if (!found || hasErrors(found.problems)) {
       redirect(`/admin/papers/${id}?blocked=1`);
     }

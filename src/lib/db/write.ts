@@ -77,6 +77,9 @@ export function paperCreateData(
     summary: paper.summary,
     seconds: paper.seconds,
     published,
+    // Declared in the paper's own text, so a sample is a sample from the
+    // moment it is imported rather than after somebody remembers to flag it.
+    freeSample: paper.sample === true,
     parts: {
       create: paper.parts.map((part) => ({
         number: part.part,

@@ -47,9 +47,20 @@ export async function importPaperText(text: string): Promise<ImportResult> {
 
   const found = validateReadingPaper(paper);
   const errors = found.filter((p) => p.level === "error");
-  if (errors.length > 0) {
-    return { ok: false, stage: "validate", problems: errors };
+
+  /*
+   * A missing Listening recording is the one error a paper may be stored
+   * with. The script is written months before the audio exists, and the
+   * teachers review it in the meantime; refusing the import would mean
+   * the paper could not exist until the recordings did. It arrives as a
+   * draft either way, and setPublished still refuses to publish it, so
+   * no candidate meets a Listening paper with nothing to listen to.
+   */
+  const blocking = errors.filter((p) => p.code !== "NO_AUDIO");
+  if (blocking.length > 0) {
+    return { ok: false, stage: "validate", problems: blocking };
   }
+  const missingAudio = errors.filter((p) => p.code === "NO_AUDIO");
 
   const clash = await prisma.paper.findUnique({ where: { slug: paper.slug } });
   if (clash) {
@@ -79,7 +90,7 @@ export async function importPaperText(text: string): Promise<ImportResult> {
     skill: paper.skill,
     parts: paper.parts.length,
     questions: questionsOfPaper(paper).length,
-    warnings: found.filter((p) => p.level === "warning"),
+    warnings: [...missingAudio, ...found.filter((p) => p.level === "warning")],
     url: `/admin/papers/${created.id}`,
   };
 }

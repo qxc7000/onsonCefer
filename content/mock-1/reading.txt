@@ -1,0 +1,234 @@
+TITLE Mock 1 — Reading
+SLUG mock-1-reading
+EXAM multilevel
+SKILL reading
+SUMMARY A library notice, a neighbourhood bakery, a weather station, how people learn languages, and a city bicycle scheme.
+MINUTES 60
+
+== PART 1
+INSTRUCTION Read the notice and complete the notes for questions 1-6.
+TITLE THE DISTRICT LIBRARY: WHAT READERS SHOULD KNOW
+
+The district library moved into its new building in September. The reading rooms are on the first and second floors. The children's room is on the ground floor, beside the entrance.
+
+The library opens at nine in the morning from Monday to Friday, and at ten on Saturday. It is closed all day on Sunday.
+
+A reader's card is free for students. A passport or a student card must be shown when the card is made. The card lasts for one year, after which it is renewed at the desk.
+
+Books may be kept for fourteen days. A reader may borrow four books at a time. Dictionaries and atlases stay in the building and cannot be taken home.
+
+Headphones are lent at the desk on the second floor, so that readers can listen to the language recordings. There is no charge for them, but they must be returned the same day.
+
+QUESTIONS
+GROUP Complete the notes. Write NO MORE THAN TWO WORDS for each answer.
+
+MAXWORDS 2
+1 GAP The children's room is on the {1} floor.
+= ground
+
+2 GAP On Saturday the library opens at {2}.
+= ten / 10
+
+3 GAP A reader's card costs nothing for {3}.
+= students
+
+4 GAP The card lasts for {4}.
+= one year / a year / 1 year
+
+5 GAP Books may be kept for {5} days.
+= fourteen / 14
+
+6 GAP Atlases and {6} must stay in the building.
+= dictionaries
+
+== PART 2
+INSTRUCTION The text has seven paragraphs, I-VII. Choose the correct heading for each paragraph from the list below. There are more headings than paragraphs.
+TITLE BREAD ON OUR STREET
+OPTIONS-TITLE List of headings
+OPTIONS
+A Awake before the city
+B Why the dough is left alone
+C Giving each loaf its shape
+D Reading the heat without a thermometer
+E A queue at the window
+F Nothing is thrown away
+G What a machine cannot copy
+H The rising price of flour
+I A bakery that had to move
+
+I | The baker reaches the shop at half past four, while the street is still dark and the shutters of every other shop are down. He lights the oven first, because it takes two hours to reach the heat he needs, and everything else he does that morning is arranged around that wait.
+
+II | Flour, water, salt and a little of yesterday's dough go into the bowl together. Once they are mixed, the baker covers the bowl and leaves it for three hours. He says this is the part young bakers find hardest: nothing is happening that you can see, and the temptation is to hurry it. Bread made in a hurry, he says, tastes of nothing.
+
+III | When the dough is ready he divides it by eye, never by scales, and works each piece between his palms until it is round and tight. The round is then pressed flat in the middle and marked with a stamp. Two hundred loaves pass through his hands in under an hour, and no two of them are quite identical.
+
+IV | There is no dial on the oven and no thermometer in it. The baker holds his open hand inside the door and counts. If he can keep it there while he counts to five, the oven is too cool and the fire is fed again; if he pulls it out before three, he waits. He learned the counting from the man who taught him, who had learned it the same way.
+
+V | The window opens at seven. By ten to seven there are usually eleven or twelve people outside it, most of them on their way somewhere else, and the line moves quickly because almost everyone asks for the same thing. The baker's wife takes the money and the baker keeps the window filled.
+
+VI | Whatever has not sold by the middle of the afternoon is not kept until tomorrow. Some of it goes to the tea house two doors along, which dries it and serves it with soup. The rest is taken home, and a small piece is kept back to go into tomorrow's bowl.
+
+VII | A large bakery across the district makes in an hour what this shop makes in a day, and sells it for less. The baker is not worried. A machine, he says, can mix and shape and bake, and it will do all three the same way on a hot day and a cold one. It cannot stand at the door with its hand in the heat and decide to wait another ten minutes.
+
+QUESTIONS
+GROUP Choose the correct heading for each paragraph.
+
+7 MATCH Paragraph I
+= A
+
+8 MATCH Paragraph II
+= B
+
+9 MATCH Paragraph III
+= C
+
+10 MATCH Paragraph IV
+= D
+
+11 MATCH Paragraph V
+= E
+
+12 MATCH Paragraph VI
+= F
+
+13 MATCH Paragraph VII
+= G
+
+== PART 3
+INSTRUCTION Read the text and answer questions 14-20.
+TITLE THE WEATHER STATION ON THE HILL
+
+The weather station stands on a bare hill about nine kilometres outside the town, where no buildings and no trees stand close enough to shelter it. This matters more than visitors expect. A wall warms in the sun and holds that warmth into the evening, and a reading taken beside one will be wrong by a degree or more.
+
+Readings are taken four times a day: at six in the morning, at noon, at six in the evening and at midnight. Two people work at the station, and they divide the day between them so that neither has to be awake for all four.
+
+The instruments sit inside a white wooden box on legs. The box is white so that it throws back the sunlight rather than soaking it up, and its sides are built of overlapping slats so that air moves through freely while rain and direct sun stay out. The box stands with its door facing north, so that the sun never falls on the instruments when the door is opened.
+
+Rainfall is measured in a separate gauge set into the ground away from the box. Snow is melted before it is measured, and the water that results is recorded as rain. The station has measured snow in every month from November to March, and once, many years ago, in April.
+
+The station has no part in forecasting. Its readings are sent on each morning to an office in the city, where they are put together with readings from other stations, and the forecast is made there. The two people on the hill often hear tomorrow's forecast on the radio at the same time as everybody else.
+
+QUESTIONS
+GROUP Do the following statements agree with the information in the text? Write TRUE, FALSE or NO INFORMATION.
+
+14 TF The station was built away from buildings because walls can affect the readings.
+= TRUE
+
+15 TF The readings are sent to the city by telephone.
+= NO INFORMATION
+
+16 TF The box is painted white so that it reflects sunlight.
+= TRUE
+
+17 TF The door of the box faces north.
+= TRUE
+
+18 TF Snow is recorded separately from rain.
+= FALSE
+
+19 TF The station has never measured snow in April.
+= FALSE
+
+20 TF The forecast for the town is made at the station itself.
+= FALSE
+
+== PART 4
+INSTRUCTION Read the text and answer questions 21-27.
+TITLE WHY SOME PEOPLE SEEM TO LEARN A LANGUAGE FASTER
+
+Ask a room of students why one of them speaks a second language well and another does not, and most will answer in a word: talent. It is a comfortable answer, because it asks nothing further of anybody. It is also the answer the evidence supports least.
+
+What separates the quick from the slow is not usually the hours they spend, but what those hours contain. A learner who reads a page and understands every word on it has had a pleasant half hour and learned very little. A learner who reads a page and meets eight words they do not know, and stops at each one, has done something harder and will remember more of it a week later. Difficulty, in the right amount, is the point rather than the obstacle.
+
+The second difference is how mistakes are treated. Many learners, especially confident ones, work hard to avoid saying anything they are not sure of. They keep to the sentences they already own. This feels like competence and produces none: a sentence you are certain of teaches you nothing when you say it for the fortieth time. The learners who improve fastest are generally the ones who say the uncertain thing, hear how it lands, and adjust.
+
+A third difference is harder to see. Fast learners tend to notice the shape of what they hear. Told that a word is used with a particular preposition, they then hear that pairing everywhere for a week. Slow learners are told the same thing, agree that it is interesting, and hear nothing. The information was identical; the attention was not.
+
+None of this makes the hours unimportant. A learner who does the right things for twenty minutes a week will be beaten by one who does the wrong things for two hours a day, simply because the second learner meets more of the language. But between two people who put in the same time, the one who looks for difficulty, risks being wrong, and listens for patterns will be ahead within a few months, and the gap will be put down to talent by everyone watching.
+
+QUESTIONS
+GROUP Choose the correct answer.
+
+21 CHOICE The writer says that explaining the difference as talent is
+- the view held only by beginners
+* convenient because it requires nothing more to be done
+- supported by most of the evidence
+- becoming less common among students
+
+22 CHOICE According to the second paragraph, a learner who understands every word on a page
+- is reading at the right level
+- should read the page a second time
+* has probably gained little from it
+- is likely to remember it for a week
+
+23 CHOICE The writer suggests that difficulty in learning is
+- best avoided until later
+* a necessary part of the process
+- the main reason learners give up
+- less important than the number of hours
+
+24 CHOICE Confident learners often hold back from uncertain sentences because doing so
+- helps them avoid annoying other people
+- is what their teachers advise
+* gives them a feeling of competence
+- allows them to practise more quickly
+
+25 CHOICE What does the writer say about being told how a word is used?
+- Slow learners are told it less often.
+- It is only useful to advanced learners.
+* Fast learners then notice it repeatedly afterwards.
+- It is better discovered than explained.
+
+26 CHOICE In the final paragraph, the writer accepts that
+* the amount of time spent still matters a great deal
+- twenty minutes a week can be enough
+- talent decides the outcome in the end
+- two hours a day is the right target
+
+27 CHOICE What is the writer's main purpose in the text?
+- to compare two ways of teaching languages
+- to persuade readers to study for longer
+* to explain what lies behind an apparent difference in ability
+- to describe a study of language learners
+
+== PART 5
+INSTRUCTION Read the text and complete the summary for questions 28-35.
+TITLE THE CITY'S BICYCLES
+
+The scheme began with four hundred bicycles and thirty stands, set out along the two streets where the traffic was worst. A rider takes a bicycle from any stand, rides it, and leaves it at any other. The first half hour is free, and the charge after that rises steeply, which is deliberate: the scheme was built to move people a short distance, not to lend anybody a bicycle for the afternoon.
+
+Two problems appeared in the first month, and neither was the one the planners had expected. The first was that the bicycles did not stay spread out. In the morning almost every rider went from the residential streets in the north towards the offices in the centre, and by ten o'clock the northern stands were empty and the central ones were full, so that riders arriving in the centre had nowhere to leave a bicycle. A van now moves bicycles back up the hill twice a day.
+
+The second problem was the hill itself. Riders were happy to come down it and unwilling to go back up, which made the imbalance worse than the office hours alone would explain. Making the uphill journey free made very little difference. What did make a difference was moving two stands a hundred metres so that the uphill route avoided the steepest street.
+
+Repairs cost more than anyone had allowed for. A bicycle that belongs to nobody is treated as if it belongs to nobody, and the brakes and lights are the first to suffer. Each bicycle is now checked every fortnight whether or not a fault has been reported, which costs less in the end than waiting to be told.
+
+The scheme has not reduced the number of cars on the two streets, and the planners no longer claim that it will. What it has done is take a share of the short journeys that used to be made by bus, and these are journeys the buses were slowest at. The city now counts that as the success, and is adding a hundred bicycles in the spring.
+
+QUESTIONS
+GROUP Complete the summary. Write NO MORE THAN TWO WORDS for each answer.
+
+MAXWORDS 2
+28 GAP The scheme started with four hundred bicycles and thirty {28}.
+= stands
+
+29 GAP Riding is free for the first {29}.
+= half hour / thirty minutes / 30 minutes
+
+30 GAP The charge rises sharply so that the bicycles are used for {30} journeys.
+= short
+
+31 GAP Each morning the stands in the {31} of the city filled up.
+= centre / center
+
+32 GAP Bicycles are now carried back up the hill by {32} twice a day.
+= van / a van
+
+33 GAP Making the uphill ride free had almost no effect; moving two {33} worked better.
+= stands
+
+34 GAP The parts that break first are the lights and the {34}.
+= brakes
+
+35 GAP The scheme has taken short journeys away from the {35} rather than from cars.
+= buses / bus

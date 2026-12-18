@@ -959,3 +959,31 @@ describe("a multilevel Writing task against the published lengths", () => {
     );
   });
 });
+
+/** A valid Listening paper with every recording stripped off. */
+function listeningPaperWithoutAudio() {
+  const paper = validPaper("multilevel", "listening");
+  for (const part of paper.parts) delete part.audio;
+  return paper;
+}
+
+describe("a Listening paper with no recordings", () => {
+  it("is still an error, so it can never be published", () => {
+    // The import stores it anyway — the script is written long before the
+    // audio exists — but publishing reads this list and refuses.
+    const paper = listeningPaperWithoutAudio();
+    const problems = validateReadingPaper(paper);
+    const noAudio = problems.filter((p) => p.code === "NO_AUDIO");
+    expect(noAudio).toHaveLength(paper.parts.length);
+    expect(noAudio.every((p) => p.level === "error")).toBe(true);
+    expect(hasErrors(problems)).toBe(true);
+  });
+
+  it("marks every missing recording, so none is quietly forgotten", () => {
+    const paper = listeningPaperWithoutAudio();
+    const where = validateReadingPaper(paper)
+      .filter((p) => p.code === "NO_AUDIO")
+      .map((p) => p.where);
+    expect(new Set(where).size).toBe(paper.parts.length);
+  });
+});

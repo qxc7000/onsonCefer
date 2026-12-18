@@ -1,0 +1,50 @@
+TITLE Mock 1 — Writing
+SLUG mock-1-writing
+EXAM multilevel
+SKILL writing
+SUMMARY A note to a friend, a letter to a college office, and a forum post about phones in class.
+MINUTES 60
+
+== PART 1
+WORDS 50
+INSTRUCTION Task 1.1. Write about 50 words. You have about 10 minutes for this task.
+TITLE A note to a friend
+
+A friend lent you a book two weeks ago and you have not given it back yet. Write a short note to your friend.
+
+In your note:
+- say why you have not returned the book
+- say what you thought of it
+- say when and where you will give it back
+
+== PART 2
+WORDS 135
+INSTRUCTION Task 1.2. Write 120-150 words. You have about 20 minutes for this task.
+TITLE A letter to the college office
+
+You signed up for an evening English course at a college. The course was moved to a different day and nobody told you, so you arrived to an empty room.
+
+Write a letter to the college office.
+
+In your letter:
+- explain which course you signed up for and what happened
+- say how this has affected you
+- say what you would like the office to do
+
+Begin your letter "Dear Sir or Madam," and do not write any addresses.
+
+== PART 3
+WORDS 190
+INSTRUCTION Task 2. Write 180-200 words. You have about 30 minutes for this task.
+TITLE A forum post
+
+You read this message on a forum for students in your city.
+
+"Our college is going to ban phones in every classroom. I think this is right: nobody can concentrate with a phone on the desk. Others say phones are useful for looking things up and that we are old enough to decide for ourselves. What do you think?"
+
+Write a reply to the forum.
+
+In your reply:
+- say whether you agree with the ban and why
+- give one reason that the other side might give, and answer it
+- say what you think the college should do instead, if anything

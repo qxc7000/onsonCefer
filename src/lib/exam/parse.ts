@@ -131,10 +131,10 @@ export function parseReadingPaper(source: string): ParseResult {
     if (PART_HEADER.test(line.text)) break;
     if (line.text === "") continue;
     const d = directive(line.text);
-    if (d && ["TITLE", "SLUG", "SUMMARY", "MINUTES", "EXAM", "SKILL"].includes(d.key)) {
+    if (d && ["TITLE", "SLUG", "SUMMARY", "MINUTES", "EXAM", "SKILL", "SAMPLE"].includes(d.key)) {
       header[d.key] = d.value;
     } else {
-      fail(line.n, `Expected TITLE, SLUG, SUMMARY, MINUTES, EXAM, SKILL or "=== PART 1", got "${line.text.slice(0, 40)}"`);
+      fail(line.n, `Expected TITLE, SLUG, SUMMARY, MINUTES, EXAM, SKILL, SAMPLE or "=== PART 1", got "${line.text.slice(0, 40)}"`);
     }
   }
 
@@ -190,6 +190,8 @@ export function parseReadingPaper(source: string): ParseResult {
     slug: header.SLUG ?? "",
     exam,
     skill,
+    // "SAMPLE yes" — anything else, or absent, means a real paper.
+    ...(/^(yes|true|1)$/i.test((header.SAMPLE ?? "").trim()) ? { sample: true } : {}),
     title: header.TITLE ?? "",
     summary: header.SUMMARY ?? "",
     seconds: Number.isFinite(minutes) && minutes > 0 ? minutes * 60 : 3600,

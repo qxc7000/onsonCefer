@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { STATUS_LABEL, type Row, type Status, ago, titleOf } from "@/lib/admin/library";
@@ -32,9 +34,12 @@ export function Library({ rows }: { rows: Row[] }) {
       {/* No app bar and no title of its own: the sidebar carries the brand,
           and PageHeader carries the title, as the other panel screens do. */}
       <PageHeader title="Papers">
-        {/* Import from PDF is hidden until /admin/papers/import exists.
-            It linked to a route that was never built, so the button led to
-            a bare 404. Put it back when docs/import-build.md is built. */}
+        {/* Import takes the text format rather than a PDF. Reading a scan
+            is still docs/import-build.md's job; this is for a paper that
+            is already written. */}
+        <Link href="/admin/papers/import" className="btn out">
+          Import text
+        </Link>
         <NewPaper />
       </PageHeader>
       <div className="lib !mx-0 !max-w-none !p-0">
