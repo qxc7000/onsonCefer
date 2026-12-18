@@ -212,6 +212,18 @@ html.admin input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity
   transition: border-color 0.12s, box-shadow 0.12s;
 }
 
+/* A textarea's height is its rows, not the 34px a one-line field wants.
+   Without this every multi-line box in the panel is two lines tall and
+   has to be scrolled to be read — which for a Listening script is most
+   of it. */
+textarea.input {
+  height: auto;
+  min-height: 72px;
+  padding: 8px 10px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
 .input:focus {
   border-color: var(--pri);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--pri) 20%, transparent);

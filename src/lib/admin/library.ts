@@ -54,7 +54,17 @@ export function toRow(paper: PaperSummary): Row | null {
   // have no questions to count. Their progress is parts with anything in them.
   const counted = section.questions > 0;
   const done = counted ? paper.questions : paper.started;
-  const target = counted ? section.questions : section.parts;
+  /*
+   * A free sample is one short part, not the exam, so measuring it
+   * against the exam's totals would show it as permanently unfinished —
+   * "6 / 35" on something that is complete. It is measured against
+   * itself instead.
+   */
+  const target = paper.freeSample
+    ? (counted ? paper.questions : paper.parts) || 1
+    : counted
+      ? section.questions
+      : section.parts;
 
   const errors = paper.problems.some((p) => p.level === "error");
 

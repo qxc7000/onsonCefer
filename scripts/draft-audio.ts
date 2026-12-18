@@ -163,22 +163,36 @@ async function lengthOf(file: string): Promise<number> {
 }
 
 /**
- * Upload through the dev server's own admin upload, as a person would.
+ * Upload through the API meant for machines.
  *
- * It needs a staff cookie, so the run says what to do rather than trying
- * to sign in: a password belongs to the person, not to a script.
+ * Not the admin route: that one wants a staff cookie, and a cookie
+ * belongs to the person who signed in. POST /api/media exists for exactly
+ * this — a worker putting a file on the server with a shared token — so
+ * the tool uses it and never asks anybody for a password.
  */
-async function upload(file: string, cookie: string): Promise<string> {
+async function upload(file: string): Promise<string> {
+  const token = process.env.IMPORT_TOKEN;
+  if (!token) throw new Error("IMPORT_TOKEN is not set — see .env.example");
+
   const body = new FormData();
   body.set("file", new File([await readFile(file)], path.basename(file), { type: "audio/mp4" }));
-  const reply = await fetch(`${SITE}/api/admin/upload`, {
+  const reply = await fetch(`${SITE}/api/media`, {
     method: "POST",
     body,
-    headers: { cookie },
+    headers: { authorization: `Bearer ${token}` },
   });
-  const result = (await reply.json()) as { id?: string; error?: string };
-  if (!reply.ok || !result.id) throw new Error(result.error ?? `upload failed (${reply.status})`);
-  return result.id;
+  // The multipart form takes several files at once, so it answers with a
+  // list rather than one id.
+  const result = (await reply.json()) as {
+    saved?: { id: string }[];
+    failed?: { reason: string }[];
+    error?: string;
+  };
+  const id = result.saved?.[0]?.id;
+  if (!reply.ok || !id) {
+    throw new Error(result.failed?.[0]?.reason ?? result.error ?? `upload failed (${reply.status})`);
+  }
+  return id;
 }
 
 async function main(): Promise<void> {
@@ -187,25 +201,17 @@ async function main(): Promise<void> {
   if (!slug || slug === "--list") {
     const papers = await prisma.paper.findMany({
       where: { skill: "LISTENING", parts: { some: { script: { not: null } } } },
-      select: { slug: true, title: true, parts: { select: { number: true, script: true } } },
+      select: {
+        slug: true,
+        title: true,
+        parts: { orderBy: { number: "asc" }, select: { number: true, script: true } },
+      },
     });
     if (papers.length === 0) console.log("No Listening paper has a script yet.");
     for (const p of papers) {
       const withScript = p.parts.filter((x) => x.script).map((x) => x.number);
       console.log(`${p.slug}  —  ${p.title}  (parts with a script: ${withScript.join(", ") || "none"})`);
     }
-    await prisma.$disconnect();
-    return;
-  }
-
-  const cookie = process.env.ADMIN_COOKIE;
-  if (!cookie) {
-    console.error(
-      "ADMIN_COOKIE is not set.\n\n" +
-        "Sign in to the dev admin in Chrome, copy the onsoncefer_staff cookie,\n" +
-        'and run: ADMIN_COOKIE="onsoncefer_staff=…" npm run draft-audio -- ' + slug,
-    );
-    process.exitCode = 1;
     await prisma.$disconnect();
     return;
   }
@@ -235,7 +241,7 @@ async function main(): Promise<void> {
 
     const m4a = await makeAudio(turns, OUT, name);
     const seconds = await lengthOf(m4a);
-    const id = await upload(m4a, cookie);
+    const id = await upload(m4a);
 
     await prisma.part.update({
       where: { id: part.id },

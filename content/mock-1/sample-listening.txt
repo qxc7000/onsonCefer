@@ -7,7 +7,6 @@ SUMMARY One short recording about a lost bag, with five questions. A taste of th
 MINUTES 8
 
 == PART 1
-AUDIO AUDIO_SAMPLE
 INSTRUCTION Listen and answer questions 1-5. This is a short sample, not a full Listening paper. You will hear the recording twice.
 TITLE A lost bag
 

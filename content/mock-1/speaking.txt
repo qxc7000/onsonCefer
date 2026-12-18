@@ -32,7 +32,7 @@ What do you most enjoy doing when you are not studying or working?
 == PART 4
 PREP 0
 SPEAK 45
-IMAGES PICTURE_PARK PICTURE_ROOM
+IMAGES b3d7efda1a194e1c9a1dac84392004ae.jpg 0fbcc20a1a2143aa84179abba4d1e756.jpg
 INSTRUCTION Part 1.2. Look at the two pictures and answer the question. You have 45 seconds.
 TITLE Two places to spend an hour
 
@@ -41,7 +41,7 @@ Compare the two places in the pictures. What can you see in each one?
 == PART 5
 PREP 0
 SPEAK 30
-IMAGES PICTURE_PARK PICTURE_ROOM
+IMAGES b3d7efda1a194e1c9a1dac84392004ae.jpg 0fbcc20a1a2143aa84179abba4d1e756.jpg
 INSTRUCTION Part 1.2. Look at the same two pictures and answer the question. You have 30 seconds.
 TITLE Which one for studying
 
@@ -50,7 +50,7 @@ If you had an hour before a class, which of these two places would you choose to
 == PART 6
 PREP 0
 SPEAK 30
-IMAGES PICTURE_PARK PICTURE_ROOM
+IMAGES b3d7efda1a194e1c9a1dac84392004ae.jpg 0fbcc20a1a2143aa84179abba4d1e756.jpg
 INSTRUCTION Part 1.2. Look at the same two pictures and answer the question. You have 30 seconds.
 TITLE A problem with each
 
@@ -59,7 +59,7 @@ What is one disadvantage of each of these two places?
 == PART 7
 PREP 60
 SPEAK 120
-IMAGES PICTURE_MARKET
+IMAGES 9b48c370ad8f4e7880866eadf13ce1d8.jpg
 INSTRUCTION Part 2. You have one minute to think, then two minutes to speak.
 TITLE At the market
 

@@ -104,7 +104,13 @@ export function Editor({
       )
     : paper.parts.filter((p) => p.title.trim() !== "" || p.paragraphs.length > 0)
         .length;
-  const target = counted ? section.questions : section.parts;
+  // A sample is measured against itself: it is one short part, not the
+  // exam, and "6 / 35" on a finished sample reads as broken.
+  const target = paper.freeSample
+    ? (counted ? done : paper.parts.length) || 1
+    : counted
+      ? section.questions
+      : section.parts;
 
   const errors = paper.problems.filter((p) => p.level === "error");
   const warnings = paper.problems.filter((p) => p.level === "warning");
@@ -691,7 +697,7 @@ function Settings({
             whole reason to review. */}
         <Field
           label="Free sample"
-          hint="Anyone can sit it, free, with no booking. Nothing is saved. Only one paper at a time."
+          hint="Anyone can sit it, free, with no booking. Nothing is saved. One paper per section."
         >
           <Toggle
             on={paper.freeSample}

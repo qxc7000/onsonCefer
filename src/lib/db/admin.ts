@@ -21,6 +21,8 @@ export type PaperSummary = {
   seconds: number;
   published: boolean;
   inUse: boolean;
+  /** Offered free to anyone, and measured against itself rather than the exam. */
+  freeSample: boolean;
   parts: number;
   questions: number;
   /** Parts with anything in them, for the sections that have no questions. */
@@ -142,6 +144,7 @@ export async function listAllPapers(): Promise<PaperSummary[]> {
       seconds: row.seconds,
       published: row.published,
       inUse: row.inUse,
+      freeSample: row.freeSample,
       parts: row.parts.length,
       questions: row.parts.reduce(
         (total, part) =>

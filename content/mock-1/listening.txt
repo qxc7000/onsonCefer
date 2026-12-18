@@ -6,7 +6,6 @@ SUMMARY Booking a sports hall, a notice about a bus route, a talk on sleep, two 
 MINUTES 35
 
 == PART 1
-AUDIO AUDIO_PART_1
 INSTRUCTION You will hear a telephone conversation. Complete the booking form for questions 1-6.
 TITLE Booking the sports hall
 
@@ -62,7 +61,6 @@ MAXWORDS 2
 = Nazarov / nazarov
 
 == PART 2
-AUDIO AUDIO_PART_2
 INSTRUCTION You will hear an announcement about a change to a bus route. Answer questions 7-11.
 TITLE A change to the number 12
 
@@ -112,7 +110,6 @@ GROUP Choose the correct answer.
 - used only in the mornings
 
 == PART 3
-AUDIO AUDIO_PART_3
 INSTRUCTION You will hear part of a talk about sleep. Complete the notes for questions 12-17.
 TITLE A talk about sleep
 
@@ -151,7 +148,6 @@ MAXWORDS 2
 = later
 
 == PART 4
-AUDIO AUDIO_PART_4
 INSTRUCTION You will hear two students planning a project. Answer questions 18-23.
 TITLE Planning the project
 
@@ -219,7 +215,6 @@ GROUP Choose the correct answer.
 - as long as they need
 
 == PART 5
-AUDIO AUDIO_PART_5
 INSTRUCTION You will hear a guide showing visitors around a printing works. Complete the sentences for questions 24-29.
 TITLE A tour of the printing works
 
@@ -259,7 +254,6 @@ MAXWORDS 2
 = warmed
 
 == PART 6
-AUDIO AUDIO_PART_6
 INSTRUCTION You will hear a radio piece about street trees. Answer questions 30-35.
 TITLE Trees in the street
 

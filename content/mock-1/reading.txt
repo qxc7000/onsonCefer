@@ -6,7 +6,7 @@ SUMMARY A library notice, a neighbourhood bakery, a weather station, how people 
 MINUTES 60
 
 == PART 1
-INSTRUCTION Read the notice and complete the notes for questions 1-6.
+INSTRUCTION Read the notice and complete the notes for questions 1-6. Write no more than two words for each answer.
 TITLE THE DISTRICT LIBRARY: WHAT READERS SHOULD KNOW
 
 The district library moved into its new building in September. The reading rooms are on the first and second floors. The children's room is on the ground floor, beside the entrance.
