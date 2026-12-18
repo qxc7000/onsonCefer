@@ -1,0 +1,93 @@
+import { currentStudentId } from "@/lib/auth/web-session";
+import { prisma } from "@/lib/db/client";
+import { SKILL_FROM_DB } from "@/lib/db/map";
+import { getPaper } from "@/lib/db/papers";
+import { EXAM_FROM_DB } from "@/lib/db/map";
+import type { ReadingPaper } from "@/lib/exam/types";
+import { currentRole } from "./roles";
+
+/**
+ * Papers waiting on a teacher's eyes.
+ *
+ * Drafts are included on purpose — reviewing is what happens *before*
+ * publishing, so a list of only live papers would be a list of things it
+ * is too late to change.
+ *
+ * Nothing here is an attempt. No sitting is created, no score is kept,
+ * and a teacher going through a paper leaves no trace in anybody's
+ * results.
+ */
+
+export type ReviewPaper = {
+  id: string;
+  slug: string;
+  title: string;
+  skill: string;
+  published: boolean;
+  /** How many parts they have already said something about. */
+  done: number;
+  parts: number;
+  /** Any part they marked "needs changes". */
+  needsChanges: number;
+};
+
+export async function forReview(studentId: string): Promise<ReviewPaper[]> {
+  const rows = await prisma.paper.findMany({
+    where: { forReview: true },
+    orderBy: [{ skill: "asc" }, { title: "asc" }],
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      skill: true,
+      published: true,
+      _count: { select: { parts: true } },
+      reviews: { where: { studentId }, select: { part: true, good: true } },
+    },
+  });
+
+  return rows.map((p) => ({
+    id: p.id,
+    slug: p.slug,
+    title: p.title,
+    skill: SKILL_FROM_DB[p.skill],
+    published: p.published,
+    parts: p._count.parts,
+    done: new Set(p.reviews.map((r) => r.part)).size,
+    needsChanges: p.reviews.filter((r) => !r.good).length,
+  }));
+}
+
+/** The paper itself, for a teacher who is allowed to review. */
+export async function paperForReview(
+  id: string,
+): Promise<{ paper: ReadingPaper; scripts: Record<number, string> } | null> {
+  const studentId = await currentStudentId();
+  if (!studentId) return null;
+  const role = await currentRole();
+  // Any teacher may review; reviewing is reading, not marking, so it is
+  // not tied to the section they mark.
+  if (!role) return null;
+
+  const row = await prisma.paper.findFirst({
+    where: { id, forReview: true },
+    select: {
+      slug: true,
+      skill: true,
+      exam: true,
+      parts: { orderBy: { number: "asc" }, select: { number: true, script: true } },
+    },
+  });
+  if (!row) return null;
+
+  const paper = await getPaper(EXAM_FROM_DB[row.exam], SKILL_FROM_DB[row.skill], row.slug);
+  if (!paper) return null;
+
+  // Listening scripts travel beside the paper rather than inside it: the
+  // runner is the candidate's screen, and a candidate must never be given
+  // the words they are meant to be listening for.
+  const scripts: Record<number, string> = {};
+  for (const part of row.parts) if (part.script) scripts[part.number] = part.script;
+
+  return { paper, scripts };
+}

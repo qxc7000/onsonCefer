@@ -37,6 +37,8 @@ export default async function TeachPage() {
   const role = await currentRole();
   if (!role) redirect("/");
 
+  const waiting = await prisma.paper.count({ where: { forReview: true } });
+
   const counts = await Promise.all(
     role.mark.map(async (skill) => ({
       skill,
@@ -77,12 +79,21 @@ export default async function TeachPage() {
           </ul>
         )}
 
-        {role.review ? (
-          <div className="mt-8 rounded-xl bg-white px-5 py-4 shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/[0.08]">
+        {/* Any teacher may review: reading a paper is not marking it, so
+            it is not tied to the section they mark. */}
+        <div className="mt-8 flex items-center gap-4 rounded-xl bg-white px-5 py-4 shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/[0.08]">
+          <div className="min-w-0 flex-1">
             <p className="text-[15px] font-medium text-zinc-950">Review tests</p>
-            <p className="mt-1 text-[13px] text-zinc-500">Coming soon.</p>
+            <p className="mt-1 text-[13px] text-zinc-500">
+              {waiting === 0
+                ? "Nothing waiting"
+                : `${waiting} ${waiting === 1 ? "test" : "tests"} to read through`}
+            </p>
           </div>
-        ) : null}
+          <Link href="/teach/review" className={buttonClass(waiting > 0 ? "primary" : "outline", "md")}>
+            Open
+          </Link>
+        </div>
       </main>
       <SiteFooter />
     </div>

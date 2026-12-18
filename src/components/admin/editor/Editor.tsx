@@ -708,6 +708,9 @@ function Settings({
             label={paper.forReview ? "With the teachers" : "Not sent for review"}
             onToggle={() => void flag(setForReview, paper.id, !paper.forReview)}
           />
+          <a href={`/admin/papers/${paper.id}/feedback`} className="sm mt-1 block underline-offset-2 hover:underline">
+            Read what the teachers said →
+          </a>
         </Field>
 
         <div className="ft">

@@ -75,6 +75,7 @@ model Paper {
   /// Sittings that were sat against this paper.
   sittingSections SittingSection[]
   bookings        Booking[]
+  reviews         Review[]
 
   /// The one published paper per section a new sitting is given. Only one
   /// may be true per exam and skill, which setPaperInUse enforces — the
@@ -384,6 +385,7 @@ model Student {
   sessions StudentSession[]
   bookings Booking[]
   teacher  TeacherRole?
+  reviews  Review[]
 }
 
 /// A student signed in on the public website.
@@ -738,4 +740,31 @@ model BotState {
   /// What they have chosen so far.
   draft     Json
   updatedAt DateTime @updatedAt
+}
+
+/// What a teacher said about one part of a paper they reviewed.
+///
+/// Review is not an attempt: no sitting is created, no score is kept, and
+/// nothing here reaches a candidate's result or the marking queue. It is
+/// one teacher's opinion of one part, with their name and the time on it,
+/// so the owner knows who to ask.
+model Review {
+  id        String  @id @default(cuid())
+  paperId   String
+  paper     Paper   @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  /// Which part, by its printed number. Not a Part id: a part can be
+  /// rewritten or replaced, and the comment still belongs to part 3.
+  part      Int
+
+  studentId String
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  /// False means "needs changes" — the filter the owner works from.
+  good    Boolean
+  comment String?
+
+  createdAt DateTime @default(now())
+
+  @@index([paperId, createdAt])
+  @@index([studentId])
 }
