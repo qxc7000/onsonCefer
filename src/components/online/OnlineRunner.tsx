@@ -13,6 +13,7 @@ import { WritingAtHome } from "./WritingAtHome";
 import type { SectionProgress } from "@/lib/centre/progress";
 import type { ReadingPaper } from "@/lib/exam/types";
 import type { SkillId } from "@/lib/exam/spec";
+import { sectionAfter, sectionToShow } from "@/lib/online/sequence";
 
 export type OnlineSection = {
   skill: SkillId;
@@ -48,8 +49,16 @@ export function OnlineRunner({
   actions: OnlineActions;
 }) {
   const router = useRouter();
-  const [at, setAt] = useState(0);
-  const current = sections[at];
+
+  // Which section is being sat is held by skill, never by position. Every
+  // server action re-renders this page, and the list it comes back with
+  // holds only the sections still to do - so the one just handed in drops
+  // out of it. A numeric index would then slide onto the section after the
+  // right one, start its clock unseen, and in the end point past the end of
+  // the list: a skipped paper and a screen that never moves. A skill keeps
+  // its meaning while the list changes underneath it.
+  const [want, setWant] = useState<SkillId | null>(null);
+  const current = sectionToShow(sections, want);
   const skill = current?.skill ?? null;
 
   // Stamp the start of the section the first time it is entered. The server
@@ -84,10 +93,19 @@ export function OnlineRunner({
   }, [sittingId, skill, actions]);
 
   const next = useCallback(() => {
-    if (at + 1 < sections.length) setAt(at + 1);
+    const after = sectionAfter(sections, skill);
+    if (after) setWant(after.skill);
     // Everything done: back to the test page, which now says "being marked".
     else router.replace("/profile");
-  }, [at, sections.length, router]);
+  }, [skill, sections, router]);
+
+  // The list empties only once every section has been handed in. A fresh
+  // visit is turned away by the page itself; a browser already sitting here
+  // has to leave of its own accord, or it waits on a screen with nothing
+  // left to show.
+  useEffect(() => {
+    if (sections.length === 0) router.replace("/profile");
+  }, [sections.length, router]);
 
   if (!current) return <HandingIn title="…" />;
 

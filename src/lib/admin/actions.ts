@@ -5,7 +5,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db/client";
 import { SLUG_PREFIX, getPaperForEdit } from "@/lib/db/admin";
-import { EXAM_TO_DB, SKILL_TO_DB } from "@/lib/db/map";
+import { EXAM_TO_DB, SKILL_FROM_DB, SKILL_TO_DB } from "@/lib/db/map";
+import { limitSeconds } from "@/lib/centre/progress";
 import type { ExamId, SkillId } from "@/lib/exam/spec";
 import { isExamId, isSkillId, shapeOf, specFor } from "@/lib/exam/spec";
 import { hasErrors } from "@/lib/exam/validate";
@@ -14,6 +15,12 @@ import { record } from "@/lib/admin/audit";
 import { areaOf, canAccess, homeFor } from "@/lib/admin/roles";
 import { createSessionToken, sessionCookie } from "@/lib/admin/session";
 import { authenticate, seedSuperAdmin } from "@/lib/admin/users";
+
+/**
+ * How long after a section's clock runs out it still counts as being sat.
+ * It covers a slow hand-in, not a candidate who closed the browser.
+ */
+const UNPUBLISH_GRACE_SECONDS = 30 * 60;
 
 /* ------------------------------------------------------------------ auth -- */
 
@@ -275,10 +282,21 @@ export async function unpublishPaper(formData: FormData) {
   if (!paper) throw new Error("No such paper.");
   if (!paper.published) return;
 
-  const running = await prisma.sittingSection.count({
+  // Only a section whose clock is still running counts as someone sitting.
+  // A section left half-done is IN_PROGRESS for ever - nothing hands in an
+  // abandoned sitting - and counting those would mean one walked-away
+  // candidate kept a paper published for good.
+  const open = await prisma.sittingSection.findMany({
     where: { paperId: id, state: "IN_PROGRESS" },
+    select: { skill: true, startedAt: true },
   });
-  if (running > 0) {
+  const now = Date.now();
+  const running = open.filter((s) => {
+    if (!s.startedAt) return true; // Begun but not yet stamped.
+    const skill = SKILL_FROM_DB[s.skill];
+    return now - s.startedAt.getTime() < (limitSeconds(skill) + UNPUBLISH_GRACE_SECONDS) * 1000;
+  });
+  if (running.length > 0) {
     throw new Error(
       "Someone is sitting this paper right now. Unpublish after they finish.",
     );
