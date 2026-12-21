@@ -535,6 +535,39 @@ export function shapeOf(spec: ExamSpec, skill: SkillId): Section {
   return section;
 }
 
+/** What a size is counted in, on a page a student reads. */
+export type SizeUnit = "parts" | "questions" | "tasks";
+
+/**
+ * How big a section is, in the exam's own terms, for a student.
+ *
+ * One answer, used by every page that prints a size, because the two
+ * that worked it out for themselves disagreed: the landing page said
+ * Speaking was "parts 1.1, 1.2, 2, 3 · questions 8" and the catalogue
+ * said "8 parts". Both were describing the same thing.
+ *
+ * Speaking is the one that needs saying out loud. Eight recordings are
+ * made, and the exam groups them into stages 1.1, 1.2, 2 and 3 — which
+ * it calls parts 1, 2 and 3. So a student is told "3 parts · 8
+ * questions". The internal eight-part numbering stays internal: it is
+ * what the editor and the review screen count.
+ */
+export function sectionSize(spec: ExamSpec, skill: SkillId): [number, SizeUnit][] {
+  const shape = shapeOf(spec, skill);
+  if (shape.writingTasks) return [[shape.writingTasks.length, "tasks"]];
+  if (shape.speakingParts) {
+    const parts = new Set((shape.speakingStages ?? []).map((s) => s.stage.split(".")[0]));
+    return [
+      [parts.size || shape.parts, "parts"],
+      [shape.speakingParts.length, "questions"],
+    ];
+  }
+  return [
+    [shape.parts, "parts"],
+    [shape.questions, "questions"],
+  ];
+}
+
 /** The wording for one variant, falling back to the information set. */
 export function trueFalseLabels(
   spec: ExamSpec,

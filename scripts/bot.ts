@@ -9,6 +9,9 @@ import {
   scrub,
   sendMessage,
   sendPhoto,
+  getMyCommands,
+  getMyDescription,
+  getMe,
   setMyCommands,
   setMyDescription,
   setMyShortDescription,
@@ -193,11 +196,40 @@ async function describeSelf(): Promise<void> {
     { code: "uz", telegram: "uz" },
     { code: "en", telegram: "en" },
   ];
+
+  // Each language on its own. These used to run in one unbroken sequence
+  // inside a single try, so the first call Telegram refused took the rest
+  // of them down with it — which is one way a bot ends up with an empty
+  // menu while the log says nothing anybody read.
   for (const { code, telegram } of langs) {
     const profile = PROFILE[code];
-    await setMyShortDescription(profile.short, telegram);
-    await setMyDescription(profile.description, telegram);
-    await setMyCommands(profile.commands, telegram);
+    const name = telegram ?? "default";
+    try {
+      await setMyShortDescription(profile.short, telegram);
+      await setMyDescription(profile.description, telegram);
+      await setMyCommands(profile.commands, telegram);
+    } catch (error) {
+      console.error(`profile (${name}):`, scrub(error instanceof Error ? error.message : String(error)));
+    }
+  }
+
+  // Read it back. The setters are write-only, so "it did not throw" is
+  // not the same as "the menu has something in it", and the menu being
+  // empty is exactly what went unnoticed until the audit.
+  for (const { telegram } of langs) {
+    const name = telegram ?? "default";
+    try {
+      const [commands, description] = await Promise.all([getMyCommands(telegram), getMyDescription(telegram)]);
+      console.log(
+        `profile (${name}): ${commands.length} commands [${commands.map((c) => "/" + c.command).join(" ")}], ` +
+          `description ${description.length} chars`,
+      );
+      if (commands.length === 0) {
+        await tellAdmin(`the ${name} command menu is empty in Telegram.`);
+      }
+    } catch (error) {
+      console.error(`profile (${name}) read back:`, scrub(error instanceof Error ? error.message : String(error)));
+    }
   }
 }
 
@@ -208,7 +240,14 @@ async function main(): Promise<void> {
     return;
   }
 
-  console.log("bot started");
+  try {
+    const me = await getMe();
+    console.log(`bot started as @${me.username ?? "?"}`);
+  } catch (error) {
+    // A token Telegram will not accept is worth saying out loud at once,
+    // rather than as a poll failure thirty seconds later.
+    console.error("getMe failed:", scrub(error instanceof Error ? error.message : String(error)));
+  }
   try {
     await describeSelf();
   } catch (error) {

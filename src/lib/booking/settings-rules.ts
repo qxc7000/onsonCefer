@@ -22,6 +22,8 @@ export type Settings = {
   week: string[][];
   /** "YYYY-MM-DD" days the centre is shut. */
   closed: string[];
+  /** The owner has done the two BotFather pictures. Checklist only. */
+  botPicturesDone: boolean;
 };
 
 export const DEFAULTS: Settings = {
@@ -33,6 +35,7 @@ export const DEFAULTS: Settings = {
   // Seeded empty on purpose: the centre's hours are not ours to invent.
   week: [[], [], [], [], [], [], []],
   closed: [],
+  botPicturesDone: false,
 };
 
 export const KINDS: Lowercase<Kind>[] = ["full", "listening", "reading", "writing", "speaking"];
@@ -48,6 +51,7 @@ export function parseSettings(row: {
   cardHolder: string;
   address: string;
   seatsPerTime: number;
+  botPicturesDone?: boolean;
 }): Settings {
   const stored = (row.prices ?? {}) as Record<string, unknown>;
   const prices = { ...DEFAULTS.prices };
@@ -78,6 +82,7 @@ export function parseSettings(row: {
     seatsPerTime: row.seatsPerTime,
     week,
     closed,
+    botPicturesDone: row.botPicturesDone === true,
   };
 }
 
@@ -124,6 +129,7 @@ export function validateSettings(input: Settings): Settings {
     seatsPerTime: input.seatsPerTime,
     week,
     closed,
+    botPicturesDone: input.botPicturesDone === true,
   };
 }
 

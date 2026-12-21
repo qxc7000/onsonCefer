@@ -46,6 +46,7 @@ export async function saveSettings(input: Settings): Promise<Settings> {
       seatsPerTime: clean.seatsPerTime,
       week: clean.week as Prisma.InputJsonValue,
       closed: clean.closed as Prisma.InputJsonValue,
+      botPicturesDone: clean.botPicturesDone,
     },
     create: {
       id: ROW_ID,
@@ -56,6 +57,7 @@ export async function saveSettings(input: Settings): Promise<Settings> {
       seatsPerTime: clean.seatsPerTime,
       week: clean.week as Prisma.InputJsonValue,
       closed: clean.closed as Prisma.InputJsonValue,
+      botPicturesDone: clean.botPicturesDone,
     },
   });
   return parseSettings(row);

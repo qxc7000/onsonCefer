@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { Settings } from "@/components/admin/SettingsView";
 import { record } from "@/lib/admin/audit";
 import { requireSuperAdmin } from "@/lib/admin/auth";
-import { saveSettings } from "@/lib/booking/settings";
+import { getSettings, saveSettings } from "@/lib/booking/settings";
 
 /**
  * Store what the owner typed.
@@ -15,7 +15,10 @@ import { saveSettings } from "@/lib/booking/settings";
  */
 export async function save(settings: Settings): Promise<void> {
   const staff = await requireSuperAdmin();
-  const stored = await saveSettings(settings);
+  // botPicturesDone belongs to the setup checklist on /admin, not to this
+  // screen, so it is carried over rather than saved as false every time.
+  const current = await getSettings();
+  const stored = await saveSettings({ ...settings, botPicturesDone: current.botPicturesDone });
   await record({
     userId: staff.id,
     action: "settings.save",

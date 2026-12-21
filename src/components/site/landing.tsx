@@ -9,11 +9,12 @@ import { buttonClass, cx } from "@/components/ui/button-styles";
 import { SampleCta } from "@/components/online/SampleCta";
 import { hasFreeSample } from "@/lib/booking/sample";
 import { getSettings } from "@/lib/booking/settings";
+import { MULTILEVEL, sectionSize, type SkillId } from "@/lib/exam/spec";
 import { getT } from "@/lib/i18n/server";
 import type { TestKind } from "@/lib/i18n/dict";
 import { Logo, SectionHead } from "./chrome";
 import { Reveal } from "./reveal";
-import { ChatScene, ExamScene, QrScene, ResultScene } from "./steps";
+import { ChatScene, ExamScene, PayScene, ResultScene } from "./steps";
 import "./site-motion.css";
 
 const d = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
@@ -76,10 +77,18 @@ export async function Hero() {
   );
 }
 
+/**
+ * The centre PC as it really is now: the tickets screen.
+ *
+ * It used to draw a "which mock are you taking today?" menu, which was
+ * true of an older build and of nothing since. A student at the centre
+ * is shown the sections they have paid for, one of them already done,
+ * and a Start button — so that is what the picture shows.
+ */
 async function HeroVisual() {
   const t = await getT();
   const sections = [
-    { icon: Headphones, name: "Listening", note: t.tests.count(35, "questions") },
+    { icon: Headphones, name: "Listening", note: t.common.minutes(45), done: true },
     { icon: BookOpen, name: "Reading", note: t.common.minutes(60), on: true },
     { icon: PenLine, name: "Writing", note: t.site.exam.onPaper },
     { icon: Mic, name: "Speaking", note: t.tests.count(8, "questions") },
@@ -94,30 +103,31 @@ async function HeroVisual() {
         </div>
         <div className="px-5 pb-6 pt-5">
           <p className="text-xl font-semibold tracking-[-0.02em] text-zinc-950">{t.site.hero.hi("Aziz")}</p>
-          <p className="mt-0.5 text-sm text-zinc-500">{t.site.hero.whichMock}</p>
-          <div className="mt-4 flex items-center gap-3 rounded-lg px-3 py-2.5 ring-1 ring-zinc-950/10">
-            <CheckCircle2 className="size-4 text-zinc-400" />
-            <span className="flex-1">
-              <span className="block text-sm font-medium text-zinc-900">{t.kind.full}</span>
-              <span className="block text-xs text-zinc-500">{t.site.hero.allFour}</span>
-            </span>
-            <span className="size-4 rounded-full ring-1 ring-zinc-950/15" />
-          </div>
-          <p className="my-3 text-center text-[10px] font-semibold tracking-[0.12em] text-zinc-400">{t.site.hero.orOne}</p>
-          <div className="grid grid-cols-2 gap-2">
+          <p className="mt-0.5 text-sm text-zinc-500">{t.site.hero.today}</p>
+          <p className="mt-4 text-[11px] font-medium text-zinc-400">
+            {t.kind.full} · Mock 1
+          </p>
+          <div className="mt-2 space-y-2">
             {sections.map((s) => (
               <div
                 key={s.name}
                 className={cx(
-                  "flex items-center gap-2.5 rounded-lg px-3 py-2.5",
+                  "flex items-center gap-3 rounded-lg px-3 py-2.5",
                   s.on ? "bg-blue-50/60 ring-2 ring-blue-600" : "ring-1 ring-zinc-950/10",
+                  s.done && "opacity-60",
                 )}
               >
-                <s.icon className={cx("size-4", s.on ? "text-blue-600" : "text-zinc-400")} />
-                <span className="min-w-0">
+                <s.icon className={cx("size-4 shrink-0", s.on ? "text-blue-600" : "text-zinc-400")} />
+                <span className="min-w-0 flex-1">
                   <span className="block text-[13px] font-medium text-zinc-900">{s.name}</span>
                   <span className="block text-[11px] text-zinc-500">{s.note}</span>
                 </span>
+                {s.done ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500">
+                    <CheckCircle2 className="size-3.5" />
+                    {t.site.hero.done}
+                  </span>
+                ) : null}
               </div>
             ))}
           </div>
@@ -172,32 +182,40 @@ async function TelegramResult() {
 type Row = [key: "parts" | "questions" | "tasks" | "where" | "time", value: string];
 
 /**
- * The facts of the format. The numbers are the exam's and stay as they
- * are; only the labels around them are translated.
+ * The facts of the format. Every count comes from spec.ts — the one place
+ * a part or question count may live — so the four cards here and the
+ * catalogue cannot drift apart, which is exactly what they had done:
+ * Speaking read "parts 1.1, 1.2, 2, 3 · questions 8" here and "8 parts"
+ * on /tests.
  */
+function sectionRows(skill: SkillId, where: Row): Row[] {
+  const size = sectionSize(MULTILEVEL, skill);
+  return [...size.map(([n, unit]) => [unit, String(n)] as Row), where];
+}
+
 const SECTIONS: { icon: typeof Headphones; name: string; rows: Row[]; marked: "computer" | "teacher" }[] = [
   {
     icon: Headphones,
     name: "Listening",
-    rows: [["parts", "6"], ["questions", "35"], ["where", "computer"]],
+    rows: sectionRows("listening", ["where", "computer"]),
     marked: "computer",
   },
   {
     icon: BookOpen,
     name: "Reading",
-    rows: [["parts", "5"], ["questions", "35"], ["time", "60"]],
+    rows: sectionRows("reading", ["time", "60"]),
     marked: "computer",
   },
   {
     icon: PenLine,
     name: "Writing",
-    rows: [["tasks", "1.1, 1.2, 2"], ["time", "60"], ["where", "paper"]],
+    rows: sectionRows("writing", ["where", "paper"]),
     marked: "teacher",
   },
   {
     icon: Mic,
     name: "Speaking",
-    rows: [["parts", "1.1, 1.2, 2, 3"], ["questions", "8"], ["where", "recorded"]],
+    rows: sectionRows("speaking", ["where", "recorded"]),
     marked: "teacher",
   },
 ];
@@ -246,15 +264,31 @@ export async function Exam() {
 
 /* ---------------------------------------------------------------- how it works */
 
-const SCENES = [ChatScene, QrScene, ExamScene, ResultScene];
-
 export async function How() {
   const t = await getT();
+  const settings = await getSettings();
   const steps = [
     { title: t.site.how.step1, text: t.site.how.step1body },
     { title: t.site.how.step2, text: t.site.how.step2body },
     { title: t.site.how.step3, text: t.site.how.step3body },
     { title: t.site.how.step4, text: t.site.how.step4body },
+  ];
+
+  // Step 1 draws the bot's own question and its first three buttons, with
+  // the real prices. Step 2 draws the payment step. Steps 3 and 4 are
+  // pictures of things that have not changed.
+  const scenes = [
+    <ChatScene
+      key="book"
+      ask={t.book.pickTest}
+      options={(["full", "listening", "reading"] as const).map((k, i) => ({
+        label: `${t.kind[k]} · ${t.common.price(settings.prices[k])}`,
+        picked: i === 0,
+      }))}
+    />,
+    <PayScene key="pay" copy={t.common.copy} waiting={t.status.checking} />,
+    <ExamScene key="sit" />,
+    <ResultScene key="result" />,
   ];
 
   return (
@@ -265,10 +299,9 @@ export async function How() {
         </Reveal>
         <ol className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {steps.map((step, i) => {
-            const Scene = SCENES[i];
             return (
               <Reveal as="li" key={step.title} delay={i * 90} className={cx(card, "flex flex-col p-2.5")}>
-                <Scene />
+                {scenes[i]}
                 <div className="px-2.5 pb-2.5 pt-4">
                   <span className="text-[13px] font-medium tabular-nums text-blue-600">{t.site.booking.step(i + 1)}</span>
                   <h3 className="mt-1 text-[17px] font-semibold tracking-[-0.01em] text-zinc-950">{step.title}</h3>
@@ -397,10 +430,18 @@ export async function Book() {
               </p>
             </div>
 
-            <Link href="/book" className={buttonClass("primary", "xl", "mt-8")}>
-              {t.site.booking.cta}
-              <ArrowRight />
-            </Link>
+            {/* One primary button, with the questions link beside it as a
+                secondary. It used to float on its own under the card,
+                centred, belonging to nothing. */}
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link href="/book" className={buttonClass("primary", "xl")}>
+                {t.site.booking.cta}
+                <ArrowRight />
+              </Link>
+              <Link href="/faq" className={buttonClass("outline", "xl")}>
+                {t.site.faq.title}
+              </Link>
+            </div>
             <p className="mt-4 text-[13px] leading-relaxed text-zinc-500">{t.site.booking.noRefund}</p>
           </div>
 
@@ -423,11 +464,6 @@ export async function Book() {
             </div>
           </div>
         </Reveal>
-        <p className="mt-6 text-center text-sm text-zinc-500">
-          <Link href="/faq" className="font-medium text-zinc-900 underline-offset-4 hover:underline">
-            {t.site.faq.title}
-          </Link>
-        </p>
       </div>
     </section>
   );

@@ -73,8 +73,7 @@ export async function myBookings(studentId: string): Promise<MyTestRow[]> {
       // The mock's name, with the section shown beside it as a label.
       // The paper's own title keeps the section in it and is the admin's.
       title: (b.paper ? mockNameOf(b.paper) : item?.title) ?? "—",
-      count: item?.count ?? 0,
-      unit: item?.unit ?? "parts",
+      size: item?.size ?? [],
       minutes: item?.minutes ?? 0,
       price: b.price,
       status,

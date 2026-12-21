@@ -39,10 +39,21 @@ export function AdminShell({
   children: ReactNode;
 }) {
   const path = usePathname() ?? "";
+
+  // On a phone the sidebar becomes a row of tabs, and six of them do not
+  // fit: Settings and Papers sat off the right-hand edge with no way to
+  // reach them. The row scrolls, and whichever tab you are on is brought
+  // into view, so the one you are reading is never the one you cannot see.
+  const tabs = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const here = tabs.current?.querySelector('[aria-current="page"]');
+    here?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [path]);
+
   return (
     <div className="flex min-h-screen bg-zinc-50/60 font-sans text-zinc-900 antialiased max-md:flex-col">
-      <aside className="sticky top-0 flex h-screen w-[248px] shrink-0 flex-col bg-zinc-50 px-3 pb-3 pt-4 max-md:static max-md:h-auto max-md:w-full max-md:flex-row max-md:items-center max-md:gap-2 max-md:overflow-x-auto max-md:border-b max-md:border-zinc-200 max-md:py-2">
-        <div className="mb-5 flex items-center gap-2.5 px-2 max-md:mb-0">
+      <aside className="sticky top-0 flex h-screen w-[248px] shrink-0 flex-col bg-zinc-50 px-3 pb-3 pt-4 max-md:static max-md:h-auto max-md:w-full max-md:flex-row max-md:items-center max-md:gap-2 max-md:border-b max-md:border-zinc-200 max-md:py-2">
+        <div className="mb-5 flex items-center gap-2.5 px-2 max-md:mb-0 max-md:shrink-0 max-md:px-0">
           <span className="grid size-8 place-items-center rounded-lg bg-zinc-950 text-[11px] font-bold tracking-tight text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.15)]">
             CM
           </span>
@@ -53,7 +64,10 @@ export function AdminShell({
         </div>
 
         <div className="mb-1 px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400 max-md:hidden">Workspace</div>
-        <nav className="flex flex-col gap-0.5 max-md:flex-row">
+        <nav
+          ref={tabs}
+          className="flex flex-col gap-0.5 max-md:min-w-0 max-md:flex-1 max-md:flex-row max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden"
+        >
           {NAV.map((item) => {
             const active = path === item.href || path.startsWith(item.href + "/");
             const Icon = item.icon;
@@ -64,7 +78,7 @@ export function AdminShell({
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "group flex h-9 items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500/40",
+                  "group flex h-9 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500/40",
                   active
                     ? "bg-white text-zinc-950 shadow-[0_1px_2px_rgb(15_23_42/0.06)] ring-1 ring-zinc-950/[0.08]"
                     : "text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-950",
@@ -85,7 +99,7 @@ export function AdminShell({
           })}
         </nav>
 
-        <div className="flex-1" />
+        <div className="flex-1 max-md:hidden" />
         <UserMenu name={userName} role="Super admin" logoutAction={logoutAction} />
       </aside>
 
@@ -115,7 +129,7 @@ export function UserMenu({ name, role, logoutAction }: { name: string; role: str
     };
   }, [open]);
   return (
-    <div ref={ref} className="relative max-md:ml-auto">
+    <div ref={ref} className="relative max-md:ml-auto max-md:shrink-0">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}

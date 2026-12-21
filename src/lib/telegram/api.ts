@@ -286,6 +286,38 @@ export async function setMyCommands(
   await call<unknown>("setMyCommands", { commands, language_code: languageCode }, 15_000);
 }
 
+/**
+ * What Telegram currently holds, which is the only way to know whether
+ * the three setters above actually took. They are write-only otherwise:
+ * a call can succeed and still leave the menu empty if it was made
+ * against the wrong language, so the bot reads its own profile back at
+ * startup and says what it found.
+ */
+export async function getMyCommands(
+  languageCode?: string,
+): Promise<{ command: string; description: string }[]> {
+  return call("getMyCommands", { language_code: languageCode }, 15_000);
+}
+
+export async function getMyDescription(languageCode?: string): Promise<string> {
+  const r = await call<{ description: string }>("getMyDescription", { language_code: languageCode }, 15_000);
+  return r.description;
+}
+
+export async function getMyShortDescription(languageCode?: string): Promise<string> {
+  const r = await call<{ short_description: string }>(
+    "getMyShortDescription",
+    { language_code: languageCode },
+    15_000,
+  );
+  return r.short_description;
+}
+
+/** Who the bot is, by its token. Used to name it in the startup log. */
+export async function getMe(): Promise<{ id: number; username?: string }> {
+  return call("getMe", {}, 15_000);
+}
+
 /** Stops the spinner on the pressed button. Telegram requires it. */
 export async function answerCallbackQuery(id: string, text?: string): Promise<void> {
   await call<unknown>("answerCallbackQuery", { callback_query_id: id, text }, 15_000);

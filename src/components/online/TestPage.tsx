@@ -12,7 +12,7 @@ import type { Dict, TestKind } from "@/lib/i18n/dict";
 import { MULTILEVEL, shapeOf } from "@/lib/exam/spec";
 import { longWhen } from "@/lib/i18n/dates";
 import { MobileNotice } from "./MobileNotice";
-import { KIND_ICON, type OnlineTestItem } from "./TestList";
+import { KIND_ICON, sizeText, type OnlineTestItem } from "./TestList";
 
 export type PageState =
   | { kind: "guest" }
@@ -84,7 +84,7 @@ export function TestPage({ test, state }: { test: OnlineTestItem; state: PageSta
 
           <dl className={cx(card, "mt-6 grid grid-cols-3")}>
             {[
-              [t.tests.size, t.tests.count(test.count, test.unit)],
+              [t.tests.size, sizeText(t, test.size)],
               [t.tests.time, t.common.minutes(test.minutes)],
               [t.tests.price, t.common.price(test.price)],
             ].map(([k, v], i) => (

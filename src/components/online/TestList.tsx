@@ -6,6 +6,7 @@ import { BookOpen, ChevronRight, Headphones, Layers, Mic, PenLine } from "lucide
 import { buttonClass, cx } from "@/components/ui/button-styles";
 import { useT } from "@/lib/i18n/client";
 import type { Dict, TestKind } from "@/lib/i18n/dict";
+import type { SizeUnit } from "@/lib/exam/spec";
 import { MobileNotice } from "./MobileNotice";
 
 /** Where this student stands with one test. "none" for visitors and tests not booked. */
@@ -14,9 +15,10 @@ export type TestStatus = "none" | "awaiting" | "checking" | "rejected" | "booked
 export type OnlineTestItem = {
   id: string;
   kind: TestKind;
+  /** The mock's name, "Mock 1". The section is `kind`, shown separately. */
   title: string;
-  count: number;
-  unit: "questions" | "tasks" | "parts";
+  /** "5 parts · 35 questions", as pairs from spec.ts. */
+  size: [number, SizeUnit][];
   minutes: number;
   price: number;
   status: TestStatus;
@@ -48,6 +50,11 @@ export function StatusChip({ status }: { status: TestStatus }) {
   return <span className={cx("inline-flex h-6 items-center whitespace-nowrap rounded-md px-2 text-xs font-medium ring-1 ring-inset", tone)}>{label}</span>;
 }
 
+/** "5 parts · 35 questions". One place, so no page invents its own. */
+export function sizeText(t: Dict, size: [number, SizeUnit][]) {
+  return size.map(([n, unit]) => t.tests.count(n, unit)).join(" · ");
+}
+
 function note(t: Dict, kind: TestKind) {
   return kind === "full" ? t.tests.allFour : kind === "writing" ? t.tests.onPaper : kind === "speaking" ? t.tests.recorded : t.tests.resultNow;
 }
@@ -60,7 +67,7 @@ function Row({ x }: { x: OnlineTestItem }) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-medium text-zinc-950">{x.title}</p>
           <p className="text-[13px] tabular-nums text-zinc-500">
-            {t.tests.count(x.count, x.unit)} · {t.common.minutes(x.minutes)}
+            {sizeText(t, x.size)} · {t.common.minutes(x.minutes)}
           </p>
         </div>
         {x.status === "none" ? (

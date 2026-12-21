@@ -651,6 +651,12 @@ model Setting {
   /// Days the centre is shut, as "YYYY-MM-DD".
   closed Json
 
+  /// The owner has set the bot's userpic and description picture in
+  /// @BotFather. Neither can be read or written through the Telegram API,
+  /// so the setup checklist cannot find out for itself and the owner
+  /// ticks this off by hand.
+  botPicturesDone Boolean @default(false)
+
   updatedAt DateTime @updatedAt
 }
 

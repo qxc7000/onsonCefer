@@ -6,8 +6,18 @@ import { Check, Send } from "lucide-react";
 
 const stage = "relative h-[184px] overflow-hidden rounded-lg bg-zinc-50 ring-1 ring-inset ring-zinc-950/[0.05]";
 
-/* 1 · Book on Telegram */
-export function ChatScene() {
+/* 1 · Book in the bot, with buttons */
+
+/**
+ * The booking conversation as it really is: a question and a column of
+ * buttons. It used to draw a student typing "Full mock on Saturday,
+ * please" into a free-text chat, which has never been how the bot works —
+ * every step of a booking is a button, so nobody has to spell anything.
+ *
+ * The prices are passed in from the Setting table. A price drawn into a
+ * picture is a price that goes stale the day the owner changes it.
+ */
+export function ChatScene({ ask, options }: { ask: string; options: { label: string; picked?: boolean }[] }) {
   return (
     <div className={stage} aria-hidden>
       <div className="flex items-center gap-2 border-b border-zinc-950/[0.06] bg-white px-3 py-2">
@@ -17,77 +27,66 @@ export function ChatScene() {
         <span className="text-[11px] font-semibold text-zinc-900">CeferMock</span>
       </div>
       <div className="flex flex-col gap-2 p-3">
-        <div className="sa sa-chat-out ml-auto max-w-[88%] rounded-2xl rounded-br-md bg-blue-600 px-3 py-2 text-[11.5px] leading-snug text-white shadow-[0_1px_2px_rgb(15_23_42/0.15)]">
-          Hi! Aziz Karimov. Full mock on Saturday, please.
+        <div className="sa sa-chat-in max-w-[88%] rounded-2xl rounded-bl-md bg-white px-3 py-2 text-[11.5px] leading-snug text-zinc-800 ring-1 ring-zinc-950/[0.07]">
+          📝 {ask}
         </div>
-        <div className="relative h-[44px]">
-          <div className="sa sa-chat-typing absolute left-0 top-0 inline-flex items-center gap-1 rounded-2xl rounded-bl-md bg-white px-3 py-3 ring-1 ring-zinc-950/[0.07]">
-            <span className="sa sa-dot size-1.5 rounded-full bg-zinc-400" />
-            <span className="sa sa-dot size-1.5 rounded-full bg-zinc-400" />
-            <span className="sa sa-dot size-1.5 rounded-full bg-zinc-400" />
-          </div>
-          <div className="sa sa-chat-in absolute left-0 top-0 inline-flex max-w-[88%] items-center gap-1.5 rounded-2xl rounded-bl-md bg-white px-3 py-2 text-[11.5px] leading-snug text-zinc-800 ring-1 ring-zinc-950/[0.07]">
-            Booked: Saturday, 10:00
-            <Check className="size-3.5 text-blue-600" />
-          </div>
+        <div className="space-y-1.5">
+          {options.map((o) => (
+            <div
+              key={o.label}
+              className={
+                "flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[11px] font-medium " +
+                (o.picked
+                  ? "sa sa-pickrow bg-blue-600 text-white shadow-[0_1px_2px_rgb(15_23_42/0.15)]"
+                  : "bg-white text-zinc-700 ring-1 ring-zinc-950/[0.07]")
+              }
+            >
+              <span className="truncate">{o.label}</span>
+              {o.picked ? <Check className="size-3 shrink-0" strokeWidth={3} /> : null}
+            </div>
+          ))}
         </div>
       </div>
     </div>
   );
 }
 
-/* 2 · Log in with a QR code */
-function qrCells() {
-  // A fixed pattern with the three corner squares, so every render is identical.
-  const n = 21;
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
-  const cells: Array<[number, number]> = [];
-  const inFinder = (x: number, y: number) => (x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!inFinder(x, y) && rnd() < 0.48) cells.push([x, y]);
-  return cells;
-}
-const QR = qrCells();
+/* 2 · Pay, and send the screenshot */
 
-function Finder({ x, y }: { x: number; y: number }) {
-  return (
-    <>
-      <rect x={x} y={y} width={7} height={7} fill="#09090b" />
-      <rect x={x + 1} y={y + 1} width={5} height={5} fill="#fff" />
-      <rect x={x + 2} y={y + 2} width={3} height={3} fill="#09090b" />
-    </>
-  );
-}
-
-export function QrScene() {
+/**
+ * The payment step. It used to draw the QR login screen — the right
+ * picture for a step that no longer exists here: logging in happens
+ * before any of this, and step 2 is paying.
+ *
+ * The card number is drawn as dots rather than read from Settings. The
+ * real one belongs on the payment screen of a booking, not on a poster.
+ */
+export function PayScene({ copy, waiting }: { copy: string; waiting: string }) {
   return (
     <div className={stage} aria-hidden>
-      <div className="flex h-full flex-col items-center justify-center gap-3">
-        <div className="relative rounded-lg bg-white p-2.5 shadow-[0_1px_2px_rgb(15_23_42/0.06)] ring-1 ring-zinc-950/[0.08]">
-          <svg viewBox="0 0 21 21" className="sa sa-qr size-[88px]" shapeRendering="crispEdges">
-            {QR.map(([x, y]) => (
-              <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#09090b" />
-            ))}
-            <Finder x={0} y={0} />
-            <Finder x={14} y={0} />
-            <Finder x={0} y={14} />
-          </svg>
-          <span className="sa sa-scan absolute inset-x-1 top-2 h-0.5 rounded-full bg-blue-600 shadow-[0_0_10px_2px_rgb(37_99_235/0.45)]" />
-          <span className="sa sa-ok absolute inset-0 grid place-items-center">
-            <span className="grid size-11 place-items-center rounded-full bg-blue-600 text-white shadow-[0_6px_16px_-4px_rgb(37_99_235/0.6)]">
-              <Check className="size-6" strokeWidth={2.5} />
-            </span>
-          </span>
+      <div className="flex h-full flex-col items-center justify-center gap-2.5 px-4">
+        <div className="w-full rounded-lg bg-zinc-950 px-3 py-2.5 text-white shadow-[0_6px_16px_-8px_rgb(15_23_42/0.6)]">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[12px] tracking-[0.14em]">•••• •••• •••• 4242</span>
+            <span className="rounded bg-white/15 px-1.5 py-0.5 text-[9.5px] font-medium">{copy}</span>
+          </div>
         </div>
-        <div className="relative h-6 w-[170px] text-center text-[11.5px] font-medium">
-          <span className="sa sa-wait absolute inset-0 inline-flex items-center justify-center gap-1.5 text-zinc-500">
-            <span className="size-1.5 rounded-full bg-blue-600" />
-            Waiting for Telegram
+
+        <div className="flex w-full items-center gap-2 rounded-lg bg-white px-2.5 py-2 ring-1 ring-zinc-950/[0.07]">
+          {/* the screenshot they send back */}
+          <span className="sa sa-shot grid h-9 w-7 shrink-0 place-items-center overflow-hidden rounded bg-zinc-100 ring-1 ring-inset ring-zinc-950/[0.08]">
+            <span className="h-1 w-4 rounded-full bg-zinc-300" />
           </span>
-          <span className="sa sa-ok absolute inset-0 inline-flex items-center justify-center text-zinc-900">
-            Logged in as Aziz
+          <span className="min-w-0 flex-1 space-y-1">
+            <span className="block h-1.5 w-[70%] rounded-full bg-zinc-200" />
+            <span className="block h-1.5 w-[45%] rounded-full bg-zinc-200" />
           </span>
+          <Check className="size-3.5 shrink-0 text-blue-600" />
         </div>
+
+        <span className="sa sa-ok inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800 ring-1 ring-inset ring-amber-600/20">
+          ⏳ {waiting}
+        </span>
       </div>
     </div>
   );

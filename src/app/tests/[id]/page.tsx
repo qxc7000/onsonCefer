@@ -33,8 +33,7 @@ export default async function OneTest({ params }: { params: Promise<{ id: string
     id: item.id,
     kind: item.kind.toLowerCase() as TestKind,
     title: item.title,
-    count: item.count,
-    unit: item.unit,
+    size: item.size,
     minutes: item.minutes,
     price: item.price,
     status:

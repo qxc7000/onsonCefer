@@ -46,6 +46,8 @@ export type AuditAction =
   | "booking.cancel"
   | "booking.retry"
   | "settings.save"
+  /** The owner ticking off the two BotFather pictures on the checklist. */
+  | "settings.bot-pictures"
   | "teacher.set"
   | "teacher.remove";
 

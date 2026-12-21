@@ -291,7 +291,9 @@ async function onMessage(update: Update): Promise<Out[]> {
     return [{ do: "send", chatId, text: m.help, buttons: [{ text: m.writeToUs, data: "h:write" }] }];
   }
   if (text.startsWith("/book") || text === m.menu.book) return startBooking(chatId, lang, student.lang === null);
-  if (text === m.menu.myTests) return myTests(chatId, lang, student.id);
+  // /mytests is in the command menu, so it has to do something. It was
+  // advertised and unhandled, which answered "use the buttons".
+  if (text.startsWith("/mytests") || text === m.menu.myTests) return myTests(chatId, lang, student.id);
   if (text === m.menu.website) return [{ do: "send", chatId, text: SITE, menu: menuOf(lang) }];
   if (text === m.menu.language) return [{ do: "send", chatId, text: LANG_PICK.text, buttons: LANG_PICK.buttons }];
 

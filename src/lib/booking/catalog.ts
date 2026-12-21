@@ -2,7 +2,7 @@ import type { Skill } from "@/generated/prisma";
 import { prisma } from "@/lib/db/client";
 import { SKILL_FROM_DB } from "@/lib/db/map";
 import { mockNameOf } from "@/lib/exam/mock-name";
-import { MULTILEVEL, shapeOf, type SkillId } from "@/lib/exam/spec";
+import { MULTILEVEL, sectionSize, type SizeUnit, type SkillId } from "@/lib/exam/spec";
 import { priceOf, type Settings } from "./settings";
 import type { Kind } from "./rules";
 
@@ -24,9 +24,12 @@ export type CatalogTest = {
   /** How long it takes, in minutes. */
   minutes: number;
   price: number;
-  /** What the count on the card is counting. */
-  unit: "questions" | "tasks" | "parts";
-  count: number;
+  /**
+   * How big it is, in the exam's own terms: "5 parts · 35 questions".
+   * One pair per thing counted, from spec.ts, which is the only place
+   * these numbers are allowed to live.
+   */
+  size: [number, SizeUnit][];
 };
 
 const SKILL_OF_KIND: Record<Exclude<Kind, "FULL">, Skill> = {
@@ -35,13 +38,6 @@ const SKILL_OF_KIND: Record<Exclude<Kind, "FULL">, Skill> = {
   WRITING: "WRITING",
   SPEAKING: "SPEAKING",
 };
-
-function unitFor(skill: SkillId): { unit: CatalogTest["unit"]; count: number } {
-  const shape = shapeOf(MULTILEVEL, skill);
-  if (skill === "writing") return { unit: "tasks", count: shape.writingTasks?.length ?? shape.parts };
-  if (skill === "speaking") return { unit: "parts", count: shape.speakingParts?.length ?? shape.parts };
-  return { unit: "questions", count: shape.questions };
-}
 
 function minutesFor(skill: SkillId): number {
   const section = MULTILEVEL.sections.find((s) => s.id === skill);
@@ -88,8 +84,7 @@ export async function catalog(settings: Settings): Promise<CatalogTest[]> {
       kind: "FULL",
       minutes: fullMockMinutes(),
       price: priceOf(settings, "FULL"),
-      unit: "parts",
-      count: 4,
+      size: [[4, "parts"]],
     });
   }
 
@@ -101,7 +96,7 @@ export async function catalog(settings: Settings): Promise<CatalogTest[]> {
       kind: p.skill as Kind,
       minutes: minutesFor(skill),
       price: priceOf(settings, p.skill as Kind),
-      ...unitFor(skill),
+      size: sectionSize(MULTILEVEL, skill),
     });
   }
   return out;

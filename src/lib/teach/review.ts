@@ -2,6 +2,7 @@ import { currentStudentId } from "@/lib/auth/web-session";
 import { prisma } from "@/lib/db/client";
 import { SKILL_FROM_DB } from "@/lib/db/map";
 import { getPaper } from "@/lib/db/papers";
+import { mockNameOf } from "@/lib/exam/mock-name";
 import { EXAM_FROM_DB } from "@/lib/db/map";
 import type { ReadingPaper } from "@/lib/exam/types";
 import { currentRole } from "./roles";
@@ -21,7 +22,11 @@ import { currentRole } from "./roles";
 export type ReviewPaper = {
   id: string;
   slug: string;
+  /** The owner's title, "Mock 1 — Listening". */
   title: string;
+  /** The mock it belongs to, which the list groups by: "Mock 1". */
+  mockName: string;
+  /** "Listening", capitalised: the exam's own word, in both languages. */
   skill: string;
   published: boolean;
   /** How many parts they have already said something about. */
@@ -31,6 +36,14 @@ export type ReviewPaper = {
   needsChanges: number;
 };
 
+/** The section names as they are printed: the exam's own words. */
+const SECTION_LABEL = {
+  LISTENING: "Listening",
+  READING: "Reading",
+  WRITING: "Writing",
+  SPEAKING: "Speaking",
+} as const;
+
 export async function forReview(studentId: string): Promise<ReviewPaper[]> {
   const rows = await prisma.paper.findMany({
     where: { forReview: true },
@@ -39,6 +52,7 @@ export async function forReview(studentId: string): Promise<ReviewPaper[]> {
       id: true,
       slug: true,
       title: true,
+      mockName: true,
       skill: true,
       published: true,
       _count: { select: { parts: true } },
@@ -50,7 +64,8 @@ export async function forReview(studentId: string): Promise<ReviewPaper[]> {
     id: p.id,
     slug: p.slug,
     title: p.title,
-    skill: SKILL_FROM_DB[p.skill],
+    mockName: mockNameOf(p),
+    skill: SECTION_LABEL[p.skill],
     published: p.published,
     parts: p._count.parts,
     done: new Set(p.reviews.map((r) => r.part)).size,
