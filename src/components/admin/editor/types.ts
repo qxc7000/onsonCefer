@@ -45,7 +45,10 @@ export type Part = {
 
 export type Paper = {
   id: string;
+  /** The owner's name: "Mock 1 — Listening". */
   title: string;
+  /** What a student is shown: "Mock 1". Null falls back to the title. */
+  mockName: string | null;
   slug: string;
   summary: string;
   seconds: number;

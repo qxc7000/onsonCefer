@@ -4,10 +4,12 @@
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
 import { AlertCircle, CheckCircle2, ChevronDown } from "lucide-react";
 import { btnBase, btnSize, btnVariant, type BtnSize, type BtnVariant } from "@/components/ui/button-styles";
+import { cn } from "@/lib/cn";
 
-export function cn(...c: Array<string | false | null | undefined>) {
-  return c.filter(Boolean).join(" ");
-}
+// Re-exported so the client components that import it from here keep
+// working. A **server** component must import it from @/lib/cn instead:
+// nothing exported from a "use client" file may be called on the server.
+export { cn };
 
 /* ---------- Button ---------- */
 // Styles live in components/ui/button-styles.ts so server pages can use them

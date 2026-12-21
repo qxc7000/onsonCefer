@@ -14,7 +14,10 @@ export const SLUG_PREFIX: Record<ExamId, string> = {
 export type PaperSummary = {
   id: string;
   slug: string;
+  /** The owner's name for it: "Mock 1 — Listening". */
   title: string;
+  /** What a student is shown instead: "Mock 1". Null on older papers. */
+  mockName: string | null;
   summary: string;
   skill: string;
   exam: string;
@@ -59,6 +62,7 @@ export function toDomainPaper(row: FullPaper): ReadingPaper {
     exam: EXAM_FROM_DB[row.exam],
     skill: SKILL_FROM_DB[row.skill],
     title: row.title,
+    ...(row.mockName ? { mockName: row.mockName } : {}),
     summary: row.summary,
     seconds: row.seconds,
     parts: row.parts.map((part) => ({
@@ -138,6 +142,7 @@ export async function listAllPapers(): Promise<PaperSummary[]> {
       id: row.id,
       slug: row.slug,
       title: row.title,
+      mockName: row.mockName,
       summary: row.summary,
       skill: SKILL_FROM_DB[row.skill],
       exam: EXAM_FROM_DB[row.exam],

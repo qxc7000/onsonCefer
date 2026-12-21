@@ -1,6 +1,7 @@
 import type { Skill } from "@/generated/prisma";
 import { prisma } from "@/lib/db/client";
 import { SKILL_FROM_DB } from "@/lib/db/map";
+import { mockNameOf } from "@/lib/exam/mock-name";
 import { MULTILEVEL, shapeOf, type SkillId } from "@/lib/exam/spec";
 import { priceOf, type Settings } from "./settings";
 import type { Kind } from "./rules";
@@ -69,17 +70,21 @@ export async function catalog(settings: Settings): Promise<CatalogTest[]> {
     // A free sample is published so that anyone can sit it, but it is not
     // for sale and must never appear in a list of things to buy.
     where: { exam: "MULTILEVEL", published: true, freeSample: false },
-    select: { id: true, title: true, skill: true, inUse: true },
+    select: { id: true, title: true, mockName: true, skill: true, inUse: true },
     orderBy: [{ skill: "asc" }, { title: "asc" }],
   });
 
   const out: CatalogTest[] = [];
 
-  const inUse = new Set(papers.filter((p) => p.inUse).map((p) => p.skill));
+  const live = papers.filter((p) => p.inUse);
+  const inUse = new Set(live.map((p) => p.skill));
   if (["LISTENING", "READING", "WRITING", "SPEAKING"].every((s) => inUse.has(s as Skill))) {
     out.push({
       id: FULL_ID,
-      title: "Full mock",
+      // The four sections in use are one mock and share its name, so any
+      // of them answers for the whole. "Full mock" is the heading above
+      // this row, not the row: printing it here gives it twice.
+      title: mockNameOf(live[0]),
       kind: "FULL",
       minutes: fullMockMinutes(),
       price: priceOf(settings, "FULL"),
@@ -92,7 +97,7 @@ export async function catalog(settings: Settings): Promise<CatalogTest[]> {
     const skill = SKILL_FROM_DB[p.skill];
     out.push({
       id: p.id,
-      title: p.title,
+      title: mockNameOf(p),
       kind: p.skill as Kind,
       minutes: minutesFor(skill),
       price: priceOf(settings, p.skill as Kind),

@@ -56,6 +56,7 @@ export default async function PaperPage({
       paper={{
         id: row.id,
         title: row.title,
+        mockName: row.mockName,
         slug: row.slug,
         summary: row.summary,
         seconds: row.seconds,

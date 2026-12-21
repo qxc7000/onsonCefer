@@ -17,6 +17,7 @@ import type {
  * paste it. This is the grammar:
  *
  *   TITLE    Reading Paper 2
+ *   MOCK     Mock 1
  *   SLUG     reading-paper-2
  *   SUMMARY  Leaves · a noticeboard · the bicycle
  *   MINUTES  60
@@ -131,10 +132,10 @@ export function parseReadingPaper(source: string): ParseResult {
     if (PART_HEADER.test(line.text)) break;
     if (line.text === "") continue;
     const d = directive(line.text);
-    if (d && ["TITLE", "SLUG", "SUMMARY", "MINUTES", "EXAM", "SKILL", "SAMPLE"].includes(d.key)) {
+    if (d && ["TITLE", "SLUG", "SUMMARY", "MINUTES", "EXAM", "SKILL", "SAMPLE", "MOCK"].includes(d.key)) {
       header[d.key] = d.value;
     } else {
-      fail(line.n, `Expected TITLE, SLUG, SUMMARY, MINUTES, EXAM, SKILL, SAMPLE or "=== PART 1", got "${line.text.slice(0, 40)}"`);
+      fail(line.n, `Expected TITLE, SLUG, SUMMARY, MINUTES, EXAM, SKILL, SAMPLE, MOCK or "=== PART 1", got "${line.text.slice(0, 40)}"`);
     }
   }
 
@@ -193,6 +194,9 @@ export function parseReadingPaper(source: string): ParseResult {
     // "SAMPLE yes" — anything else, or absent, means a real paper.
     ...(/^(yes|true|1)$/i.test((header.SAMPLE ?? "").trim()) ? { sample: true } : {}),
     title: header.TITLE ?? "",
+    // What a student calls it. Absent on papers written before the
+    // directive, where the title up to the dash stands in.
+    ...(header.MOCK?.trim() ? { mockName: header.MOCK.trim() } : {}),
     summary: header.SUMMARY ?? "",
     seconds: Number.isFinite(minutes) && minutes > 0 ? minutes * 60 : 3600,
     parts,

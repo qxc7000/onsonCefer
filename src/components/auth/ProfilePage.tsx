@@ -6,13 +6,17 @@ import type { ReactNode } from "react";
 import { ArrowRight, LogOut, Send } from "lucide-react";
 import { buttonClass, cx } from "@/components/ui/button-styles";
 import { Avatar, type Account } from "./AccountMenu";
+import type { TestKind } from "@/lib/i18n/dict";
 import { getT } from "@/lib/i18n/server";
 
 const card = "rounded-xl bg-white shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/[0.08]";
 
 export type ResultRow = {
   id: string;
+  /** The mock's name, "Mock 1". Never with the section in it. */
   title: string;
+  /** Which sections it was, shown as a label beside the date. */
+  kind: TestKind;
   when: string;
   /** "waiting" while any section is unmarked; nothing is shown until all are marked. */
   status: "waiting" | "ready";
@@ -38,21 +42,24 @@ export async function ProfilePage({
   const t = await getT();
   return (
     <>
-      <div className={cx(card, "flex flex-wrap items-center gap-5 p-6")}>
+      {/* On a phone this stacks: avatar, name, details, then Log out across
+          the width. Side by side it would squeeze the name into a column
+          two words wide and cut it — "Sardo…" was what the audit found. */}
+      <div className={cx(card, "flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:gap-5")}>
         <Avatar account={account} size={64} />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-2xl font-semibold tracking-[-0.02em] text-zinc-950">{account.name}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-500">
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] text-balance break-words text-zinc-950">{account.name}</h1>
+          <p className="mt-1 flex flex-col gap-x-3 gap-y-1 text-sm text-zinc-500 sm:flex-row sm:flex-wrap sm:items-center">
             {account.username ? (
               <span className="inline-flex items-center gap-1.5">
-                <Send className="size-3.5 text-blue-600" />@{account.username}
+                <Send className="size-3.5 shrink-0 text-blue-600" />@{account.username}
               </span>
             ) : null}
             <span>{t.site.profile.since(since)}</span>
           </p>
         </div>
-        <form action={logout}>
-          <button type="submit" className={buttonClass("outline", "md")}>
+        <form action={logout} className="w-full sm:w-auto">
+          <button type="submit" className={buttonClass("outline", "md", "w-full sm:w-auto")}>
             <LogOut />
             {t.nav.logout}
           </button>
@@ -77,8 +84,10 @@ export async function ProfilePage({
             {results.map((r) => (
               <li key={r.id} className="flex items-center gap-4 px-5 py-4">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-medium text-zinc-950">{r.title}</p>
-                  <p className="text-[13px] text-zinc-500">{r.when}</p>
+                  <p className="text-[15px] font-medium break-words text-zinc-950">{r.title}</p>
+                  <p className="text-[13px] text-zinc-500">
+                    {t.kind[r.kind]} · {r.when}
+                  </p>
                 </div>
                 {r.status === "waiting" ? (
                   <span className="rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-zinc-600">{t.site.profile.beingMarked}</span>

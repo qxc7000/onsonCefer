@@ -94,6 +94,15 @@ model Paper {
   /// included — reviewing is what happens before publishing.
   forReview Boolean @default(false)
 
+  /// What a student calls this test: "Mock 1". The section is a label
+  /// beside it, never part of it — "Listening · Mock 1 — Listening" is
+  /// the same word twice and was on four screens before this existed.
+  ///
+  /// Null on papers made before the field, where `mockNameOf` reads the
+  /// title up to the dash instead. The admin shows `title`, which stays
+  /// the full "Mock 1 — Listening".
+  mockName String?
+
   @@index([skill, published])
   @@index([exam, skill, inUse])
 }

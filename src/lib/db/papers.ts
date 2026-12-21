@@ -140,6 +140,7 @@ function toPaper(row: PaperRow): ReadingPaper {
     exam: EXAM_FROM_DB[row.exam],
     skill: SKILL_FROM_DB[row.skill],
     title: row.title,
+    ...(row.mockName ? { mockName: row.mockName } : {}),
     summary: row.summary,
     seconds: row.seconds,
     parts: row.parts.map(toPart),

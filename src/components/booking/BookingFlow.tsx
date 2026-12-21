@@ -166,7 +166,9 @@ export function BookingFlow({
     <aside className={cx(card, "h-fit p-5 lg:sticky lg:top-24")}>
       <p className="text-[13px] font-medium text-zinc-500">{t.book.summary}</p>
       <dl className="mt-3 space-y-3 text-[14px]">
-        <SumRow label={t.book.steps[0]} value={test ? `${test.title} · ${t.kind[test.kind]}` : null} />
+        {/* Section first, then the mock's name — the same order as the
+            picker above it, and never the same word twice. */}
+        <SumRow label={t.book.steps[0]} value={test ? `${t.kind[test.kind]} · ${test.title}` : null} />
         <SumRow
           label={t.book.steps[1]}
           value={
@@ -423,7 +425,9 @@ function Progress({ step, labels, label }: { step: number; labels: string[]; lab
         {labels.map((l, i) => (
           <li key={l}>
             <div className={cx("h-1.5 rounded-full transition-colors", i + 1 <= step ? "bg-blue-600" : "bg-zinc-200")} />
-            <p className={cx("mt-2 hidden truncate text-[13px] sm:block", i + 1 === step ? "font-semibold text-zinc-950" : "text-zinc-500")}>{l}</p>
+            {/* Wraps rather than truncates: the Uzbek labels are longer
+                than the English ones and "Maʼlumotlarin…" is not a word. */}
+            <p className={cx("mt-2 hidden text-[13px] leading-tight break-words sm:block", i + 1 === step ? "font-semibold text-zinc-950" : "text-zinc-500")}>{l}</p>
           </li>
         ))}
       </ol>

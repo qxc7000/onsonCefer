@@ -1,6 +1,7 @@
 import { record } from "@/lib/admin/audit";
 import { kindOf, markSeen, offerable } from "@/lib/auth/login";
 import { catalog, type CatalogTest } from "@/lib/booking/catalog";
+import { mockNameOf } from "@/lib/exam/mock-name";
 import {
   cleanFullName,
   isFullName,
@@ -92,8 +93,15 @@ function kindLabel(lang: BotLang, kind: Kind): string {
   return BOT[lang].kind[kind.toLowerCase() as "full"];
 }
 
+/**
+ * "Listening · Mock 1" — the section, then the mock's name.
+ *
+ * `test.title` is already the mock's name on its own: the catalogue
+ * stopped handing out "Mock 1 — Listening" when the section started
+ * being printed next to it.
+ */
 function nameOfTest(lang: BotLang, test: CatalogTest): string {
-  return test.kind === "FULL" ? kindLabel(lang, "FULL") : test.title;
+  return `${kindLabel(lang, test.kind)} · ${test.title}`;
 }
 
 /** Back and cancel, on every step of the booking. */
@@ -273,6 +281,9 @@ async function onMessage(update: Update): Promise<Out[]> {
     const argument = text.slice("/start".length).trim();
     if (!argument) return welcome(chatId, student, lang);
     if (argument.startsWith("pay_")) return resumePayment(chatId, lang, argument.slice(4), student.id);
+    // The FAQ's "Ask in Telegram" button. Without this the word "help"
+    // would be read as a login code and answered "that code has expired".
+    if (argument === "help") return [{ do: "send", chatId, text: m.help, buttons: [{ text: m.writeToUs, data: "h:write" }] }];
     return login(chatId, lang, argument, student.lang === null);
   }
   if (text.startsWith("/language")) return [{ do: "send", chatId, text: LANG_PICK.text, buttons: LANG_PICK.buttons }];
@@ -395,7 +406,7 @@ async function myTests(chatId: string, lang: BotLang, studentId: string): Promis
   const rows = await prisma.booking.findMany({
     where: { studentId, status: { notIn: ["EXPIRED", "CANCELLED"] } },
     orderBy: { createdAt: "desc" },
-    include: { paper: { select: { title: true } } },
+    include: { paper: { select: { title: true, mockName: true } } },
     take: 20,
   });
   if (rows.length === 0) {
@@ -404,7 +415,8 @@ async function myTests(chatId: string, lang: BotLang, studentId: string): Promis
 
   const lines = rows.map((b) => {
     const test = items.find((i) => i.id === (b.paperId ?? "full"));
-    const name = escapeHtml(b.paper?.title ?? (test ? nameOfTest(lang, test) : "—"));
+    const mock = b.paper ? mockNameOf(b.paper) : test?.title;
+    const name = escapeHtml(mock ? `${kindLabel(lang, b.kind)} · ${mock}` : "—");
     const status =
       b.status === "AWAITING_PAYMENT" ? BOT[lang].status.awaiting
       : b.status === "CHECKING" ? BOT[lang].status.checking

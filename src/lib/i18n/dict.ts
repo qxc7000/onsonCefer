@@ -178,6 +178,8 @@ export const en = {
     step1: "Scan the code with your phone camera",
     step2: "Telegram opens. Tap Start",
     step3: "Tap Yes, log me in",
+    /** The centre PC's second step: steps 2 and 3 in one line, under the QR. */
+    tapStartThenYes: "Tap Start, then Yes, log me in",
     why: "Logging in lets you book tests, take them online and see your results.",
     checkTelegram: "Check Telegram",
     tapYes: "Tap Yes, log me in in the bot. This screen continues by itself.",
@@ -285,7 +287,7 @@ export const en = {
         { q: "What if I have another question?", a: "Write to us in our Telegram bot and we will answer there." },
       ],
       askTitle: "Something else? Ask us on Telegram.",
-      ask: "Write to us",
+      ask: "Ask in Telegram",
     },
     profile: {
       since: (when: string) => `Logged in with Telegram · since ${when}`,
@@ -397,7 +399,7 @@ export const uz: Dict = {
   book: {
     title: "Testga yozilish",
     stepOf: (n: number, total: number) => `${total} bosqichdan ${n}-bosqich`,
-    steps: ["Test", "Joy", "Maʼlumotlaringiz", "Toʻlov"],
+    steps: ["Test", "Joy", "Maʼlumotlar", "Toʻlov"],
     summary: "Buyurtmangiz",
     pickTest: "Qaysi test?",
     pickPlace: "Testni qayerda topshirasiz?",
@@ -490,6 +492,7 @@ export const uz: Dict = {
     step1: "Kodni telefon kamerasi bilan skanerlang",
     step2: "Telegram ochiladi. «Start» tugmasini bosing",
     step3: "«Ha, kirish» tugmasini bosing",
+    tapStartThenYes: "«Start», soʻng «Ha, kirish» tugmasini bosing",
     why: "Kirsangiz, testga yozilishingiz, onlayn topshirishingiz va natijalarni koʻrishingiz mumkin.",
     checkTelegram: "Telegramni tekshiring",
     tapYes: "Botda «Ha, kirish» tugmasini bosing. Bu sahifa oʻzi davom etadi.",
@@ -597,7 +600,7 @@ export const uz: Dict = {
         { q: "Boshqa savolim boʻlsa-chi?", a: "Telegram botimizga yozing, oʻsha yerda javob beramiz." },
       ],
       askTitle: "Boshqa savolingiz bormi? Telegramda soʻrang.",
-      ask: "Bizga yozing",
+      ask: "Telegramda soʻrash",
     },
     profile: {
       since: (when: string) => `Telegram orqali kirilgan · ${when} dan beri`,

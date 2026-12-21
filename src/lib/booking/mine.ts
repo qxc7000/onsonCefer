@@ -3,6 +3,7 @@ import type { TestStatus } from "@/components/online/TestList";
 import type { OnlineSection } from "@/components/online/OnlineRunner";
 import { limitSeconds, type SectionProgress } from "@/lib/centre/progress";
 import { prisma } from "@/lib/db/client";
+import { mockNameOf } from "@/lib/exam/mock-name";
 import { SKILL_FROM_DB } from "@/lib/db/map";
 import { getPaper } from "@/lib/db/papers";
 import type { SkillId } from "@/lib/exam/spec";
@@ -53,7 +54,7 @@ export async function myBookings(studentId: string): Promise<MyTestRow[]> {
     where: { studentId, status: { notIn: ["EXPIRED", "CANCELLED"] } },
     orderBy: { createdAt: "desc" },
     include: {
-      paper: { select: { id: true, title: true } },
+      paper: { select: { id: true, title: true, mockName: true } },
       sittings: {
         orderBy: { createdAt: "desc" },
         take: 1,
@@ -69,7 +70,9 @@ export async function myBookings(studentId: string): Promise<MyTestRow[]> {
     return {
       id: b.id,
       kind: b.kind.toLowerCase() as TestKind,
-      title: b.paper?.title ?? item?.title ?? "Full mock",
+      // The mock's name, with the section shown beside it as a label.
+      // The paper's own title keeps the section in it and is the admin's.
+      title: (b.paper ? mockNameOf(b.paper) : item?.title) ?? "—",
       count: item?.count ?? 0,
       unit: item?.unit ?? "parts",
       minutes: item?.minutes ?? 0,

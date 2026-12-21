@@ -62,8 +62,12 @@ export async function MyTests({ rows }: { rows: MyTestRow[] }) {
             return (
               <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-medium text-zinc-950">{r.title}</p>
-                  <p className="text-[13px] text-zinc-500">{r.when}</p>
+                  {/* The mock's name, then the section beside the date —
+                      never "Listening · Mock 1 — Listening". */}
+                  <p className="text-[15px] font-medium break-words text-zinc-950">{r.title}</p>
+                  <p className="text-[13px] text-zinc-500">
+                    {t.kind[r.kind]} · {r.when}
+                  </p>
                 </div>
                 <StatusChip status={r.status} />
                 <Link href={a.href} className={buttonClass(a.primary ? "primary" : "outline", "sm")}>

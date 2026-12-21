@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site/chrome";
 import { buttonClass } from "@/components/ui/button-styles";
 import { getT } from "@/lib/i18n/server";
+import { botLink } from "@/lib/telegram/link";
 
 export const metadata: Metadata = {
   title: "FAQ — CeferMock",
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
 
 export default async function FaqPage() {
   const t = await getT();
+  const ask = botLink("help");
   return (
     <div className="flex min-h-screen flex-col bg-zinc-50/70 text-zinc-900">
       <SiteHeader />
@@ -27,11 +29,20 @@ export default async function FaqPage() {
             </div>
           ))}
         </dl>
+        {/* The box asks "something else?", so its button has to be the way to
+            ask — not the way to buy. It opens the bot on Help, where the
+            "Write to us" button sends the next message to the owner. */}
         <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-white p-5 ring-1 ring-zinc-950/[0.08]">
           <p className="text-[15px] text-zinc-700">{t.site.faq.askTitle}</p>
-          <Link href="/book" className={buttonClass("primary", "md")}>
-            {t.nav.book}
-          </Link>
+          {ask ? (
+            <a href={ask} target="_blank" rel="noopener" className={buttonClass("primary", "md")}>
+              {t.site.faq.ask}
+            </a>
+          ) : (
+            <Link href="/book" className={buttonClass("primary", "md")}>
+              {t.nav.book}
+            </Link>
+          )}
         </div>
       </main>
       <SiteFooter />

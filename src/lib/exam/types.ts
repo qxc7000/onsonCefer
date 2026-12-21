@@ -199,6 +199,12 @@ export type ReadingPaper = {
   /** Which of the four skills this paper tests. */
   skill: SkillId;
   title: string;
+  /**
+   * What a student calls the mock this paper belongs to: "Mock 1". The
+   * title keeps the section in it ("Mock 1 — Reading") and is the
+   * owner's; this is the half a student is shown.
+   */
+  mockName?: string;
   /** One line about the paper, for the list of papers. */
   summary: string;
   parts: ReadingPart[];

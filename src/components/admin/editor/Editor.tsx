@@ -668,6 +668,10 @@ function Settings({
         <input type="hidden" name="title" value={paper.title} />
         <input type="hidden" name="minutes" value={minutes} />
 
+        <Field label="Mock name" hint='What a student sees: "Mock 1". The section is shown beside it.'>
+          <input className="input" name="mockName" defaultValue={paper.mockName ?? ""} placeholder="Mock 1" />
+        </Field>
+
         <Field label="Slug">
           <input
             className="input font-mono text-[13px]"

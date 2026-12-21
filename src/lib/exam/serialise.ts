@@ -7,6 +7,7 @@ import { LETTERS, type ReadingPaper, type ReadingPart } from "./types";
 export function serialiseReadingPaper(paper: ReadingPaper): string {
   const out: string[] = [
     `TITLE ${paper.title}`,
+    ...(paper.mockName ? [`MOCK ${paper.mockName}`] : []),
     `SLUG ${paper.slug}`,
     `EXAM ${paper.exam}`,
     `SKILL ${paper.skill}`,

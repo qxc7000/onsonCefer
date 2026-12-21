@@ -88,7 +88,9 @@ export default async function BookPage({
   return (
     <div className="flex min-h-screen flex-col bg-zinc-50/70 text-zinc-900">
       <SiteHeader />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-10 sm:py-14">
+      {/* 5xl, not 3xl: the flow is a main column beside a 300px summary,
+          and inside 3xl that left the questions themselves 380px wide. */}
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <BookingFlow
           tests={tests}
           initialTestId={wantedTest}

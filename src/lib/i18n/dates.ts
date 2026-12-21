@@ -64,6 +64,19 @@ export function longWhen(iso: string, lang: Lang) {
   return lang === "uz" ? `${t.d}-${n.mo[t.m]}, ${n.wd[t.wd]}, ${t.time}` : `${n.wd[t.wd]} ${t.d} ${n.mo[t.m]}, ${t.time}`;
 }
 
+/**
+ * A date with no time: "12 December 2026" · "12-dekabr 2026".
+ *
+ * For the places a day is the whole answer — "since", and the date a
+ * sitting was taken. `Date` as well as a string, because these come
+ * straight off a Prisma row.
+ */
+export function fullDate(at: string | Date, lang: Lang) {
+  const t = tashkent(typeof at === "string" ? at : at.toISOString());
+  const n = NAMES[lang];
+  return lang === "uz" ? `${t.d}-${n.mo[t.m]} ${t.y}` : `${t.d} ${n.mo[t.m]} ${t.y}`;
+}
+
 export function timeOf(iso: string) {
   return tashkent(iso).time;
 }

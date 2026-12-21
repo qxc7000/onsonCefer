@@ -163,14 +163,26 @@ export async function updatePaper(formData: FormData) {
   await requireSuperAdmin();
   const id = String(formData.get("id"));
   const minutes = Number(formData.get("minutes"));
+  // Only what was sent, the same rule updatePart follows: the title box and
+  // the settings popover are two forms over one row, and a form that wrote
+  // every column would blank whatever the other one owns.
+  const text = (name: string) =>
+    formData.has(name) ? { [name]: String(formData.get(name) ?? "").trim() } : {};
 
   await prisma.paper.update({
     where: { id },
     data: {
-      title: String(formData.get("title") ?? "").trim(),
-      slug: String(formData.get("slug") ?? "").trim(),
-      summary: String(formData.get("summary") ?? "").trim(),
-      seconds: Number.isFinite(minutes) && minutes > 0 ? minutes * 60 : 3600,
+      ...text("title"),
+      ...text("slug"),
+      ...text("summary"),
+      // Empty means "no name of its own": mockNameOf then reads the title
+      // up to the dash, which is what every older paper does.
+      ...(formData.has("mockName")
+        ? { mockName: String(formData.get("mockName") ?? "").trim() || null }
+        : {}),
+      ...(formData.has("minutes")
+        ? { seconds: Number.isFinite(minutes) && minutes > 0 ? minutes * 60 : 3600 }
+        : {}),
     },
   });
 

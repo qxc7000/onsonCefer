@@ -8,7 +8,9 @@ import { myBookings } from "@/lib/booking/mine";
 import { SiteFooter, SiteHeader } from "@/components/site/chrome";
 import { getAccount, currentStudentId } from "@/lib/auth/web-session";
 import { prisma } from "@/lib/db/client";
-import { longDate, resultsFor } from "@/lib/student/results";
+import { resultsFor } from "@/lib/student/results";
+import { fullDate } from "@/lib/i18n/dates";
+import { getLang } from "@/lib/i18n/server";
 import { logout } from "../account-actions";
 
 export const metadata: Metadata = {
@@ -33,7 +35,8 @@ export default async function Profile() {
     where: { id: studentId },
     select: { createdAt: true },
   });
-  const results = await resultsFor(studentId);
+  const lang = await getLang();
+  const results = await resultsFor(studentId, lang);
   const bookings = await myBookings(studentId);
 
   return (
@@ -42,7 +45,7 @@ export default async function Profile() {
       <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-10 sm:py-14">
         <ProfilePage
           account={account}
-          since={longDate(student?.createdAt ?? new Date())}
+          since={fullDate(student?.createdAt ?? new Date(), lang)}
           results={results}
           tests={<MyTests rows={bookings} />}
           logout={logout}

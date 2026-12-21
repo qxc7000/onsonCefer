@@ -74,6 +74,7 @@ export function paperCreateData(
     skill: SKILL_TO_DB[paper.skill],
     exam: EXAM_TO_DB[paper.exam],
     title: paper.title,
+    mockName: paper.mockName ?? null,
     summary: paper.summary,
     seconds: paper.seconds,
     published,

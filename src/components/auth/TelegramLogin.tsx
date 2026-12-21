@@ -226,9 +226,7 @@ export function TelegramLogin({
             <Smartphone className="size-6" />
           </span>
           <p className="mt-4 text-[17px] font-semibold text-zinc-950">{t.login.checkTelegram}</p>
-          <p className="mt-1 text-sm text-zinc-500">
-            Tap <b className="font-semibold text-zinc-900">Yes, log me in</b> in the bot. This screen continues by itself.
-          </p>
+          <p className="mt-1 text-sm text-zinc-500">{t.login.tapYes}</p>
           <p className="mt-5 inline-flex items-center gap-2 text-[13px] text-zinc-400">
             <Loader2 className="size-3.5 animate-spin" />
             {t.login.waiting}
@@ -256,15 +254,18 @@ export function TelegramLogin({
                   <Loader2 className="size-6 animate-spin text-zinc-300" />
                 )}
               </div>
-              <ol className="mt-5 w-full max-w-xs space-y-1.5 text-[14px] text-zinc-600">
-                <li>
-                  <b className="font-semibold text-zinc-900">1.</b> Scan with your phone camera
-                </li>
-                <li>
-                  <b className="font-semibold text-zinc-900">2.</b> Tap <b className="font-semibold text-zinc-900">Start</b>, then{" "}
-                  <b className="font-semibold text-zinc-900">Yes, log me in</b>
-                </li>
-              </ol>
+              {/* Only on the centre PC. On /login the three LoginHelp
+                  pictures under the card say the same thing with pictures,
+                  and one instruction twice on one screen is one too many. */}
+              {big ? (
+                <ol className="mt-5 w-full max-w-xs space-y-1.5 text-[14px] text-zinc-600">
+                  {[t.login.step1, t.login.tapStartThenYes].map((step, i) => (
+                    <li key={step}>
+                      <b className="font-semibold text-zinc-900">{i + 1}.</b> {step}
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
               {/* Centre PCs have no Telegram, so there is nothing to open
                   on them — but every screen needs a button, and a code
                   that looks stuck is the one thing a candidate wants to
@@ -296,10 +297,7 @@ export function TelegramLogin({
                 <Send />
                 {t.login.openTelegram}
               </a>
-              <p className="mt-3 text-center text-[13px] leading-relaxed text-zinc-500">
-                Tap <b className="font-semibold text-zinc-800">Start</b>, then <b className="font-semibold text-zinc-800">Yes, log me in</b>. Then
-                come back here; it continues by itself.
-              </p>
+              <p className="mt-3 text-center text-[13px] leading-relaxed text-zinc-500">{t.login.thenStart}</p>
               <button
                 type="button"
                 onClick={() => setView("qr")}

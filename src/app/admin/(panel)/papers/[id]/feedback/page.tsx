@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Card, Empty, PageHeader, cn } from "@/components/admin/ui";
+import { Badge, Card, Empty, PageHeader } from "@/components/admin/ui";
+import { cn } from "@/lib/cn";
 import { prisma } from "@/lib/db/client";
 import { shortWhen } from "@/lib/i18n/dates";
 
