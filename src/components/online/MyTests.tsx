@@ -1,7 +1,7 @@
 // The student's own tests, on /profile: booked, waiting, being marked, done.
 // Server component, so its words come from getT rather than useT.
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Layers } from "lucide-react";
 import { buttonClass, cx } from "@/components/ui/button-styles";
 import { getT } from "@/lib/i18n/server";
 import { StatusChip, type OnlineTestItem } from "./TestList";
@@ -49,7 +49,11 @@ export async function MyTests({ rows }: { rows: MyTestRow[] }) {
 
       {rows.length === 0 ? (
         <div className={cx(card, "mt-3 px-6 py-10 text-center")}>
-          <p className="text-[15px] font-medium text-zinc-900">{t.tests.noneYet}</p>
+          <span className="mx-auto grid size-10 place-items-center rounded-full bg-zinc-50 text-zinc-400 ring-1 ring-zinc-950/5">
+            <Layers className="size-5" />
+          </span>
+          <p className="mt-3 text-[15px] font-medium text-zinc-900">{t.tests.mineNone}</p>
+          <p className="mt-1 text-sm text-zinc-500">{t.site.profile.noResultsBody}</p>
           <Link href="/book" className={buttonClass("primary", "md", "mt-4")}>
             {t.nav.book}
             <ArrowRight />

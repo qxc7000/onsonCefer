@@ -36,7 +36,7 @@ export async function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-zinc-950/[0.06] bg-white/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
         <Link href="/" aria-label="CeferMock" className="rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-blue-500/40">
           <Logo />
         </Link>
@@ -67,7 +67,7 @@ export async function SiteFooter() {
   const t = await getT();
   return (
     <footer className="border-t border-zinc-950/[0.06] bg-white">
-      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-10 md:flex-row md:items-start md:justify-between">
+      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 md:flex-row md:items-start md:justify-between">
         <div className="max-w-sm">
           <Logo />
           <p className="mt-4 text-[13px] leading-relaxed text-zinc-500">{t.site.footer.about}</p>
@@ -82,7 +82,7 @@ export async function SiteFooter() {
           <Link href="/staff" className="text-zinc-400 hover:text-zinc-950">{t.site.footer.staff}</Link>
         </nav>
       </div>
-      <div className="mx-auto max-w-6xl px-6 pb-8 text-xs text-zinc-400">© {new Date().getFullYear()} CeferMock</div>
+      <div className="mx-auto max-w-6xl px-4 pb-8 text-xs sm:px-6 text-zinc-400">© {new Date().getFullYear()} CeferMock</div>
     </footer>
   );
 }

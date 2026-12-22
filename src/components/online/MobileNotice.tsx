@@ -4,11 +4,13 @@
 // computer (long texts beside questions, typing, a microphone). Dismissible,
 // and remembered for this browser.
 import { useEffect, useState } from "react";
+import { useT } from "@/lib/i18n/client";
 import { Monitor, X } from "lucide-react";
 
 const KEY = "cm-mobile-notice-dismissed";
 
 export function MobileNotice() {
+  const t = useT();
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -30,12 +32,11 @@ export function MobileNotice() {
     <div className="mb-6 flex items-start gap-3 rounded-xl bg-amber-50 px-4 py-3 text-[14px] text-amber-900 ring-1 ring-inset ring-amber-600/20">
       <Monitor className="mt-0.5 size-4 shrink-0" />
       <p className="flex-1 leading-relaxed">
-        <b className="font-semibold">Best on a computer.</b> The tests work on a phone, but long texts, typing and recording are much
-        easier on a laptop or desktop.
+        <b className="font-semibold">{t.tests.onPhoneTitle}</b> {t.tests.onPhoneBody}
       </p>
       <button
         type="button"
-        aria-label="Hide this message"
+        aria-label={t.tests.hideNotice}
         onClick={() => {
           setShow(false);
           try {

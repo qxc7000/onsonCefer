@@ -90,7 +90,7 @@ export function TestList({ tests }: { tests: OnlineTestItem[] }) {
       <MobileNotice />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-zinc-950 sm:text-[38px]">{t.tests.title}</h1>
+          <h1 className="text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-zinc-950 sm:text-[36px]">{t.tests.title}</h1>
           <p className="mt-3 max-w-xl text-[16px] leading-relaxed text-zinc-600">{t.tests.intro}</p>
         </div>
         <Link href="/book" className={buttonClass("primary", "lg")}>

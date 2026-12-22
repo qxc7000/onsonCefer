@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, Check, ImagePlus, Trash2 } from "lucide-react";
 import { cn } from "@/components/admin/ui";
+import { useT } from "@/lib/i18n/client";
 import { buttonClass } from "@/components/ui/button-styles";
 import { ExamBar, HandingIn, formatClock } from "@/components/exam/shell";
 import { WritingOnPaper } from "@/components/centre/WritingOnPaper";
@@ -38,6 +39,7 @@ export function WritingAtHome({
   /** The photographed pages, in order. Throw to show the error and let them retry. */
   onUpload: (pages: File[]) => Promise<void>;
 }) {
+  const t = useT();
   const [stage, setStage] = useState<Stage>(resume?.stage === "upload" ? "upload" : "write");
   const [pages, setPages] = useState<{ file: File; url: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -101,10 +103,10 @@ export function WritingAtHome({
           <span className="mx-auto grid size-11 place-items-center rounded-full bg-zinc-900 text-white">
             <Check className="size-5" />
           </span>
-          <p className="mt-3 text-base font-semibold text-zinc-950">Writing handed in</p>
-          <p className="mt-1 text-sm leading-relaxed text-zinc-500">A teacher marks it. Your result comes to your Telegram.</p>
+          <p className="mt-3 text-base font-semibold text-zinc-950">{t.tests.writingSent}</p>
+          <p className="mt-1 text-sm leading-relaxed text-zinc-500">{t.tests.writingSentBody}</p>
           <Link href="/profile" className={buttonClass("outline", "lg", "mt-5 w-full")}>
-            My tests
+            {t.nav.myTests}
           </Link>
         </div>
       </div>

@@ -20,7 +20,7 @@ import "./site-motion.css";
 const d = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
 const card = "rounded-xl bg-white shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/[0.08]";
-const wrap = "mx-auto max-w-6xl px-6";
+const wrap = "mx-auto max-w-6xl px-4 sm:px-6";
 
 /* ---------------------------------------------------------------- hero */
 

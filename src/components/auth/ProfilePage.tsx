@@ -3,7 +3,7 @@
 // (MyTests rows) goes in the `tests` slot.
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, LogOut, Send } from "lucide-react";
+import { ArrowRight, BarChart3, LogOut, Send } from "lucide-react";
 import { buttonClass, cx } from "@/components/ui/button-styles";
 import { Avatar, type Account } from "./AccountMenu";
 import type { TestKind } from "@/lib/i18n/dict";
@@ -72,7 +72,10 @@ export async function ProfilePage({
         <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-zinc-950">{t.site.profile.results}</h2>
         {results.length === 0 ? (
           <div className={cx(card, "mt-3 px-6 py-10 text-center")}>
-            <p className="text-[15px] font-medium text-zinc-900">{t.site.profile.noResults}</p>
+            <span className="mx-auto grid size-10 place-items-center rounded-full bg-zinc-50 text-zinc-400 ring-1 ring-zinc-950/5">
+              <BarChart3 className="size-5" />
+            </span>
+            <p className="mt-3 text-[15px] font-medium text-zinc-900">{t.site.profile.noResults}</p>
             <p className="mt-1 text-sm text-zinc-500">{t.site.profile.noResultsBody}</p>
             <Link href="/#how" className={buttonClass("outline", "md", "mt-4")}>
               {t.site.profile.howItWorks}

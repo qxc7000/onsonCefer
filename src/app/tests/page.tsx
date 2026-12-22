@@ -39,7 +39,7 @@ export default async function TestsPage() {
   return (
     <div className="flex min-h-screen flex-col bg-zinc-50/70 text-zinc-900">
       <SiteHeader />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10 sm:py-14">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <TestList tests={tests} />
         {sample ? <SampleCta className="mt-8" /> : null}
       </main>
