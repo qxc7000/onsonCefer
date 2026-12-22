@@ -20,7 +20,7 @@ export type SampleItem = { id: string; skill: SkillId; title: string };
 
 export async function sampleList(): Promise<SampleItem[]> {
   const rows = await prisma.paper.findMany({
-    where: { freeSample: true, published: true },
+    where: { freeSample: true, published: true, archived: false },
     orderBy: { skill: "asc" },
     select: { id: true, skill: true, title: true },
   });
@@ -34,7 +34,7 @@ export async function sampleList(): Promise<SampleItem[]> {
 /** One sample paper, by id. Null when it is not a published sample. */
 export async function sampleById(id: string): Promise<ReadingPaper | null> {
   const row = await prisma.paper.findFirst({
-    where: { id, freeSample: true, published: true },
+    where: { id, freeSample: true, published: true, archived: false },
     select: { slug: true, skill: true },
   });
   if (!row) return null;
@@ -43,5 +43,5 @@ export async function sampleById(id: string): Promise<ReadingPaper | null> {
 
 /** Whether there is anything to offer, without loading a paper. */
 export async function hasFreeSample(): Promise<boolean> {
-  return (await prisma.paper.count({ where: { freeSample: true, published: true } })) > 0;
+  return (await prisma.paper.count({ where: { freeSample: true, published: true, archived: false } })) > 0;
 }

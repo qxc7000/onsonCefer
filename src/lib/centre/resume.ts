@@ -5,7 +5,6 @@ import { limitSeconds, type ResumeState, type SectionProgress } from "./progress
 
 export type { ResumeState } from "./progress";
 
-import type { ReadingPaper } from "@/lib/exam/types";
 
 /**
  * Picking an interrupted sitting back up.

@@ -83,12 +83,12 @@ describe("areaOf", () => {
 
 describe("homeFor", () => {
   it("sends the owner to Today", () => {
-    expect(homeFor("SUPERADMIN")).toBe("/admin");
+    expect(homeFor()).toBe("/admin");
   });
 
   it("sends every role somewhere it is allowed to be", () => {
     for (const role of ALL_ROLES) {
-      const area = areaOf(homeFor(role));
+      const area = areaOf(homeFor());
       expect(area, role).not.toBeNull();
       expect(canAccess(role, area as Area), role).toBe(true);
     }

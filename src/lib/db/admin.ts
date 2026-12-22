@@ -26,6 +26,8 @@ export type PaperSummary = {
   inUse: boolean;
   /** Offered free to anyone, and measured against itself rather than the exam. */
   freeSample: boolean;
+  /** Out of the way: hidden from the library unless asked for. */
+  archived: boolean;
   parts: number;
   questions: number;
   /** Parts with anything in them, for the sections that have no questions. */
@@ -150,6 +152,7 @@ export async function listAllPapers(): Promise<PaperSummary[]> {
       published: row.published,
       inUse: row.inUse,
       freeSample: row.freeSample,
+      archived: row.archived,
       parts: row.parts.length,
       questions: row.parts.reduce(
         (total, part) =>
@@ -189,126 +192,4 @@ export async function getPartForEdit(partId: string) {
     },
   });
   return part;
-}
-
-/* ------------------------------------------------------------- dashboard -- */
-
-export type Coverage = {
-  exam: string;
-  examName: string;
-  skill: string;
-  skillName: string;
-  published: number;
-  drafts: number;
-  questions: number;
-};
-
-export type Dashboard = {
-  papers: number;
-  published: number;
-  drafts: number;
-  questions: number;
-  /** Papers that cannot be published until their errors are fixed. */
-  withErrors: number;
-  /** Papers that are fine but carry warnings. */
-  withWarnings: number;
-  /** One row per exam × section, so gaps are visible. */
-  coverage: Coverage[];
-  /** The most recently touched papers, for picking work back up. */
-  recent: { id: string; title: string; exam: string; published: boolean; updatedAt: string }[];
-  /** Writing and Speaking papers handed in. Nothing is marked yet. */
-  submissions: number;
-  /** Uploaded recordings and images, and how many no paper refers to. */
-  media: { files: number; unused: number };
-};
-
-/**
- * Everything the dashboard shows, counted from the database. Nothing here is
- * estimated or hardcoded — if a number cannot be derived from stored data, it
- * is not on the dashboard.
- */
-export async function getDashboard(): Promise<Dashboard> {
-  const { ALL_EXAMS } = await import("@/lib/exam/spec");
-  const { listMedia } = await import("@/lib/media");
-  const [rows, submissions, files] = await Promise.all([
-    prisma.paper.findMany({ orderBy: { updatedAt: "desc" }, include: fullInclude }),
-    prisma.submission.count(),
-    listMedia(),
-  ]);
-
-  // A file nothing points at is either waiting to be used or was forgotten;
-  // either way it is worth seeing, since each one is megabytes on disk.
-  const used = new Set<string>();
-  for (const row of rows) {
-    for (const part of row.parts) {
-      if (part.audioId) used.add(part.audioId);
-      if (part.imageId) used.add(part.imageId);
-    }
-  }
-
-  let questions = 0;
-  let withErrors = 0;
-  let withWarnings = 0;
-
-  for (const row of rows) {
-    const domain = toDomainPaper(row);
-    const problems = validateReadingPaper(domain);
-    if (problems.some((p) => p.level === "error")) withErrors++;
-    else if (problems.some((p) => p.level === "warning")) withWarnings++;
-    questions += row.parts.reduce(
-      (total, part) =>
-        total + part.groups.reduce((n, g) => n + g.questions.length, 0),
-      0,
-    );
-  }
-
-  const coverage: Coverage[] = [];
-  for (const exam of ALL_EXAMS) {
-    for (const section of exam.sections) {
-      const mine = rows.filter(
-        (r) =>
-          r.exam === (exam.id === "ielts-academic" ? "IELTS_ACADEMIC" : "MULTILEVEL") &&
-          r.skill === section.id.toUpperCase(),
-      );
-      coverage.push({
-        exam: exam.id,
-        examName: exam.name,
-        skill: section.id,
-        skillName: section.name,
-        published: mine.filter((r) => r.published).length,
-        drafts: mine.filter((r) => !r.published).length,
-        questions: mine.reduce(
-          (total, r) =>
-            total +
-            r.parts.reduce(
-              (n, p) => n + p.groups.reduce((m, g) => m + g.questions.length, 0),
-              0,
-            ),
-          0,
-        ),
-      });
-    }
-  }
-
-  return {
-    papers: rows.length,
-    published: rows.filter((r) => r.published).length,
-    drafts: rows.filter((r) => !r.published).length,
-    questions,
-    withErrors,
-    withWarnings,
-    coverage,
-    recent: rows.slice(0, 5).map((r) => ({
-      id: r.id,
-      title: r.title,
-      exam: r.exam,
-      published: r.published,
-      updatedAt: r.updatedAt.toISOString(),
-    })),
-    submissions,
-    media: {
-      files: files.length,
-      unused: files.filter((file) => !used.has(file.id)).length,
-    },
-  };
 }

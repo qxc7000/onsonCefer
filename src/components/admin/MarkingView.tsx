@@ -157,6 +157,9 @@ function PageViewer({ item }: { item: MarkingItem }) {
           </Button>
         </div>
         <div className={cn("p-6", zoom ? "max-h-[78vh] overflow-auto" : "grid place-items-center")}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a page
+              behind /api/media, served to signed-in staff only: next/image
+              would proxy and cache a candidate's answer sheet. */}
           <img
             src={page.url}
             alt={`Page ${i + 1}`}
@@ -177,6 +180,7 @@ function PageViewer({ item }: { item: MarkingItem }) {
               n === i ? "ring-2 ring-blue-600" : "ring-1 ring-zinc-950/10 hover:ring-zinc-950/25",
             )}
           >
+            {/* eslint-disable-next-line @next/next/no-img-element -- see above */}
             <img src={p.url} alt="" className="size-full object-cover" />
             <span className="absolute bottom-1 left-1 rounded bg-zinc-950/70 px-1 text-[10px] font-medium text-white">{n + 1}</span>
           </button>

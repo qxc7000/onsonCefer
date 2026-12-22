@@ -11,11 +11,12 @@ import { prisma } from "@/lib/db/client";
 import { mediaDir } from "@/lib/media";
 
 async function main(): Promise<void> {
-  // Parts, groups, questions, paragraphs and options all cascade from Paper;
-  // responses cascade from Submission. Two deletes clear the lot.
-  const submissions = await prisma.submission.deleteMany({});
+  // Parts, groups, questions, paragraphs and options all cascade from
+  // Paper, and a sitting's sections, pages, recordings and marks cascade
+  // from Sitting. Two deletes clear the lot.
+  const sittings = await prisma.sitting.deleteMany({});
   const papers = await prisma.paper.deleteMany({});
-  console.log(`removed ${papers.count} paper(s) and ${submissions.count} submission(s)`);
+  console.log(`removed ${papers.count} paper(s) and ${sittings.count} sitting(s)`);
 
   let files = 0;
   try {

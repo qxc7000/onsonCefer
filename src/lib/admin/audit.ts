@@ -27,6 +27,8 @@ export type AuditAction =
   | "result.send"
   | "result.resend"
   | "paper.in-use"
+  | "paper.archive"
+  | "paper.unarchive"
   | "paper.unpublish"
   | "student.sign-in"
   /** The same, on the public website rather than a centre PC. The two

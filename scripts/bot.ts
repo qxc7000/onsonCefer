@@ -18,7 +18,7 @@ import {
   type Buttons,
 } from "@/lib/telegram/api";
 import { handle, type Out } from "@/bot/conversation";
-import { BOT, PROFILE, type BotLang } from "@/bot/messages";
+import { PROFILE, type BotLang } from "@/bot/messages";
 import { expireStale, remindersDue } from "@/lib/booking/jobs";
 import { getSettings } from "@/lib/booking/settings";
 import { pendingResults, sendResult } from "@/lib/telegram/bot";

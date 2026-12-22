@@ -35,7 +35,7 @@ export function canAccess(role: Role, area: Area): boolean {
 }
 
 /** Where the owner lands after signing in. */
-export function homeFor(_role: Role): string {
+export function homeFor(): string {
   return "/admin";
 }
 

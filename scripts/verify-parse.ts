@@ -50,19 +50,25 @@ for (const source of authored) {
 
   const { paper, problems } = parseReadingPaper(text);
 
-  problems.length === 0
-    ? pass("parsed with no complaints")
-    : (() => { fail(`${problems.length} parse problems`); problems.slice(0, 5).forEach((p) => console.log(`  line ${p.line}: ${p.message}`)); })();
+  if (problems.length === 0) {
+    pass("parsed with no complaints");
+  } else {
+    fail(`${problems.length} parse problems`);
+    for (const p of problems.slice(0, 5)) console.log(`  line ${p.line}: ${p.message}`);
+  }
 
   if (!paper) { fail("no paper returned"); continue; }
 
-  questionsOfPaper(paper).length === questionsOfPaper(source).length
-    ? pass(`${questionsOfPaper(paper).length} questions, same as the source`)
-    : fail(`${questionsOfPaper(paper).length} questions vs ${questionsOfPaper(source).length} in the source`);
+  if (questionsOfPaper(paper).length === questionsOfPaper(source).length) {
+    pass(`${questionsOfPaper(paper).length} questions, same as the source`);
+  } else {
+    fail(`${questionsOfPaper(paper).length} questions vs ${questionsOfPaper(source).length} in the source`);
+  }
 
-  canonical(paper) === canonical(source)
-    ? pass("round-trip is identical to the source paper")
-    : (() => {
+  if (canonical(paper) === canonical(source)) {
+    pass("round-trip is identical to the source paper");
+  } else {
+    {
         fail("round-trip differs");
         for (let i = 0; i < source.parts.length; i++) {
           const a = source.parts[i] as unknown as Record<string, unknown>;
@@ -75,12 +81,16 @@ for (const source of authored) {
             }
           }
         }
-      })();
+    }
+  }
 
   const v = validateReadingPaper(paper);
-  !hasErrors(v)
-    ? pass("the parsed paper passes every content rule")
-    : (() => { fail("parsed paper has validation errors"); v.filter((p) => p.level === "error").slice(0, 5).forEach((p) => console.log(`  ${p.where}: ${p.message}`)); })();
+  if (!hasErrors(v)) {
+    pass("the parsed paper passes every content rule");
+  } else {
+    fail("parsed paper has validation errors");
+    for (const p of v.filter((x) => x.level === "error").slice(0, 5)) console.log(`  ${p.where}: ${p.message}`);
+  }
 }
 
 // ---- deliberately broken input should be caught, not silently accepted ----
@@ -97,7 +107,8 @@ const checks: [string, string, string][] = [
 for (const [name, input, expect] of checks) {
   const { problems } = parseReadingPaper(input);
   const caught = problems.some((p) => p.message.toLowerCase().includes(expect.toLowerCase()));
-  caught ? pass(`${name}: reported`) : fail(`${name}: not reported (got ${problems.length}: ${problems.map((p) => p.message).join(" | ").slice(0, 120)})`);
+  if (caught) pass(`${name}: reported`);
+  else fail(`${name}: not reported (got ${problems.length}: ${problems.map((p) => p.message).join(" | ").slice(0, 120)})`);
 }
 
 console.log(bad === 0 ? "\nALL CHECKS PASSED" : `\n${bad} FAILURES`);

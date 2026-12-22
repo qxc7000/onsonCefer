@@ -65,7 +65,7 @@ export async function catalog(settings: Settings): Promise<CatalogTest[]> {
   const papers = await prisma.paper.findMany({
     // A free sample is published so that anyone can sit it, but it is not
     // for sale and must never appear in a list of things to buy.
-    where: { exam: "MULTILEVEL", published: true, freeSample: false },
+    where: { exam: "MULTILEVEL", published: true, freeSample: false, archived: false },
     select: { id: true, title: true, mockName: true, skill: true, inUse: true },
     orderBy: [{ skill: "asc" }, { title: "asc" }],
   });

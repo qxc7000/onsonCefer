@@ -1,7 +1,7 @@
 "use client";
 // Small full-screen pieces the centre flow is built from: login, choose mock, finished.
 import { useEffect, useState } from "react";
-import { BookOpen, CheckCircle2, Headphones, Loader2, Mic, PenLine, RefreshCw, Send, type LucideIcon } from "lucide-react";
+import { BookOpen, CheckCircle2, Headphones, Mic, PenLine, RefreshCw, Send, type LucideIcon } from "lucide-react";
 import { cn } from "@/components/admin/ui";
 import { Brand, submitButton } from "@/components/exam/shell";
 

@@ -69,8 +69,7 @@ model Paper {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  parts       Part[]
-  submissions Submission[]
+  parts Part[]
 
   /// Sittings that were sat against this paper.
   sittingSections SittingSection[]
@@ -102,6 +101,15 @@ model Paper {
   /// title up to the dash instead. The admin shows `title`, which stays
   /// the full "Mock 1 — Listening".
   mockName String?
+
+  /// Out of the way: a scratch paper, a dead end, an old version. The
+  /// library hides archived papers unless you ask for them.
+  ///
+  /// Archiving is not deleting — the marks given against a paper are
+  /// attributed to it, so nothing that was ever sat may be removed. An
+  /// archived paper cannot be published, in use, a free sample, or out
+  /// for review; `archivePapers` clears all four as it archives.
+  archived Boolean @default(false)
 
   @@index([skill, published])
   @@index([exam, skill, inUse])
@@ -245,44 +253,6 @@ model Question {
   @@index([groupId, order])
 }
 
-/// One sitting of a Writing or Speaking paper. There is no student auth yet,
-/// so a submission is anonymous: the id is handed back to the browser and is
-/// the only way to find it again.
-model Submission {
-  id         String    @id @default(cuid())
-  paper      Paper     @relation(fields: [paperId], references: [id], onDelete: Cascade)
-  paperId    String
-  createdAt  DateTime  @default(now())
-  /// Set once a human or a grader has looked at it.
-  reviewedAt DateTime?
-
-  responses Response[]
-
-  @@index([paperId, createdAt])
-}
-
-/// What the candidate produced for one part of the paper.
-model Response {
-  id           String     @id @default(cuid())
-  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
-  submissionId String
-
-  /// Which part of the paper this answers.
-  partNumber Int
-
-  /// WRITING: the text they typed.
-  text  String?
-  /// WRITING: counted at submission time, so a later edit to the rules cannot
-  /// change what the candidate was marked against.
-  words Int?
-
-  /// SPEAKING: the recording, as a stored file id.
-  audioId      String?
-  /// SPEAKING: how long they spoke.
-  audioSeconds Int?
-
-  @@unique([submissionId, partNumber])
-}
 
 /// The name a file was uploaded under.
 ///

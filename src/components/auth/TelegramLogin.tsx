@@ -110,6 +110,11 @@ export function TelegramLogin({
           : t.login.noCode,
       );
     }
+    // The two messages are read from the dictionary at the moment of
+    // failure. They are deliberately not dependencies: a language switch
+    // would otherwise rebuild `fresh`, which throws the current code away
+    // and asks Telegram for another one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

@@ -60,7 +60,7 @@ export async function signIn(formData: FormData) {
   // own home. A teacher who hit /admin and was bounced to the login page must
   // not be sent back to /admin on success.
   const area = next.startsWith("/") ? areaOf(next) : null;
-  redirect(area && canAccess(user.role, area) ? next : homeFor(user.role));
+  redirect(area && canAccess(user.role, area) ? next : homeFor());
 }
 
 export async function signOut() {
@@ -201,6 +201,7 @@ export async function setFreeSample(formData: FormData) {
   await requireSuperAdmin();
   const id = String(formData.get("id"));
   const on = String(formData.get("on")) === "true";
+  if (on) await refuseIfArchived(id, "offered as the free sample");
 
   const paper = await prisma.paper.findUnique({ where: { id }, select: { skill: true } });
   if (!paper) throw new Error("No such paper.");
@@ -226,9 +227,64 @@ export async function setForReview(formData: FormData) {
   await requireSuperAdmin();
   const id = String(formData.get("id"));
   const on = String(formData.get("on")) === "true";
+  if (on) await refuseIfArchived(id, "sent for review");
   await prisma.paper.update({ where: { id }, data: { forReview: on } });
   refresh(id);
   revalidatePath("/teach");
+}
+
+/**
+ * An archived paper is out of use, and the four flags that would put it
+ * back in front of somebody are refused while it is.
+ */
+async function refuseIfArchived(id: string, what: string): Promise<void> {
+  const paper = await prisma.paper.findUnique({ where: { id }, select: { archived: true } });
+  if (paper?.archived) throw new Error(`This paper is archived, so it cannot be ${what}. Unarchive it first.`);
+}
+
+/**
+ * Put papers out of the way, or bring them back.
+ *
+ * Archiving clears published, in use, free sample and for review in the
+ * same write: an archived paper that is still live is a contradiction,
+ * and leaving the flags set would mean unarchiving silently republished
+ * it. Nothing is deleted — a paper somebody has sat has marks attributed
+ * to it, which is why the library hides rather than removes.
+ */
+export async function archivePapers(ids: string[], archived: boolean): Promise<void> {
+  const staff = await requireSuperAdmin();
+  if (ids.length === 0) return;
+
+  const papers = await prisma.paper.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, title: true, published: true, inUse: true, freeSample: true, forReview: true },
+  });
+
+  await prisma.$transaction(async (tx) => {
+    for (const paper of papers) {
+      await tx.paper.update({
+        where: { id: paper.id },
+        data: archived
+          ? { archived: true, published: false, inUse: false, freeSample: false, forReview: false }
+          : { archived: false },
+      });
+      await record(
+        {
+          userId: staff.id,
+          action: archived ? "paper.archive" : "paper.unarchive",
+          entity: "Paper",
+          entityId: paper.id,
+          before: { title: paper.title, published: paper.published, inUse: paper.inUse },
+          after: { archived },
+        },
+        tx,
+      );
+    }
+  });
+
+  refresh();
+  revalidatePath("/tests");
+  revalidatePath("/sample");
 }
 
 /** Publishing is refused while the paper still has errors. */
@@ -238,6 +294,7 @@ export async function setPublished(formData: FormData) {
   const publish = String(formData.get("publish")) === "true";
 
   if (publish) {
+    await refuseIfArchived(id, "published");
     const found = await getPaperForEdit(id);
     // Every error blocks, NO_AUDIO included. The import lets a Listening
     // paper be stored without its recordings so the script can be
@@ -340,6 +397,7 @@ export async function unpublishPaper(formData: FormData) {
 export async function markPaperInUse(formData: FormData) {
   const staff = await requireSuperAdmin();
   const id = String(formData.get("id"));
+  await refuseIfArchived(id, "put in use");
   const { setPaperInUse } = await import("@/lib/centre/papers");
   await setPaperInUse(id, staff.id);
   refresh(id);

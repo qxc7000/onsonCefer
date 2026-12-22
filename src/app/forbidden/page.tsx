@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Not your section — CeferMock" };
  */
 export default async function ForbiddenPage() {
   const session = await currentSession();
-  const home = session ? homeFor(session.role) : "/admin/login";
+  const home = session ? homeFor() : "/admin/login";
 
   return (
     <StatusPage title="Not your section" text="Your account does not cover that part of the site.">

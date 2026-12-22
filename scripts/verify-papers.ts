@@ -49,6 +49,24 @@ const canonical = (p: ReadingPaper) =>
     parts: p.parts.map((t) => ({ ...t, layout: t.layout ?? "passage" })),
   }));
 
+/**
+ * The same, without the Listening script.
+ *
+ * The script is staff-only — it is what a teacher reviews and what the
+ * recording is made from, and a candidate who could read it would not
+ * need to listen. The public loader therefore leaves it behind on
+ * purpose, so comparing the two loaders has to leave it behind too.
+ */
+const canonicalShared = (p: ReadingPaper) =>
+  canonical({
+    ...p,
+    parts: p.parts.map((t) => {
+      const shared = { ...t };
+      delete shared.script;
+      return shared;
+    }),
+  });
+
 async function main(): Promise<void> {
   // ---- authored source modules, if any remain -----------------------------
   const authored = [
@@ -57,10 +75,17 @@ async function main(): Promise<void> {
   console.log(`AUTHORED SOURCE — ${authored.length} paper(s)`);
   for (const paper of authored) {
     const problems = validateReadingPaper(paper);
-    hasErrors(problems)
-      ? fail(`${paper.slug}: ` + problems.filter((p) => p.level === "error")
-              .map((p) => `${p.where}: ${p.message}`).join("; "))
-      : pass(`${paper.slug} passes every rule for ${paper.exam} ${paper.skill}`);
+    if (hasErrors(problems)) {
+      fail(
+        `${paper.slug}: ` +
+          problems
+            .filter((p) => p.level === "error")
+            .map((p) => `${p.where}: ${p.message}`)
+            .join("; "),
+      );
+    } else {
+      pass(`${paper.slug} passes every rule for ${paper.exam} ${paper.skill}`);
+    }
   }
 
   // ---- everything stored ---------------------------------------------------
@@ -136,8 +161,11 @@ async function main(): Promise<void> {
     const live = await getPaper(
       EXAM_FROM_DB[row.exam], SKILL_FROM_DB[row.skill], paper.slug);
     if (row.published) {
-      check(live !== null && canonical(live) === canonical(paper),
+      check(live !== null && canonicalShared(live) === canonicalShared(paper),
         `${paper.slug} round-trips identically to what the panel shows`);
+      // The one thing the two loaders must *not* agree on.
+      check((live?.parts ?? []).every((t) => t.script === undefined),
+        `${paper.slug} carries no Listening script to a candidate`);
     } else {
       check(live === null, `${paper.slug} is a draft and stays invisible to candidates`);
     }

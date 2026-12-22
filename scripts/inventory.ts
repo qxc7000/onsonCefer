@@ -41,9 +41,9 @@ async function main(): Promise<void> {
     );
   }
 
-  const submissions = await prisma.submission.count();
-  const responses = await prisma.response.count();
-  console.log(`\nSUBMISSIONS  ${submissions} (${responses} answers)`);
+  const sittings = await prisma.sitting.count();
+  const sections = await prisma.sittingSection.count();
+  console.log(`\nSITTINGS  ${sittings} (${sections} sections)`);
 
   const files = await listMedia();
   const used = new Set<string>();

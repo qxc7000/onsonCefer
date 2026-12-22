@@ -52,7 +52,7 @@ const SECTION_LABEL = {
  */
 export async function forReview(studentId: string | null): Promise<ReviewPaper[]> {
   const rows = await prisma.paper.findMany({
-    where: { forReview: true },
+    where: { forReview: true, archived: false },
     orderBy: [{ skill: "asc" }, { title: "asc" }],
     select: {
       id: true,
@@ -94,7 +94,7 @@ export async function paperForReview(
   }
 
   const row = await prisma.paper.findFirst({
-    where: { id, forReview: true },
+    where: { id, forReview: true, archived: false },
     select: {
       slug: true,
       skill: true,

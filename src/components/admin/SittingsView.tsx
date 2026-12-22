@@ -365,6 +365,8 @@ function WritingPages({
                 drag === i && "opacity-40",
               )}
             >
+              {/* eslint-disable-next-line @next/next/no-img-element -- a page
+                  behind /api/media, staff only. */}
               <img src={p.url} alt={`Page ${i + 1}`} className="size-full object-cover" />
               <span className="absolute bottom-1 left-1 rounded bg-zinc-950/70 px-1.5 text-[10px] font-medium tabular-nums text-white">{i + 1}</span>
               {editable ? (
