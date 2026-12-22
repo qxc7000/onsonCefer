@@ -16,7 +16,7 @@ Started 21 December 2026, from commit `a0753e0`.
 | 6. Cleanup | **done** |
 | 7. Every page against DESIGN.md | **done** |
 | 8. Checks and new tests | **done** — 442 tests, lint 0, build and smoke green |
-| 9. Deploy and report | screenshots and the zip done; deploy below |
+| 9. Deploy and report | screenshots, zip and push **done**; the deploy itself is the owner's to run |
 
 **Next:** nothing in Job 1 but the deploy. Job 2 is the rehearsal.
 
@@ -134,3 +134,44 @@ file checking who is there, and the retired routes being gone.
 
 **9. Screenshots** of every changed page in `docs/audit/after/`, with a
 README saying why "narrow" is 500px and why `/login` has no shot.
+
+
+---
+
+## The deploy
+
+Pushed to `origin/main` at `32b646c`. The deploy itself was not run from
+here: this session is not allowed to open an SSH session to the
+production box, and nothing about that is worth working around — it is
+the one step of Job 1 that touches a machine serving real traffic,
+beside chinozlik.
+
+To deploy, on the server:
+
+```bash
+ssh <the box>                                 # 212.47.64.88
+sudo /opt/cefermock/deploy_from_github.sh
+```
+
+It pulls `main`, runs `prisma migrate deploy`, checks `nginx -t` before
+reloading, and health-checks `127.0.0.1:3003`. Four migrations go with
+this job:
+
+| Migration | What it does to live |
+|---|---|
+| `paper_mock_name` | adds `Paper.mockName`, backfilled from each title up to the dash |
+| `setting_bot_pictures` | adds `Setting.botPicturesDone`, default false |
+| `one_kind_of_teacher` | deactivates any `User` whose role is not SUPERADMIN. Live has one user, the owner, so this changes nothing there |
+| `archive_papers_and_drop_submissions` | adds `Paper.archived`; drops `Submission` and `Response`, both empty on live |
+
+Afterwards, two things worth doing in the same sitting:
+
+```bash
+npm run smoke -- --base=https://cefermock.chinozlik.uz --visitor
+npm run bot:profile      # on the server, where the real token is
+```
+
+The second is the answer to "why is the bot menu empty" — it prints
+what Telegram actually holds for the default, `uz` and `en`. The bot
+also logs the same thing at startup now, so `journalctl -u cefermock-bot`
+after the restart will say it.
