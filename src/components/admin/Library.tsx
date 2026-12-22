@@ -1,20 +1,25 @@
 "use client";
 
 import Link from "next/link";
-
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ArrowRight, FileText, History } from "lucide-react";
 import { STATUS_LABEL, type Row, type Status, ago, titleOf } from "@/lib/admin/library";
 import { NewPaper } from "@/components/admin/NewPaper";
-import { PageHeader } from "@/components/admin/ui";
+import { Badge, Card, Empty, PageHeader, Segmented, cn } from "@/components/admin/ui";
+import { buttonClass } from "@/components/ui/button-styles";
 
 /**
  * Every paper, as a table.
  *
  * A table rather than cards because the catalogue is meant to grow past
  * forty, and the columns are what you compare: how far each one has got,
- * and whether it is live. Progress is a number beside a bar — the number is
- * exact, the bar is the glance.
+ * and whether it is live. Progress is a number beside a bar — the number
+ * is exact, the bar is the glance.
+ *
+ * Built from components/admin/ui, like every other screen in the panel.
+ * It used to carry its own CSS — `.tbl`, `.btn`, `.badge`, `.seg` — a
+ * third design system living beside the other two.
  */
 export function Library({ rows }: { rows: Row[] }) {
   const router = useRouter();
@@ -25,176 +30,172 @@ export function Library({ rows }: { rows: Row[] }) {
     .filter((r) => exam === "all" || r.exam === exam)
     .filter((r) => skill === "all" || r.skill === skill);
 
-  const resume = rows.find(
-    (r) => r.status === "in-progress" || r.status === "not-started",
-  );
+  const resume = rows.find((r) => r.status === "in-progress" || r.status === "not-started");
+
+  const open = (id: string) => router.push(`/admin/papers/${id}`);
 
   return (
     <>
-      {/* No app bar and no title of its own: the sidebar carries the brand,
-          and PageHeader carries the title, as the other panel screens do. */}
-      <PageHeader title="Papers">
+      <PageHeader title="Papers" description="Every paper, and how far each one has got.">
         {/* Import takes the text format rather than a PDF. Reading a scan
             is still docs/import-build.md's job; this is for a paper that
             is already written. */}
-        <Link href="/admin/papers/import" className="btn out">
+        <Link href="/admin/papers/import" className={buttonClass("outline", "md")}>
           Import text
         </Link>
         <NewPaper />
       </PageHeader>
-      <div className="lib !mx-0 !max-w-none !p-0">
 
-        {resume && (
-          <button
-            type="button"
-            onClick={() => router.push(`/admin/papers/${resume.id}`)}
-            className="card resume w-full text-left"
-          >
-            <span className="ri" aria-hidden>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M9 18V5l12-2v13" />
-                <circle cx="6" cy="18" r="3" />
-                <circle cx="18" cy="16" r="3" />
-              </svg>
+      {resume ? (
+        <button type="button" onClick={() => open(resume.id)} className="mb-4 block w-full text-left">
+          <Card className="flex items-center gap-3.5 p-3.5 transition-colors hover:bg-zinc-50">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-600 ring-1 ring-inset ring-blue-600/10">
+              <History className="size-4" />
             </span>
-            <span className="sp min-w-0">
-              <span className="sm muted block">Continue where you left off</span>
-              <span className="tt block truncate">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] text-zinc-500">Continue where you left off</span>
+              <span className="block truncate text-sm font-medium text-zinc-950">
                 {titleOf(resume)}{" "}
-                <span className="muted font-normal">
+                <span className="font-normal text-zinc-500">
                   · {resume.done} of {resume.target}
                 </span>
               </span>
             </span>
-            <span className="btn out">Open →</span>
-          </button>
-        )}
+            <span className={buttonClass("outline", "sm", "shrink-0")}>
+              Open
+              <ArrowRight />
+            </span>
+          </Card>
+        </button>
+      ) : null}
 
-        <div className="toolbar">
-          <Seg
-            value={exam}
-            onChange={setExam}
-            options={[
-              { id: "all", label: "All" },
-              { id: "ielts-academic", label: "IELTS" },
-              { id: "multilevel", label: "Multilevel" },
-            ]}
-          />
-          <Seg
-            value={skill}
-            onChange={setSkill}
-            options={[
-              { id: "all", label: "All" },
-              { id: "listening", label: "Listening" },
-              { id: "reading", label: "Reading" },
-              { id: "writing", label: "Writing" },
-              { id: "speaking", label: "Speaking" },
-            ]}
-          />
-        </div>
+      <div className="mb-3 flex flex-wrap gap-2">
+        <Segmented
+          value={exam}
+          onChange={setExam}
+          options={[
+            { value: "all", label: "All" },
+            { value: "ielts-academic", label: "IELTS" },
+            { value: "multilevel", label: "Multilevel" },
+          ]}
+        />
+        <Segmented
+          value={skill}
+          onChange={setSkill}
+          options={[
+            { value: "all", label: "All" },
+            { value: "listening", label: "Listening" },
+            { value: "reading", label: "Reading" },
+            { value: "writing", label: "Writing" },
+            { value: "speaking", label: "Speaking" },
+          ]}
+        />
+      </div>
 
-        <div className="card overflow-hidden">
-          {rows.length === 0 ? (
-            <p className="empty">No papers yet. Create one to start.</p>
-          ) : shown.length === 0 ? (
-            <p className="empty">No papers match these filters.</p>
-          ) : (
-            <table className="tbl">
+      <Card className="overflow-hidden">
+        {rows.length === 0 ? (
+          <Empty icon={<FileText />} title="No papers yet">
+            Create one to start, or import a paper that is already written.
+          </Empty>
+        ) : shown.length === 0 ? (
+          <Empty icon={<FileText />} title="No papers match these filters">
+            Clear a filter to see the rest.
+          </Empty>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse">
               <thead>
-                <tr>
-                  <th>Title</th>
-                  <th className="hx">Exam</th>
-                  <th>Progress</th>
-                  <th>Status</th>
-                  <th className="r hx">Edited</th>
+                <tr className="border-b border-zinc-950/[0.06]">
+                  <Th>Title</Th>
+                  <Th hide>Exam</Th>
+                  <Th>Progress</Th>
+                  <Th>Status</Th>
+                  <Th hide right>
+                    Edited
+                  </Th>
                 </tr>
               </thead>
               <tbody>
                 {shown.map((row) => (
                   <tr
                     key={row.id}
-                    onClick={() => router.push(`/admin/papers/${row.id}`)}
+                    onClick={() => open(row.id)}
                     tabIndex={0}
                     onKeyDown={(event) => {
-                      if (event.key === "Enter") router.push(`/admin/papers/${row.id}`);
+                      if (event.key === "Enter") open(row.id);
                     }}
+                    className="cursor-pointer border-b border-zinc-950/[0.06] outline-none last:border-0 hover:bg-zinc-50 focus-visible:bg-zinc-50"
                   >
-                    <td>
-                      <div className={`tt${row.title.trim() === "" ? " u" : ""}`}>
+                    <Td>
+                      <span className={cn("text-sm", row.title.trim() === "" ? "text-zinc-500" : "font-medium text-zinc-950")}>
                         {titleOf(row)}
-                      </div>
-                    </td>
-                    <td className="hx muted">
-                      {row.examName} · {row.skillName}
-                    </td>
-                    <td>
-                      <div className="pc">
+                      </span>
+                    </Td>
+                    <Td hide>
+                      <span className="text-[13px] text-zinc-500">
+                        {row.examName} · {row.skillName}
+                      </span>
+                    </Td>
+                    <Td>
+                      <span className="flex items-center gap-2.5 whitespace-nowrap text-[13px] tabular-nums text-zinc-700">
                         <Bar done={row.done} target={row.target} />
                         {row.done} / {row.target}
-                        <span className="muted">{row.unit}</span>
-                      </div>
-                    </td>
-                    <td className="whitespace-nowrap">
-                      <Badge status={row.status} />
-                      {row.inUse && (
-                        <span className="badge b-rd ml-1.5">In use</span>
-                      )}
-                    </td>
-                    <td className="r hx muted">{ago(row.updatedAt)}</td>
+                        <span className="text-zinc-500">{row.unit}</span>
+                      </span>
+                    </Td>
+                    <Td>
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <State status={row.status} />
+                        {row.inUse ? <Badge tone="done">In use</Badge> : null}
+                      </span>
+                    </Td>
+                    <Td hide right>
+                      <span className="text-[13px] text-zinc-500">{ago(row.updatedAt)}</span>
+                    </Td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          )}
-        </div>
-      </div>
+          </div>
+        )}
+      </Card>
     </>
   );
+}
+
+function Th({ children, hide, right }: { children: React.ReactNode; hide?: boolean; right?: boolean }) {
+  return (
+    <th
+      className={cn(
+        "whitespace-nowrap px-5 py-2.5 text-[12px] font-medium text-zinc-500",
+        right ? "text-right" : "text-left",
+        hide && "max-md:hidden",
+      )}
+    >
+      {children}
+    </th>
+  );
+}
+
+function Td({ children, hide, right }: { children: React.ReactNode; hide?: boolean; right?: boolean }) {
+  return <td className={cn("px-5 py-3 align-middle", right && "text-right", hide && "max-md:hidden")}>{children}</td>;
 }
 
 function Bar({ done, target }: { done: number; target: number }) {
   const pct = Math.min(100, target === 0 ? 0 : (done / target) * 100);
   return (
-    <span className="bar hx" aria-hidden>
-      <i style={{ width: `${pct}%` }} />
+    <span className="h-1.5 w-[72px] overflow-hidden rounded-full bg-zinc-100 max-md:hidden" aria-hidden>
+      <span className="block h-full rounded-full bg-blue-600" style={{ width: `${pct}%` }} />
     </span>
   );
 }
 
 /** State as a word with a dot. A draft with errors is only "in progress". */
-function Badge({ status }: { status: Status }) {
-  const tone =
-    status === "live" ? " b-lv" : status === "ready" ? " b-rd" : status === "in-progress" ? " b-ip" : "";
+function State({ status }: { status: Status }) {
+  const tone = status === "live" ? "solid" : status === "ready" ? "done" : status === "in-progress" ? "neutral" : "muted";
   return (
-    <span className={`badge${tone}`}>
-      <i aria-hidden />
+    <Badge tone={tone} dot>
       {STATUS_LABEL[status]}
-    </span>
-  );
-}
-
-function Seg<T extends string>({
-  value,
-  onChange,
-  options,
-}: {
-  value: T;
-  onChange: (next: T) => void;
-  options: { id: T; label: string }[];
-}) {
-  return (
-    <span className="seg">
-      {options.map((option) => (
-        <button
-          key={option.id}
-          type="button"
-          onClick={() => onChange(option.id)}
-          aria-pressed={value === option.id}
-          className={value === option.id ? "on" : undefined}
-        >
-          {option.label}
-        </button>
-      ))}
-    </span>
+    </Badge>
   );
 }

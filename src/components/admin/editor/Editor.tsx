@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Field } from "./Field";
+import { ArrowLeft, MoreHorizontal, Plus, X } from "lucide-react";
+
 import { Question } from "./Question";
-import { Passage, Speaking, Writing } from "./Sections";
+import { Passage, Speaking, Writing, twoPanes } from "./Sections";
 import { KINDS, type Paper } from "./types";
 import type { ReadingPaper } from "@/lib/exam/types";
 import {
@@ -33,7 +34,9 @@ import {
 import { PaperRunner } from "@/components/PaperRunner";
 import { SpeakingCentre } from "@/components/centre/SpeakingCentre";
 import { WritingOnPaper } from "@/components/centre/WritingOnPaper";
-import { Toast, useToast } from "@/components/admin/ui";
+import { Badge, Button, Card, Field, Input, Segmented, Toast, popClass, useToast } from "@/components/admin/ui";
+import { cn } from "@/lib/cn";
+import { btnBase, btnSize, btnVariant } from "@/components/ui/button-styles";
 import { useReveal } from "@/components/ui/reveal";
 import { shapeOf, specFor, trueFalseLabels } from "@/lib/exam/spec";
 
@@ -194,18 +197,21 @@ export function Editor({
 
   return (
     <>
-      <header className="appbar" ref={bar}>
-        <Link href="/admin" title="Back to papers" className="btn ico">
+      <header
+        ref={bar}
+        className="sticky top-0 z-10 -mx-8 -mt-7 mb-0 flex flex-wrap items-center gap-2 border-b border-zinc-950/[0.06] bg-white px-8 py-3 max-md:-mx-4 max-md:-mt-5 max-md:px-4"
+      >
+        <Link href="/admin/papers" title="Back to papers" className="text-zinc-400 hover:text-zinc-900">
           <Back />
         </Link>
 
-        <nav className="crumb">
-          <Link href="/admin" className="cl">
+        <nav className="flex min-w-0 items-center gap-1 text-sm">
+          <Link href="/admin/papers" className="rounded-md px-1.5 py-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900">
             Papers
           </Link>
-          <span className="muted">/</span>
+          <span className="text-zinc-400">/</span>
           <input
-            className="ttl"
+            className="w-[200px] rounded-md border border-transparent bg-transparent px-1.5 py-1 font-semibold outline-none hover:bg-zinc-100 focus:border-blue-600 focus:bg-white sm:w-[280px]"
             defaultValue={paper.title}
             placeholder={`Untitled ${spec.name} ${section.name}`}
             readOnly={live}
@@ -224,68 +230,61 @@ export function Editor({
           />
         </nav>
 
-        <span className="badge ed-hide">
+        <Badge className="max-lg:hidden">
           {spec.name} · {section.name}
-        </span>
-        <span className="sp" />
+        </Badge>
+        <span className="flex-1" />
 
-        <div className="progi">
-          <span className="bar" aria-hidden>
-            <i style={{ width: `${Math.min(100, (done / target) * 100)}%` }} />
+        <div className="flex items-center gap-2.5 whitespace-nowrap text-[13px] tabular-nums text-zinc-600">
+          <span className="h-1.5 w-[72px] overflow-hidden rounded-full bg-zinc-100 max-sm:hidden" aria-hidden>
+            <span className="block h-full rounded-full bg-blue-600" style={{ width: `${Math.min(100, (done / target) * 100)}%` }} />
           </span>
           <span>
             {done} / {target}
           </span>
         </div>
-        <span className="saved">{saving ? "Saved" : ""}</span>
+        <span className="w-[52px] text-xs text-zinc-500">{saving ? "Saved" : ""}</span>
 
-        <div className="seg">
-          {[
-            { on: false, label: "Edit" },
-            { on: true, label: "Preview" },
-          ].map((option) => (
-            <button
-              key={option.label}
-              type="button"
-              onClick={() => setPreview(option.on)}
-              disabled={live && !option.on}
-              title={
-                live && !option.on
-                  ? "Live papers can't be edited. Unpublish first."
-                  : "Ctrl/⌘ E"
-              }
-              className={preview === option.on ? "on" : undefined}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          value={preview ? "preview" : "edit"}
+          onChange={(v) => setPreview(v === "preview")}
+          options={[
+            {
+              value: "edit",
+              label: "Edit",
+              disabled: live,
+              title: live ? "Live papers can't be edited. Unpublish first." : "Ctrl/⌘ E",
+            },
+            { value: "preview", label: "Preview", title: "Ctrl/⌘ E" },
+          ]}
+        />
         {/* Not an inert sentence: a disabled Edit tab with an explanation
             beside it still leaves you hunting through a "..." menu for the
             way out, so the explanation is the way out. */}
         {live && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => {
               setUnpublishFirst(true);
               setPop("meta");
             }}
-            className="btn gh sm whitespace-nowrap"
+            className="whitespace-nowrap"
             title="Unpublish this paper so it can be edited"
           >
             Live — unpublish to edit
-          </button>
+          </Button>
         )}
 
-        <div className="pw">
-          <button
-            type="button"
+        <div className="relative">
+          <Button
+            size="icon"
+            variant="ghost"
             onClick={() => setPop(pop === "meta" ? null : "meta")}
             title="Paper settings"
-            className="btn ico"
           >
             <More />
-          </button>
+          </Button>
           {meta.rendered && (
             <Settings
               reveal={meta.props}
@@ -312,23 +311,21 @@ export function Editor({
           )}
         </div>
 
-        <div className="pw">
+        <div className="relative">
           {live ? (
-            <span className="badge b-lv">
-              <i aria-hidden />
+            <Badge tone="solid" dot>
               Live
-            </span>
+            </Badge>
           ) : (
-            <button
-              type="button"
+            <Button
+              variant="primary"
               onClick={() => {
                 setShowAll(true);
                 setPop(pop === "pub" ? null : "pub");
               }}
-              className="btn pri"
             >
               Publish
-            </button>
+            </Button>
           )}
           {pub.rendered && (
             <Publish
@@ -350,7 +347,7 @@ export function Editor({
         </div>
       </header>
 
-      <nav className="ptabs">
+      <nav className="sticky top-[57px] z-[9] -mx-8 flex gap-1 overflow-x-auto border-b border-zinc-950/[0.06] bg-white px-8 max-md:-mx-4 max-md:px-4">
         {paper.parts.map((p, i) => {
           const count = p.groups.reduce((n, g) => n + g.questions.length, 0);
           const bad = seen && errors.some((e) => partOf(e.where) === p.number);
@@ -361,11 +358,18 @@ export function Editor({
               onClick={() => setIndex(i)}
               title={`Ctrl/⌘ ${i + 1}`}
               aria-current={i === index ? "true" : undefined}
-              className={`ptab${i === index ? " on" : ""}`}
+              className={cn(
+                "-mb-px flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 text-[13px] font-medium transition-colors",
+                i === index ? "border-zinc-900 text-zinc-950" : "border-transparent text-zinc-500 hover:text-zinc-900",
+              )}
             >
               {noun} {p.number}
-              {counted && <span className="ct">{count}</span>}
-              {bad && <span className="dot" aria-label="has an error" />}
+              {counted ? (
+                <span className="grid h-[18px] min-w-5 place-items-center rounded-full bg-zinc-100 px-1.5 text-[11px] tabular-nums">
+                  {count}
+                </span>
+              ) : null}
+              {bad ? <span className="size-1.5 rounded-full bg-red-500" aria-label="has an error" /> : null}
             </button>
           );
         })}
@@ -373,7 +377,7 @@ export function Editor({
 
       {/* Clicking it lands outside `bar`, which is what closes the popover. */}
       {scrim.rendered && (
-        <div className="pop-scrim ui-backdrop" data-state={scrim.props["data-state"]} />
+        <div className="fixed inset-0 z-[9] bg-zinc-950/40 ui-backdrop" data-state={scrim.props["data-state"]} />
       )}
 
       {preview ? (
@@ -385,7 +389,7 @@ export function Editor({
          * `preview` turns the exam machinery off, and the Writing and
          * Speaking handlers are deliberately empty.
          */
-        <div className="prev">
+        <div className="-mx-8 h-[calc(100vh-150px)] overflow-auto max-md:-mx-4">
           {paper.skill === "writing" ? (
             <WritingOnPaper paper={domain} onFinish={() => {}} />
           ) : paper.skill === "speaking" ? (
@@ -423,7 +427,7 @@ export function Editor({
           problem={seen ? errors.find(partOnly)?.message : undefined}
         />
       ) : (
-        <div className="two">
+        <div className={twoPanes}>
           <Passage
             part={part}
             paperId={paper.id}
@@ -448,10 +452,9 @@ export function Editor({
             }}
           />
 
-          <section className="side">
+          <section className="overflow-auto border-l border-zinc-950/[0.06] bg-zinc-50/70 px-6 pb-20 pt-6 max-xl:border-l-0 max-xl:border-t">
             <Field label="Part instruction">
-              <input
-                className="input"
+              <Input
                 defaultValue={part.instruction}
                 placeholder="e.g. Choose the correct letter, A, B, C or D."
                 onBlur={(event) => savePart({ instruction: event.target.value })}
@@ -459,23 +462,24 @@ export function Editor({
             </Field>
 
             {part.options.length > 0 && (
-              <div className="card qc">
-                <div className="hd">
-                  <h3>Lettered list</h3>
-                  <span className="badge">
+              <Card className="mb-4">
+                <div className="flex items-center gap-2 border-b border-zinc-950/[0.06] px-4 py-2.5">
+                  <h3 className="text-[13px] font-semibold text-zinc-950">Lettered list</h3>
+                  <Badge className="ml-auto">
                     {part.options.filter((o) => o.text.trim()).length} options ·{" "}
                     {part.groups
                       .flatMap((g) => g.questions)
                       .filter((q) => q.kind === "MATCH").length}{" "}
                     questions
-                  </span>
+                  </Badge>
                 </div>
-                <div className="bd">
+                <div className="p-4">
                   {part.options.map((option) => (
-                    <div key={option.id} className="orow">
-                      <span className="olet">{option.letter}</span>
-                      <input
-                        className="input"
+                    <div key={option.id} className="mb-2 flex items-center gap-2">
+                      <span className="grid size-7 shrink-0 place-items-center rounded-md bg-zinc-100 text-[13px] font-semibold text-zinc-600">
+                        {option.letter}
+                      </span>
+                      <Input
                         defaultValue={option.text}
                         placeholder="Option text"
                         onBlur={(event) =>
@@ -485,26 +489,23 @@ export function Editor({
                           })
                         }
                       />
-                      <button
-                        type="button"
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
                         onClick={() => run(deleteOption, { id: option.id })}
                         title="Remove option"
                         aria-label={`Remove option ${option.letter}`}
-                        className="btn ico sm"
                       >
-                        ×
-                      </button>
+                        <X />
+                      </Button>
                     </div>
                   ))}
-                  <button
-                    type="button"
-                    onClick={() => run(addOption, {})}
-                    className="btn out sm mt-1"
-                  >
-                    + Add option
-                  </button>
+                  <Button size="sm" onClick={() => run(addOption, {})} className="mt-1">
+                    <Plus />
+                    Add option
+                  </Button>
                 </div>
-              </div>
+              </Card>
             )}
 
             {part.groups.map((group) => {
@@ -517,24 +518,22 @@ export function Editor({
               const kind = group.questions[0]?.kind;
               const numbers = group.questions.map((q) => q.number);
               return (
-                <div key={group.id} className="card qc">
-                  <div className="hd">
-                    <h3>{kind ? (KIND_NAME[kind] ?? kind) : "Questions"}</h3>
+                <Card key={group.id} className="mb-4">
+                  <div className="flex items-center gap-2 border-b border-zinc-950/[0.06] px-4 py-2.5">
+                    <h3 className="text-[13px] font-semibold text-zinc-950">{kind ? (KIND_NAME[kind] ?? kind) : "Questions"}</h3>
                     {numbers.length > 0 && (
-                      <span className="sm muted">
+                      <span className="text-[13px] text-zinc-500">
                         Question{numbers.length > 1 ? "s" : ""} {numbers[0]}
                         {numbers.length > 1 && `–${numbers[numbers.length - 1]}`}
                       </span>
                     )}
-                    <span className="sp" />
                   </div>
-                  <div className="bd">
+                  <div className="p-4">
                     <Field
                       label="Instructions"
                       hint="Printed above these questions, as on the paper."
                     >
-                      <input
-                        className="input"
+                      <Input
                         defaultValue={group.instruction}
                         placeholder="e.g. Choose the correct heading for each paragraph."
                         onBlur={(event) =>
@@ -562,34 +561,29 @@ export function Editor({
                       onEnter={() => run(addQuestion, { kind: q.kind })}
                     />
                   ))}
-                </div>
+                </Card>
               );
             })}
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="sm muted mr-1">Add question {done + 1}</span>
+              <span className="mr-1 text-[13px] text-zinc-500">Add question {done + 1}</span>
               {KINDS.map((kind) => (
-                <button
-                  key={kind.id}
-                  type="button"
-                  onClick={() => run(addQuestion, { kind: kind.id })}
-                  className="btn out sm"
-                >
+                <Button key={kind.id} size="sm" onClick={() => run(addQuestion, { kind: kind.id })}>
                   {kind.label}
-                </button>
+                </Button>
               ))}
             </div>
 
             {seen &&
               errors.filter(partOnly).map((problem, i) => (
-                <div key={i} className="err">
+                <p key={i} className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-[13px] text-red-700 ring-1 ring-inset ring-red-600/15">
                   {problem.message}
-                </div>
+                </p>
               ))}
             {warnings.filter(partOnly).map((problem, i) => (
-              <div key={i} className="err w">
+              <p key={i} className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-800 ring-1 ring-inset ring-amber-600/20">
                 {problem.message}
-              </div>
+              </p>
             ))}
           </section>
         </div>
@@ -660,21 +654,20 @@ function Settings({
   };
 
   return (
-    <div className="pop ui-pop" {...reveal}>
-      <h4>Paper settings</h4>
-      <div className="h-2.5" />
+    <div className={`${popClass} ui-pop`} {...reveal}>
+      <h4 className="mb-2.5 text-sm font-semibold text-zinc-950">Paper settings</h4>
       <form action={updatePaper}>
         <input type="hidden" name="id" value={paper.id} />
         <input type="hidden" name="title" value={paper.title} />
         <input type="hidden" name="minutes" value={minutes} />
 
         <Field label="Mock name" hint='What a student sees: "Mock 1". The section is shown beside it.'>
-          <input className="input" name="mockName" defaultValue={paper.mockName ?? ""} placeholder="Mock 1" />
+          <Input name="mockName" defaultValue={paper.mockName ?? ""} placeholder="Mock 1" />
         </Field>
 
         <Field label="Slug">
-          <input
-            className="input font-mono text-[13px]"
+          <Input
+            className="w-full font-mono text-[13px]"
             name="slug"
             defaultValue={paper.slug}
             placeholder="practice-test-1-reading"
@@ -683,17 +676,11 @@ function Settings({
         </Field>
 
         <Field label="Summary">
-          <input
-            className="input"
-            name="summary"
-            defaultValue={paper.summary}
-            placeholder="Shown to candidates"
-            disabled={live}
-          />
+          <Input name="summary" defaultValue={paper.summary} placeholder="Shown to candidates" disabled={live} />
         </Field>
 
         <Field label="Duration" hint="Set by the exam spec.">
-          <input className="input" value={`${minutes} minutes`} disabled readOnly />
+          <Input value={`${minutes} minutes`} disabled readOnly />
         </Field>
 
         {/* Both work on a draft: a sample has to be published to be
@@ -709,7 +696,7 @@ function Settings({
             label={paper.freeSample ? "Offered as the free sample" : "Not the free sample"}
             onToggle={() => void flag(setFreeSample, paper.id, !paper.freeSample)}
           />
-          {!live && <p className="sm muted mt-1">Publish it first — a sample has to be live to be offered.</p>}
+          {!live && <p className="mt-1 text-[13px] text-zinc-500">Publish it first — a sample has to be live to be offered.</p>}
         </Field>
 
         <Field label="For review" hint="Puts it in the teachers' review list. Drafts included.">
@@ -718,48 +705,38 @@ function Settings({
             label={paper.forReview ? "With the teachers" : "Not sent for review"}
             onToggle={() => void flag(setForReview, paper.id, !paper.forReview)}
           />
-          <a href={`/admin/papers/${paper.id}/feedback`} className="sm mt-1 block underline-offset-2 hover:underline">
+          <a href={`/admin/papers/${paper.id}/feedback`} className="mt-1 block text-[13px] text-blue-600 underline-offset-2 hover:underline">
             Read what the teachers said →
           </a>
         </Field>
 
-        <div className="ft">
-          <button type="button" onClick={onClose} className="btn out sm">
+        <div className="mt-4 flex justify-end gap-2">
+          <Button size="sm" onClick={onClose}>
             Cancel
-          </button>
-          <button type="submit" className="btn pri sm" disabled={live}>
+          </Button>
+          <Button type="submit" size="sm" variant="primary" disabled={live}>
             Save
-          </button>
+          </Button>
         </div>
       </form>
 
       {live && (
         <>
-          <div className="sep" />
-          {error && <p className="sm err mb-2">{error}</p>}
+          <div className="-mx-4 my-3 h-px bg-zinc-950/[0.06]" />
+          {error && <p className="mb-2 text-[13px] text-red-600">{error}</p>}
 
           {confirming ? (
             <div>
-              <p className="sm">
+              <p className="text-[13px] text-zinc-600">
                 {inUse
                   ? "This paper is In use. Unpublishing takes it off /centre until you publish it again."
                   : "Candidates will no longer be able to take it. Scores already given stay as they are."}
               </p>
-              <div className="ft">
-                <button
-                  type="button"
-                  onClick={() => setConfirming(false)}
-                  disabled={busy !== null}
-                  className="btn out sm"
-                >
+              <div className="mt-4 flex justify-end gap-2">
+                <Button size="sm" onClick={() => setConfirming(false)} disabled={busy !== null}>
                   Keep it live
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void run("unpublish")}
-                  disabled={busy !== null}
-                  className="btn pri sm"
-                >
+                </Button>
+                <Button size="sm" variant="primary" onClick={() => void run("unpublish")} disabled={busy !== null}>
                   {busy === "unpublish" ? (
                     <>
                       <Spinner />
@@ -768,21 +745,20 @@ function Settings({
                   ) : (
                     "Unpublish"
                   )}
-                </button>
+                </Button>
               </div>
             </div>
           ) : (
             <>
               {inUse ? (
-                <p className="sm muted mb-1.5">
-                  In use — new sittings of this section get this paper.
-                </p>
+                <p className="mb-1.5 text-[13px] text-zinc-500">In use — new sittings of this section get this paper.</p>
               ) : (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => void run("inuse")}
                   disabled={busy !== null}
-                  className="btn gh sm w-full justify-start"
+                  className="w-full justify-start"
                 >
                   {busy === "inuse" ? (
                     <>
@@ -792,15 +768,11 @@ function Settings({
                   ) : (
                     "Mark as In use"
                   )}
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
-                onClick={() => setConfirming(true)}
-                className="btn gh sm w-full justify-start"
-              >
+              <Button variant="ghost" size="sm" onClick={() => setConfirming(true)} className="w-full justify-start">
                 Unpublish
-              </button>
+              </Button>
             </>
           )}
         </>
@@ -808,12 +780,12 @@ function Settings({
 
       {!live && (
         <>
-          <div className="sep" />
+          <div className="-mx-4 my-3 h-px bg-zinc-950/[0.06]" />
           <form action={deletePaper}>
             <input type="hidden" name="id" value={paper.id} />
-            <button type="submit" className="btn gh danger w-full justify-start">
+            <Button type="submit" variant="danger" size="sm" className="w-full justify-start">
               Delete draft
-            </button>
+            </Button>
           </form>
         </>
       )}
@@ -877,30 +849,28 @@ function Publish({
         key={i}
         type="button"
         onClick={() => onJump(partOf(problem.where))}
-        className="issue"
+        className="flex w-full items-center gap-2.5 rounded-lg p-2 text-left text-[13px] text-zinc-700 hover:bg-zinc-50"
       >
-        <span className="badge">{problem.where}</span>
+        <Badge className="shrink-0">{problem.where}</Badge>
         <span>{problem.message}</span>
       </button>
     ));
 
   const notes = warnings.length > 0 && (
     <>
-      <div className="sep" />
-      <p className="sm muted mb-1">Warnings — won&rsquo;t block publishing</p>
+      <div className="-mx-4 my-3 h-px bg-zinc-950/[0.06]" />
+      <p className="mb-1 text-[13px] text-zinc-500">Warnings — won&rsquo;t block publishing</p>
       {list(warnings)}
     </>
   );
 
   if (errors.length > 0) {
     return (
-      <div className="pop ui-pop w-[380px]" {...reveal}>
-        <h4>
+      <div className={`${popClass} ui-pop w-[380px]`} {...reveal}>
+        <h4 className="text-sm font-semibold text-zinc-950">
           {errors.length} issue{errors.length > 1 ? "s" : ""} to fix
         </h4>
-        <p className="sm muted mb-2.5">
-          Publishing is blocked until these are resolved.
-        </p>
+        <p className="mb-2.5 mt-1 text-[13px] text-zinc-500">Publishing is blocked until these are resolved.</p>
         {list(errors.slice(0, 10))}
         {notes}
       </div>
@@ -908,28 +878,16 @@ function Publish({
   }
 
   return (
-    <div className="pop ui-pop w-[360px]" {...reveal}>
-      <h4>Publish this paper?</h4>
-      <p className="sm muted">
-        Candidates will be able to take it on the site.
-      </p>
+    <div className={`${popClass} ui-pop w-[360px]`} {...reveal}>
+      <h4 className="text-sm font-semibold text-zinc-950">Publish this paper?</h4>
+      <p className="mt-1 text-[13px] text-zinc-500">Candidates will be able to take it on the site.</p>
       {notes}
-      {error && <p className="sm err mt-2">{error}</p>}
-      <div className="ft">
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={publishing}
-          className="btn out sm"
-        >
+      {error && <p className="mt-2 text-[13px] text-red-600">{error}</p>}
+      <div className="mt-4 flex justify-end gap-2">
+        <Button size="sm" onClick={onClose} disabled={publishing}>
           Cancel
-        </button>
-        <button
-          type="button"
-          onClick={publish}
-          disabled={publishing}
-          className="btn pri sm"
-        >
+        </Button>
+        <Button size="sm" variant="primary" onClick={publish} disabled={publishing}>
           {publishing ? (
             <>
               <Spinner />
@@ -938,7 +896,7 @@ function Publish({
           ) : (
             "Publish"
           )}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -959,19 +917,8 @@ const Spinner = () => (
   </svg>
 );
 
-const Back = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-    <path d="m12 19-7-7 7-7M19 12H5" />
-  </svg>
-);
-
-const More = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-    <circle cx="5" cy="12" r="1" />
-    <circle cx="12" cy="12" r="1" />
-    <circle cx="19" cy="12" r="1" />
-  </svg>
-);
+const Back = () => <ArrowLeft className="size-[18px]" aria-hidden />;
+const More = () => <MoreHorizontal aria-hidden />;
 
 /**
  * A single on-or-off that saves the moment it is pressed.
@@ -999,7 +946,7 @@ function Toggle({
       aria-checked={on}
       disabled={disabled}
       onClick={onToggle}
-      className={`btn sm ${on ? "pri" : "out"}`}
+      className={cn(btnBase, btnSize.sm, on ? btnVariant.primary : btnVariant.outline)}
     >
       {label}
     </button>

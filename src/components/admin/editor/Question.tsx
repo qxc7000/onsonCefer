@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Trash2, X as XIcon } from "lucide-react";
+import { Button, Field, Input, Segmented, Select, cn } from "@/components/admin/ui";
 import type { Problem } from "@/lib/exam/validate";
-import { Field } from "./Field";
 import type { Q } from "./types";
 
 const LETTER = (i: number) => String.fromCharCode(65 + i);
@@ -50,45 +51,44 @@ export function Question({
       onSave({ [name]: event.target.value });
 
   return (
-    <div className="qi" id={`q-${q.number}`}>
-      <div className="qh">
-        <span className="qn">Q{q.number}</span>
-        <span className="sp" />
-        <button
-          type="button"
+    <div className="border-t border-zinc-950/[0.06] p-4 first:border-t-0" id={`q-${q.number}`}>
+      <div className="mb-2.5 flex items-center gap-2">
+        <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-zinc-700">Q{q.number}</span>
+        <span className="flex-1" />
+        <Button
+          size="icon-sm"
+          variant="ghost"
           onClick={onDelete}
           title="Delete question"
           aria-label={`Delete question ${q.number}`}
-          className="btn ico sm"
         >
-          <Trash />
-        </button>
+          <Trash2 />
+        </Button>
       </div>
 
       {q.kind === "CHOICE" && (
         <>
           <Field label="Question">
-            <input
-              className="input"
-              defaultValue={q.prompt ?? ""}
-              placeholder="Question text"
-              onBlur={save("prompt")}
-            />
+            <Input defaultValue={q.prompt ?? ""} placeholder="Question text" onBlur={save("prompt")} />
           </Field>
           <Field label="Options" hint="Select the circle next to the correct option.">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="orow">
+              <div key={i} className="mb-1.5 flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => onSave({ answerIndex: String(i) })}
                   title="Mark as correct"
                   aria-label={`Mark ${LETTER(i)} correct`}
                   aria-pressed={q.answerIndex === i}
-                  className={`radio${q.answerIndex === i ? " on" : ""}`}
+                  className={cn(
+                    "grid size-[18px] shrink-0 place-items-center rounded-full bg-white ring-[1.5px] ring-inset transition-colors",
+                    q.answerIndex === i
+                      ? "ring-blue-600 after:size-2 after:rounded-full after:bg-blue-600 after:content-['']"
+                      : "ring-zinc-950/20 hover:ring-zinc-950/40",
+                  )}
                 />
-                <span className="olet">{LETTER(i)}</span>
-                <input
-                  className="input"
+                <span className="w-4 shrink-0 text-center text-[13px] font-semibold text-zinc-500">{LETTER(i)}</span>
+                <Input
                   defaultValue={q.choices[i] ?? ""}
                   placeholder={`Option ${LETTER(i)}`}
                   onKeyDown={i === 3 ? last : undefined}
@@ -105,46 +105,26 @@ export function Question({
       {q.kind === "TRUE_FALSE" && (
         <>
           <Field label="Statement">
-            <input
-              className="input"
-              defaultValue={q.prompt ?? ""}
-              placeholder="Statement"
-              onKeyDown={last}
-              onBlur={save("prompt")}
-            />
+            <Input defaultValue={q.prompt ?? ""} placeholder="Statement" onKeyDown={last} onBlur={save("prompt")} />
           </Field>
           <Field label="Answer">
-            <div className="seg full">
-              {tfLabels.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => onSave({ answerTf: option.value })}
-                  aria-pressed={q.answerTf === option.value}
-                  className={q.answerTf === option.value ? "on" : undefined}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              full
+              value={q.answerTf ?? ""}
+              onChange={(value) => onSave({ answerTf: value })}
+              options={tfLabels.map((option) => ({ value: option.value, label: option.label }))}
+            />
           </Field>
         </>
       )}
 
       {q.kind === "MATCH" && (
-        <div className="grid2">
+        <div className={grid2}>
           <Field label="Label">
-            <input
-              className="input"
-              defaultValue={q.label ?? ""}
-              placeholder="e.g. Paragraph A"
-              onKeyDown={last}
-              onBlur={save("label")}
-            />
+            <Input defaultValue={q.label ?? ""} placeholder="e.g. Paragraph A" onKeyDown={last} onBlur={save("label")} />
           </Field>
           <Field label="Answer">
-            <select
-              className="select"
+            <Select
               value={q.answerLetter ?? ""}
               onChange={(event) => onSave({ answerLetter: event.target.value })}
             >
@@ -154,7 +134,7 @@ export function Question({
                   {letter}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
         </div>
       )}
@@ -165,14 +145,13 @@ export function Question({
             label="Sentence"
             hint={`Include {${q.number}} where the gap goes. Leave empty if the gap is in the passage.`}
           >
-            <input
-              className="input"
+            <Input
               defaultValue={q.sentence ?? ""}
               placeholder={`e.g. The produce is sold to {${q.number}}.`}
               onBlur={save("sentence")}
             />
           </Field>
-          <div className="grid2">
+          <div className={grid2}>
             <Field label="Accepted answers">
               <Chips
                 values={q.accepted}
@@ -181,8 +160,7 @@ export function Question({
               />
             </Field>
             <Field label="Word limit">
-              <select
-                className="select"
+              <Select
                 value={q.maxWords === null ? "" : String(q.maxWords)}
                 onChange={(event) => onSave({ maxWords: event.target.value })}
               >
@@ -190,14 +168,20 @@ export function Question({
                 <option value="1">One word</option>
                 <option value="2">Two words</option>
                 <option value="3">Three words</option>
-              </select>
+              </Select>
             </Field>
           </div>
         </>
       )}
 
-      {error && <div className="err">{error.message}</div>}
-      {!error && warning && <div className="err w">{warning.message}</div>}
+      {error && (
+        <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-[13px] text-red-700 ring-1 ring-inset ring-red-600/15">{error.message}</p>
+      )}
+      {!error && warning && (
+        <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-800 ring-1 ring-inset ring-amber-600/20">
+          {warning.message}
+        </p>
+      )}
     </div>
   );
 }
@@ -230,20 +214,22 @@ function Chips({
   };
 
   return (
-    <div className="tags">
+    <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg bg-white px-1.5 py-1 shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-inset ring-zinc-950/10 focus-within:ring-2 focus-within:ring-blue-600">
       {values.map((value, i) => (
-        <span key={`${value}-${i}`} className="tag">
+        <span key={`${value}-${i}`} className="inline-flex h-6 items-center gap-0.5 rounded bg-zinc-100 py-0 pl-2 pr-1 text-[13px] text-zinc-800">
           {value}
           <button
             type="button"
             aria-label={`Remove ${value}`}
             onClick={() => onChange(values.filter((_, k) => k !== i))}
+            className="grid size-[18px] place-items-center rounded text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900"
           >
-            <X />
+            <XIcon className="size-3" />
           </button>
         </span>
       ))}
       <input
+        className="h-7 min-w-24 flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-zinc-400"
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         placeholder={values.length ? "Add another" : "Type and press Enter"}
@@ -263,14 +249,5 @@ function Chips({
   );
 }
 
-const Trash = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-    <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-  </svg>
-);
-
-const X = () => (
-  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-    <path d="M18 6 6 18M6 6l12 12" />
-  </svg>
-);
+/** A wide control beside a narrow one: a sentence and its word limit. */
+const grid2 = "grid grid-cols-[minmax(0,1fr)_200px] gap-3 max-sm:grid-cols-1";

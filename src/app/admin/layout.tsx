@@ -4,8 +4,10 @@ import { AdminTheme } from "./AdminTheme";
 /**
  * Everything under /admin.
  *
- * The super admin's sidebar is not here — it belongs to the (panel) route
- * group, so the editor, the importer and the sign-in page stay full screen.
+ * The owner's sidebar is not here — it belongs to the (panel) route group,
+ * so the sign-in page and the "as candidate" preview stay full screen. The
+ * editor moved into (panel) in Job 1: it is a page somebody works on, and
+ * the work look is one shell, not a shell with exceptions.
  *
  * There used to be an inline script here that wrote the theme classes onto
  * <html> before the first paint, to stop a light-to-dark flash. There is no

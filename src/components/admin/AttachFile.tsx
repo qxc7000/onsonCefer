@@ -2,6 +2,8 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { AudioLines, ImageIcon, Upload } from "lucide-react";
+import { Button, Card, cn } from "@/components/admin/ui";
 
 /**
  * Upload a file where it is used, rather than on a page of its own.
@@ -109,49 +111,36 @@ export function AttachFile({
       />
 
       {current ? (
-        <div className="card file">
-          <div className="fr">
-            <span className="fi" aria-hidden>
-              {kind === "audio" ? (
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M9 18V5l12-2v13" />
-                  <circle cx="6" cy="18" r="3" />
-                  <circle cx="18" cy="16" r="3" />
-                </svg>
-              ) : (
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="3" y="3" width="18" height="18" rx="2" />
-                  <circle cx="9" cy="9" r="2" />
-                  <path d="m21 15-5-5L5 21" />
-                </svg>
-              )}
+        <Card className="p-3">
+          <div className="flex items-center gap-2.5">
+            <span
+              className="grid size-9 shrink-0 place-items-center rounded-lg bg-zinc-50 text-zinc-500 ring-1 ring-inset ring-zinc-950/[0.06] [&_svg]:size-4"
+              aria-hidden
+            >
+              {kind === "audio" ? <AudioLines /> : <ImageIcon />}
             </span>
-            <span className="fn flex-1">{currentName ?? current}</span>
-            <button
-              type="button"
-              onClick={() => pick.current?.click()}
-              disabled={working}
-              className="btn out sm"
-            >
+            <span className="min-w-0 flex-1 truncate text-sm text-zinc-900">{currentName ?? current}</span>
+            <Button size="sm" onClick={() => pick.current?.click()} disabled={working}>
               Change
-            </button>
-            <button
-              type="button"
-              onClick={clear}
-              disabled={working}
-              className="btn gh danger sm"
-            >
+            </Button>
+            <Button size="sm" variant="danger" onClick={clear} disabled={working}>
               Remove
-            </button>
+            </Button>
           </div>
 
-          {kind === "audio" ? (
-            <audio controls src={`/api/media/${current}`} />
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element -- a served file id
-            <img src={`/api/media/${current}`} alt={currentName ?? "Attached image"} />
-          )}
-        </div>
+          <div className="mt-3">
+            {kind === "audio" ? (
+              <audio controls src={`/api/media/${current}`} className="w-full" />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element -- a served file id
+              <img
+                src={`/api/media/${current}`}
+                alt={currentName ?? "Attached image"}
+                className="max-h-64 w-full rounded-lg object-contain ring-1 ring-inset ring-zinc-950/[0.06]"
+              />
+            )}
+          </div>
+        </Card>
       ) : (
         <button
           type="button"
@@ -168,28 +157,29 @@ export function AttachFile({
             const file = event.dataTransfer.files?.[0];
             if (file) void send(file);
           }}
-          className={`drop${over ? " over" : ""}`}
+          className={cn(
+            "flex w-full flex-col items-center gap-1.5 rounded-xl border border-dashed p-6 text-center text-[13px] text-zinc-500 transition-colors",
+            "disabled:pointer-events-none disabled:opacity-60",
+            over ? "border-blue-600 bg-blue-50/60" : "border-zinc-300 hover:border-blue-600 hover:bg-blue-50/40",
+          )}
         >
-          <span className="di" aria-hidden>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 3v12M8 7l4-4 4 4" />
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            </svg>
+          <span className="grid size-9 place-items-center rounded-full bg-zinc-100 text-zinc-700" aria-hidden>
+            <Upload className="size-4" />
           </span>
           {working ? (
-            <b>Uploading…</b>
+            <b className="font-medium text-zinc-900">Uploading…</b>
           ) : (
             <>
               <span>
-                <b>Click to upload</b> or drag and drop
+                <b className="font-medium text-zinc-900">Click to upload</b> or drag and drop
               </span>
-              <span className="sm">{formats}</span>
+              <span className="text-xs">{formats}</span>
             </>
           )}
         </button>
       )}
 
-      {error && <p className="err">{error}</p>}
+      {error ? <p className="mt-2 text-[13px] text-red-600">{error}</p> : null}
     </div>
   );
 }

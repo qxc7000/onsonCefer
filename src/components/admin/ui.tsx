@@ -1,7 +1,16 @@
 // Shared UI primitives for the admin panel, in the shadcn/ui · Origin UI style.
 // Every screen builds from these. Do not restyle per page.
 "use client";
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from "react";
 import { AlertCircle, CheckCircle2, ChevronDown } from "lucide-react";
 import { btnBase, btnSize, btnVariant, type BtnSize, type BtnVariant } from "@/components/ui/button-styles";
 import { cn } from "@/lib/cn";
@@ -99,6 +108,24 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
   );
 }
 
+/**
+ * A multi-line field.
+ *
+ * Its height is its rows, not the 36px a one-line field wants: without
+ * that every box in the panel is two lines tall and a Listening script
+ * has to be scrolled to be read, which is most of it.
+ */
+export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea className={cn(fieldBase, "h-auto min-h-[72px] resize-y py-2 leading-relaxed", className ?? "w-full")} {...props} />;
+}
+
+/**
+ * The panel of a popover: the menu under New paper, the paper settings.
+ * Pair it with useReveal, which gives it its opening and a way out.
+ */
+export const popClass =
+  "absolute right-0 top-[calc(100%+6px)] z-20 w-80 rounded-2xl bg-white p-4 shadow-[0_10px_30px_rgb(15_23_42/0.14)] ring-1 ring-zinc-950/10";
+
 export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
   return (
     <div className="mb-4 last:mb-0">
@@ -117,7 +144,7 @@ export function Segmented<T extends string>({
   full,
 }: {
   value: T;
-  options: Array<{ value: T; label: string }>;
+  options: Array<{ value: T; label: string; disabled?: boolean; title?: string }>;
   onChange: (v: T) => void;
   full?: boolean;
 }) {
@@ -128,8 +155,11 @@ export function Segmented<T extends string>({
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
+          disabled={o.disabled}
+          title={o.title}
           className={cn(
             "h-8 whitespace-nowrap rounded-md px-3 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500/40",
+            "disabled:pointer-events-none disabled:opacity-40",
             full && "flex-1",
             value === o.value ? "bg-white text-zinc-900 shadow-[0_1px_2px_rgb(15_23_42/0.08)] ring-1 ring-zinc-950/5" : "text-zinc-500 hover:text-zinc-900",
           )}
