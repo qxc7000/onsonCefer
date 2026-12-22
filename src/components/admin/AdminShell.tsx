@@ -1,40 +1,77 @@
 "use client";
-// Super admin layout: shadcn-style sidebar (Sittings, Papers, Teachers) + main area.
-// Teachers do not use this shell; MarkingView carries its own queue column.
+// The work look's shell: a sidebar on a computer, a row of tabs on a phone.
+//
+// Everyone who *works* here is inside it — the owner in /admin and the
+// teachers in /teach — because a flow that changes look halfway is two
+// products wearing one name. What differs between them is the sidebar,
+// which is handed in: the owner gets the panel and a Teaching group, a
+// teacher gets only what they actually have.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronsUpDown, CreditCard, FileText, LayoutList, LogOut, Settings, UserRound, Users } from "lucide-react";
+import {
+  ChevronsUpDown,
+  ClipboardCheck,
+  CreditCard,
+  FileText,
+  LayoutDashboard,
+  LayoutList,
+  LogOut,
+  PenLine,
+  Settings,
+  UserRound,
+  Users,
+} from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Avatar, cn } from "./ui";
 
 /**
- * Money first.
+ * Icons are named rather than passed.
  *
- * Bookings is at the top because it is the only page with somebody
- * waiting on the other end of it: a student who has paid and is watching
- * their phone. Everything else can wait a day.
+ * The sidebar is built in a server component and a React component is not
+ * something a server component can hand across the boundary, so the
+ * layouts send a name and this table turns it back into a picture.
  */
-const NAV = [
-  { href: "/admin/bookings", label: "Bookings", icon: CreditCard, countKey: "toCheck" as const },
-  { href: "/admin/users", label: "Users", icon: UserRound },
-  { href: "/admin/teachers", label: "Teachers", icon: Users },
-  { href: "/admin/settings", label: "Settings", icon: Settings },
-  { href: "/admin/sittings", label: "Sittings", icon: LayoutList, countKey: "photos" as const },
-  { href: "/admin/papers", label: "Papers", icon: FileText },
-];
+const ICONS = {
+  today: LayoutDashboard,
+  bookings: CreditCard,
+  users: UserRound,
+  teachers: Users,
+  settings: Settings,
+  sittings: LayoutList,
+  papers: FileText,
+  review: ClipboardCheck,
+  mark: PenLine,
+} as const;
+
+export type NavIcon = keyof typeof ICONS;
+
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: NavIcon;
+  /** Shown as an amber pill when above zero, and hidden when not. */
+  count?: number;
+  /** What the pill means, as a tooltip. */
+  countTitle?: string;
+};
+
+export type NavGroup = {
+  /** The small uppercase label above it. "Workspace", "Teaching". */
+  title: string;
+  items: NavItem[];
+};
 
 export function AdminShell({
   userName,
-  photosNeeded,
-  toCheck = 0,
+  roleLabel,
+  groups,
   logoutAction,
   children,
 }: {
   userName: string;
-  /** Sittings still waiting for Writing photos. Hidden when 0. */
-  photosNeeded: number;
-  /** Payments waiting to be looked at. Hidden when 0. */
-  toCheck?: number;
+  /** Printed under the name: "Owner", "Writing teacher". */
+  roleLabel: string;
+  groups: NavGroup[];
   logoutAction: () => void | Promise<void>;
   children: ReactNode;
 }) {
@@ -44,6 +81,14 @@ export function AdminShell({
   // fit: Settings and Papers sat off the right-hand edge with no way to
   // reach them. The row scrolls, and whichever tab you are on is brought
   // into view, so the one you are reading is never the one you cannot see.
+  // Which item is "here": the longest href that matches, so /admin does
+  // not light up while you are on /admin/bookings, and "Your work" does
+  // not light up while you are in Review tests.
+  const here = groups
+    .flatMap((g) => g.items.map((i) => i.href))
+    .filter((href) => path === href || path.startsWith(href + "/"))
+    .sort((a, b) => b.length - a.length)[0];
+
   const tabs = useRef<HTMLElement>(null);
   useEffect(() => {
     const here = tabs.current?.querySelector('[aria-current="page"]');
@@ -59,48 +104,53 @@ export function AdminShell({
           </span>
           <div className="leading-tight max-md:hidden">
             <div className="text-sm font-semibold">CeferMock</div>
-            <div className="text-xs text-zinc-500">Mock centre</div>
+            <div className="text-xs text-zinc-500">{roleLabel}</div>
           </div>
         </div>
 
-        <div className="mb-1 px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400 max-md:hidden">Workspace</div>
         <nav
           ref={tabs}
           className="flex flex-col gap-0.5 max-md:min-w-0 max-md:flex-1 max-md:flex-row max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden"
         >
-          {NAV.map((item) => {
-            const active = path === item.href || path.startsWith(item.href + "/");
-            const Icon = item.icon;
-            const count = item.countKey === "photos" ? photosNeeded : item.countKey === "toCheck" ? toCheck : 0;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "group flex h-9 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500/40",
-                  active
-                    ? "bg-white text-zinc-950 shadow-[0_1px_2px_rgb(15_23_42/0.06)] ring-1 ring-zinc-950/[0.08]"
-                    : "text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-950",
-                )}
-              >
-                <Icon className={cn("size-4", active ? "text-zinc-900" : "text-zinc-400 group-hover:text-zinc-600")} />
-                {item.label}
-                {count > 0 ? (
-                  <span
-                    className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold tabular-nums text-amber-800"
-                    title={item.countKey === "toCheck" ? "Payments waiting to be checked" : "Sittings waiting for Writing photos"}
+          {groups.map((group) => (
+            <div key={group.title} className="contents">
+              <div className="mb-1 mt-3 px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400 first:mt-0 max-md:hidden">
+                {group.title}
+              </div>
+              {group.items.map((item) => {
+                const active = item.href === here;
+                const Icon = ICONS[item.icon];
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "group flex h-9 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500/40",
+                      active
+                        ? "bg-white text-zinc-950 shadow-[0_1px_2px_rgb(15_23_42/0.06)] ring-1 ring-zinc-950/[0.08]"
+                        : "text-zinc-600 hover:bg-zinc-200/50 hover:text-zinc-950",
+                    )}
                   >
-                    {count}
-                  </span>
-                ) : null}
-              </Link>
-            );
-          })}
+                    <Icon className={cn("size-4", active ? "text-zinc-900" : "text-zinc-400 group-hover:text-zinc-600")} />
+                    {item.label}
+                    {item.count ? (
+                      <span
+                        className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold tabular-nums text-amber-800"
+                        title={item.countTitle}
+                      >
+                        {item.count}
+                      </span>
+                    ) : null}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
         <div className="flex-1 max-md:hidden" />
-        <UserMenu name={userName} role="Super admin" logoutAction={logoutAction} />
+        <UserMenu name={userName} role={roleLabel} logoutAction={logoutAction} />
       </aside>
 
       <main className="min-w-0 flex-1 p-2 pl-0 max-md:p-0">

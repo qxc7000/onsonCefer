@@ -1,3 +1,4 @@
+import { currentStaff } from "@/lib/admin/auth";
 import { currentStudentId } from "@/lib/auth/web-session";
 import { prisma } from "@/lib/db/client";
 import { SKILL_FROM_DB } from "@/lib/db/map";
@@ -44,7 +45,12 @@ const SECTION_LABEL = {
   SPEAKING: "Speaking",
 } as const;
 
-export async function forReview(studentId: string): Promise<ReviewPaper[]> {
+/**
+ * `studentId` is whose verdicts to count as "done" — null for the owner,
+ * who reads the list to see what the teachers are looking at but whose
+ * account is not a Student and so can hold no Review row.
+ */
+export async function forReview(studentId: string | null): Promise<ReviewPaper[]> {
   const rows = await prisma.paper.findMany({
     where: { forReview: true },
     orderBy: [{ skill: "asc" }, { title: "asc" }],
@@ -56,7 +62,7 @@ export async function forReview(studentId: string): Promise<ReviewPaper[]> {
       skill: true,
       published: true,
       _count: { select: { parts: true } },
-      reviews: { where: { studentId }, select: { part: true, good: true } },
+      reviews: studentId ? { where: { studentId }, select: { part: true, good: true } } : false,
     },
   });
 
@@ -68,8 +74,8 @@ export async function forReview(studentId: string): Promise<ReviewPaper[]> {
     skill: SECTION_LABEL[p.skill],
     published: p.published,
     parts: p._count.parts,
-    done: new Set(p.reviews.map((r) => r.part)).size,
-    needsChanges: p.reviews.filter((r) => !r.good).length,
+    done: new Set((p.reviews ?? []).map((r) => r.part)).size,
+    needsChanges: (p.reviews ?? []).filter((r) => !r.good).length,
   }));
 }
 
@@ -77,12 +83,15 @@ export async function forReview(studentId: string): Promise<ReviewPaper[]> {
 export async function paperForReview(
   id: string,
 ): Promise<{ paper: ReadingPaper; scripts: Record<number, string> } | null> {
-  const studentId = await currentStudentId();
-  if (!studentId) return null;
-  const role = await currentRole();
   // Any teacher may review; reviewing is reading, not marking, so it is
-  // not tied to the section they mark.
-  if (!role) return null;
+  // not tied to the section they mark. The owner may read it too — they
+  // cannot leave a verdict, which the page says on the page.
+  const staff = await currentStaff();
+  if (!staff) {
+    const studentId = await currentStudentId();
+    if (!studentId) return null;
+    if (!(await currentRole())) return null;
+  }
 
   const row = await prisma.paper.findFirst({
     where: { id, forReview: true },

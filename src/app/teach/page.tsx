@@ -1,101 +1,106 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { SiteFooter, SiteHeader } from "@/components/site/chrome";
-import { buttonClass } from "@/components/ui/button-styles";
+import { ClipboardCheck, Coffee, PenLine } from "lucide-react";
+import { Badge, Button, Card, Empty, PageHeader } from "@/components/admin/ui";
+import { currentStaff } from "@/lib/admin/auth";
 import { currentStudentId } from "@/lib/auth/web-session";
-import { prisma } from "@/lib/db/client";
-import { SKILL_TO_DB } from "@/lib/db/map";
 import { currentRole } from "@/lib/teach/roles";
+import { workFor } from "@/lib/teach/work";
 
 export const metadata: Metadata = {
-  title: "Teacher area — CeferMock",
+  title: "Your work — CeferMock",
   robots: { index: false, follow: false },
 };
 
 export const dynamic = "force-dynamic";
 
-const SECTION_NAME = {
-  listening: "Listening",
-  reading: "Reading",
-  writing: "Writing",
-  speaking: "Speaking",
-} as const;
-
 /**
- * A teacher's own queue.
+ * A teacher's first screen: one card per thing waiting, and nothing else.
  *
- * The role is checked here and again on every marking page: this is a
+ * The role is checked here and again on every page below it. This is a
  * normal student session with a row saying what they may mark, so the
- * only thing standing between a student and somebody else's scripts is
- * that check being made every time.
+ * only thing between a student and somebody else's scripts is that check
+ * being made every single time.
  */
 export default async function TeachPage() {
-  const studentId = await currentStudentId();
-  if (!studentId) redirect("/login?next=%2Fteach");
+  const staff = await currentStaff();
+  let work;
 
-  const role = await currentRole();
-  if (!role) redirect("/");
+  if (staff) {
+    work = await workFor(null, true);
+  } else {
+    const studentId = await currentStudentId();
+    if (!studentId) redirect("/login?next=%2Fteach");
+    const role = await currentRole();
+    if (!role) redirect("/");
+    work = await workFor(role);
+  }
 
-  const waiting = await prisma.paper.count({ where: { forReview: true } });
-
-  const counts = await Promise.all(
-    role.mark.map(async (skill) => ({
-      skill,
-      waiting: await prisma.sittingSection.count({
-        where: { skill: SKILL_TO_DB[skill], state: "MARKING" },
-      }),
+  const cards = [
+    {
+      href: "/teach/review",
+      icon: <ClipboardCheck />,
+      title: "Review tests",
+      body: "Read a mock the way a student meets it, and say what needs changing.",
+      count: work.review,
+      unit: work.review === 1 ? "test" : "tests",
+    },
+    ...work.mark.map((m) => ({
+      href: `/teach/mark/${m.skill}`,
+      icon: <PenLine />,
+      title: `Mark ${m.label}`,
+      body: m.skill === "writing" ? "Photographed answer sheets, by candidate number." : "Recorded answers, by candidate number.",
+      count: m.count,
+      unit: m.count === 1 ? "waiting" : "waiting",
     })),
-  );
+  ];
+
+  const nothing = cards.every((c) => c.count === 0);
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50/70 text-zinc-900">
-      <SiteHeader />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-10 sm:py-14">
-        <h1 className="text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] text-zinc-950">Teacher area</h1>
+    <>
+      <PageHeader title="Your work" description="What is waiting for you right now." />
 
-        {counts.length === 0 ? (
-          <p className="mt-4 text-[15px] text-zinc-600">
-            You don&apos;t have a section to mark yet. The centre will tell you when you do.
-          </p>
-        ) : (
-          <ul className="mt-8 space-y-3">
-            {counts.map((c) => (
-              <li
-                key={c.skill}
-                className="flex items-center gap-4 rounded-xl bg-white px-5 py-4 shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/[0.08]"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="text-[15px] font-medium text-zinc-950">{SECTION_NAME[c.skill]}</p>
-                  <p className="text-[13px] text-zinc-500">
-                    {c.waiting === 0 ? "Nothing waiting" : `${c.waiting} waiting to be marked`}
-                  </p>
-                </div>
-                <Link href={`/teach/${c.skill}`} className={buttonClass(c.waiting > 0 ? "primary" : "outline", "md")}>
-                  Open
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {/* Any teacher may review: reading a paper is not marking it, so
-            it is not tied to the section they mark. */}
-        <div className="mt-8 flex items-center gap-4 rounded-xl bg-white px-5 py-4 shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/[0.08]">
-          <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-medium text-zinc-950">Review tests</p>
-            <p className="mt-1 text-[13px] text-zinc-500">
-              {waiting === 0
-                ? "Nothing waiting"
-                : `${waiting} ${waiting === 1 ? "test" : "tests"} to read through`}
-            </p>
-          </div>
-          <Link href="/teach/review" className={buttonClass(waiting > 0 ? "primary" : "outline", "md")}>
-            Open
-          </Link>
+      {cards.length === 0 ? (
+        <Card>
+          <Empty icon={<Coffee />} title="Nothing is yours yet">
+            The centre will tell you when you have a section to mark.
+          </Empty>
+        </Card>
+      ) : nothing ? (
+        <Card>
+          <Empty icon={<Coffee />} title="All caught up">
+            Nothing is waiting. Work appears here the moment it arrives.
+          </Empty>
+        </Card>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {cards.map((c) => (
+            <Card key={c.href} className="flex flex-col p-5">
+              <div className="flex items-center gap-3">
+                <span className="grid size-8 place-items-center rounded-lg bg-zinc-50 text-zinc-500 ring-1 ring-inset ring-zinc-950/[0.06] [&_svg]:size-4">
+                  {c.icon}
+                </span>
+                <h2 className="flex-1 text-sm font-semibold text-zinc-950">{c.title}</h2>
+                {c.count > 0 ? (
+                  <Badge tone="action">
+                    {c.count} {c.unit}
+                  </Badge>
+                ) : (
+                  <Badge tone="muted">None</Badge>
+                )}
+              </div>
+              <p className="mt-2 flex-1 text-[13px] leading-relaxed text-zinc-500">{c.body}</p>
+              <Link href={c.href} className="mt-4">
+                <Button variant={c.count > 0 ? "primary" : "outline"} size="md" className="w-full">
+                  {c.count > 0 ? "Open" : "Look anyway"}
+                </Button>
+              </Link>
+            </Card>
+          ))}
         </div>
-      </main>
-      <SiteFooter />
-    </div>
+      )}
+    </>
   );
 }

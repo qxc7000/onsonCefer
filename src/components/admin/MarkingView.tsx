@@ -1,12 +1,14 @@
 "use client";
-// Teacher screen: queue on the left, the work in the middle, marks on the right.
-// Teachers never see names: everything here is by candidate number.
+// The marking screen, inside the work look's panel: the queue in a column,
+// the work in the middle, the marks on the right.
+//
+// Teachers never see names. Everything here is by candidate number, and
+// the data this is given never carried one — see markingItem.
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Inbox, Minus, Plus, ZoomIn, ZoomOut } from "lucide-react";
-import { UserMenu } from "./AdminShell";
-import { Badge, Button, Card, Empty, Toast, cn, useToast } from "./ui";
+import { Badge, Button, Card, Empty, PageHeader, Toast, cn, useToast } from "./ui";
 import type { AttemptTag, Conversion, MarkPart, MarkingItem, QueueItem, RecentItem } from "./types";
 
 /**
@@ -38,7 +40,6 @@ const fmtDate = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString(
 
 export function MarkingView({
   section,
-  teacherName,
   queue,
   recent,
   current,
@@ -46,10 +47,8 @@ export function MarkingView({
   conversion,
   note,
   onSubmit,
-  logoutAction,
 }: {
   section: "W" | "S";
-  teacherName: string;
   queue: QueueItem[];
   recent: RecentItem[];
   current: MarkingItem | null;
@@ -59,86 +58,86 @@ export function MarkingView({
   /** One line under the marks panel, e.g. "Writing conversion to 75 isn't set yet." */
   note?: string;
   onSubmit: (id: string, marks: Record<string, number>) => Promise<void>;
-  logoutAction: () => void | Promise<void>;
 }) {
   const W = section === "W";
   return (
-    <div className="flex min-h-screen bg-zinc-50/60 font-sans text-zinc-900 antialiased max-md:flex-col">
-      <aside className="sticky top-0 flex h-screen w-[248px] shrink-0 flex-col bg-zinc-50 px-3 pb-3 pt-4 max-md:static max-md:h-auto max-md:w-full max-md:border-b max-md:border-zinc-200">
-        <div className="mb-5 flex items-center gap-2.5 px-2">
-          <span className="grid size-8 place-items-center rounded-lg bg-zinc-950 text-[11px] font-bold tracking-tight text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.15)]">CM</span>
-          <div className="leading-tight">
-            <div className="text-sm font-semibold">CeferMock</div>
-            <div className="text-xs text-zinc-500">{W ? "Writing marking" : "Speaking marking"}</div>
+    <>
+      <PageHeader title={W ? "Mark Writing" : "Mark Speaking"} description="By candidate number. Names are never sent to this screen.">
+        <Badge tone={queue.length > 0 ? "action" : "muted"}>{queue.length} to mark</Badge>
+      </PageHeader>
+
+      <div className="grid grid-cols-[232px_minmax(0,1fr)] items-start gap-6 max-lg:grid-cols-1">
+        {/* The queue, as a column inside the page rather than a second
+            sidebar: the shell already owns the left-hand edge. */}
+        <Card className="p-2 max-lg:p-1.5">
+          <div className="flex items-center px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+            To mark<span className="ml-auto tabular-nums">{queue.length}</span>
           </div>
-        </div>
-
-        <div className="mb-1 flex items-center px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-          To mark<span className="ml-auto tabular-nums">{queue.length}</span>
-        </div>
-        <div className="flex flex-col gap-0.5">
-          {queue.length ? (
-            queue.map((q) => {
-              const on = current?.id === q.id;
-              return (
-                <Link
-                  key={q.id}
-                  href={`?item=${q.id}`}
-                  scroll={false}
-                  aria-current={on ? "true" : undefined}
-                  className={cn(
-                    "flex items-center gap-2.5 rounded-lg px-2.5 py-2 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500/40",
-                    on ? "bg-white shadow-[0_1px_2px_rgb(15_23_42/0.06)] ring-1 ring-zinc-950/[0.08]" : "hover:bg-zinc-200/50",
-                  )}
-                >
-                  <span className="text-sm font-semibold tabular-nums text-zinc-950">#{q.number}</span>
-                  <Tags tags={q.tags} />
-                  <span className="ml-auto text-xs text-zinc-500">
-                    {fmtDate(q.date)} · {q.count} {W ? (q.count === 1 ? "page" : "pages") : "rec."}
-                  </span>
-                </Link>
-              );
-            })
-          ) : (
-            <p className="px-2.5 py-2 text-[13px] text-zinc-500">All caught up.</p>
-          )}
-        </div>
-
-        {recent.length ? (
-          <>
-            <div className="mb-1 mt-5 px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400">Marked recently</div>
-            {recent.map((r) => (
-              <div key={r.id} className="flex items-center gap-2.5 px-2.5 py-1.5">
-                <CheckCircle2 className="size-3.5 text-blue-500" />
-                <span className="text-sm tabular-nums text-zinc-500">#{r.number}</span>
-                <span className="ml-auto text-sm font-medium tabular-nums text-zinc-700">{r.score}</span>
-              </div>
-            ))}
-          </>
-        ) : null}
-
-        <div className="flex-1" />
-        <UserMenu name={teacherName} role={W ? "Writing teacher" : "Speaking teacher"} logoutAction={logoutAction} />
-      </aside>
-
-      <main className="min-w-0 flex-1 p-2 pl-0 max-md:p-0">
-        <div className="min-h-full rounded-xl bg-white px-8 py-7 shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/[0.06] max-md:rounded-none max-md:px-4 max-md:py-5 max-md:ring-0">
-          <div className="mb-6 flex items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-[-0.02em] text-zinc-950">Candidate {current ? `#${current.number}` : ""}</h1>
-            {current ? <Badge tone="muted">{fmtDate(current.date)}</Badge> : null}
-            {current ? <Tags tags={current.tags} /> : null}
+          <div className="flex flex-col gap-0.5">
+            {queue.length ? (
+              queue.map((q) => {
+                const on = current?.id === q.id;
+                return (
+                  <Link
+                    key={q.id}
+                    href={`?item=${q.id}`}
+                    scroll={false}
+                    aria-current={on ? "true" : undefined}
+                    className={cn(
+                      "flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg px-2.5 py-2 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500/40",
+                      on ? "bg-zinc-50 ring-1 ring-zinc-950/[0.08]" : "hover:bg-zinc-50",
+                    )}
+                  >
+                    <span className="text-sm font-semibold tabular-nums text-zinc-950">#{q.number}</span>
+                    <Tags tags={q.tags} />
+                    <span className="ml-auto text-xs text-zinc-500">
+                      {fmtDate(q.date)} · {q.count} {W ? (q.count === 1 ? "page" : "pages") : "rec."}
+                    </span>
+                  </Link>
+                );
+              })
+            ) : (
+              <p className="px-2.5 py-2 text-[13px] text-zinc-500">All caught up.</p>
+            )}
           </div>
+
+          {recent.length ? (
+            <>
+              <div className="mb-1 mt-4 px-2.5 text-[11px] font-medium uppercase tracking-wider text-zinc-400">Marked recently</div>
+              {recent.map((r) => (
+                <div key={r.id} className="flex items-center gap-2.5 px-2.5 py-1.5">
+                  <CheckCircle2 className="size-3.5 text-blue-500" />
+                  <span className="text-sm tabular-nums text-zinc-500">#{r.number}</span>
+                  <span className="ml-auto text-sm font-medium tabular-nums text-zinc-700">{r.score}</span>
+                </div>
+              ))}
+            </>
+          ) : null}
+        </Card>
+
+        <div className="min-w-0">
           {current ? (
-            <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-6 max-xl:grid-cols-1">
-              <div>{W ? <PageViewer item={current} /> : <Recordings item={current} />}</div>
-              <MarksPanel key={current.id} section={section} item={current} parts={parts} conversion={conversion} note={note} onSubmit={onSubmit} />
-            </div>
+            <>
+              <div className="mb-4 flex items-center gap-3">
+                <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-zinc-950">Candidate #{current.number}</h2>
+                <Badge tone="muted">{fmtDate(current.date)}</Badge>
+                <Tags tags={current.tags} />
+              </div>
+              <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-6 max-xl:grid-cols-1">
+                <div>{W ? <PageViewer item={current} /> : <Recordings item={current} />}</div>
+                <MarksPanel key={current.id} section={section} item={current} parts={parts} conversion={conversion} note={note} onSubmit={onSubmit} />
+              </div>
+            </>
           ) : (
-            <Card><Empty icon={<Inbox />} title="Nothing to mark">New work appears here as soon as it arrives.</Empty></Card>
+            <Card>
+              <Empty icon={<Inbox />} title="Nothing to mark">
+                New work appears here as soon as it arrives.
+              </Empty>
+            </Card>
           )}
         </div>
-      </main>
-    </div>
+      </div>
+    </>
   );
 }
 

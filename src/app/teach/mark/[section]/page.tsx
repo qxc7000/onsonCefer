@@ -4,9 +4,7 @@ import type { Conversion, MarkPart, MarkingItem, QueueItem, RecentItem } from "@
 import { currentStaff } from "@/lib/admin/auth";
 import { markConversion, markParts, markedRecently, markingItem, markingQueue } from "@/lib/admin/sittings";
 import { currentStudentId } from "@/lib/auth/web-session";
-import { prisma } from "@/lib/db/client";
 import { currentRole } from "@/lib/teach/roles";
-import { logout } from "@/app/account-actions";
 import { submitMarks } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -41,21 +39,14 @@ export default async function MarkSection({
   if (!staff && !studentId) redirect(`/login?next=${encodeURIComponent(`/teach/mark/${slug}`)}`);
 
   let markerId: string;
-  let markerName: string;
 
   if (staff) {
     markerId = staff.id;
-    markerName = staff.name;
   } else {
     const role = await currentRole();
     if (!role) redirect("/");
     if (!role.mark.includes(slug === "writing" ? "writing" : "speaking")) redirect("/teach");
-    const me = await prisma.student.findUnique({
-      where: { id: studentId! },
-      select: { firstName: true, lastName: true, fullName: true },
-    });
     markerId = studentId!;
-    markerName = me?.fullName ?? ([me?.firstName, me?.lastName].filter(Boolean).join(" ") || "Teacher");
   }
 
   const [queue, recent] = await Promise.all([markingQueue(section), markedRecently(section, markerId)]);
@@ -71,7 +62,6 @@ export default async function MarkSection({
   return (
     <MarkingView
       section={section}
-      teacherName={markerName}
       queue={queue satisfies QueueItem[]}
       recent={recent satisfies RecentItem[]}
       current={current}
@@ -79,7 +69,6 @@ export default async function MarkSection({
       conversion={conversion}
       note={note}
       onSubmit={submitMarks}
-      logoutAction={logout}
     />
   );
 }

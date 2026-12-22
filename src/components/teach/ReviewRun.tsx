@@ -20,6 +20,7 @@ export function ReviewRun({
   scripts,
   already,
   save,
+  mayJudge = true,
 }: {
   paper: ReadingPaper;
   /** Listening scripts by part number. Staff only; never in a candidate's runner. */
@@ -27,6 +28,12 @@ export function ReviewRun({
   /** What this teacher already said, by part number. */
   already: Record<number, Verdict>;
   save: (part: number, good: boolean, comment: string) => Promise<void>;
+  /**
+   * False for the owner, who reads the paper here but does not review it:
+   * a verdict belongs to a teacher, and a Review row is keyed to a
+   * Student, which the owner's account is not.
+   */
+  mayJudge?: boolean;
 }) {
   const [at, setAt] = useState(0);
   const [verdicts, setVerdicts] = useState(already);
@@ -36,15 +43,6 @@ export function ReviewRun({
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href="/teach/review" className="text-[13px] font-medium text-zinc-500 hover:text-zinc-900">
-          ← Review list
-        </Link>
-        <span className="text-[13px] text-zinc-400">
-          {paper.title} · {paper.skill}
-        </span>
-      </div>
-
       {/* Jumping about is the point: a reviewer reads where they like,
           and nothing here is timed. */}
       <nav aria-label="Parts" className="mt-4 flex flex-wrap gap-1.5">
@@ -155,13 +153,20 @@ export function ReviewRun({
         ) : null}
       </article>
 
-      <VerdictBox
-        key={part.part}
-        part={part.part}
-        saved={verdicts[part.part]}
-        onSaved={(v) => setVerdicts((all) => ({ ...all, [part.part]: v }))}
-        save={save}
-      />
+      {mayJudge ? (
+        <VerdictBox
+          key={part.part}
+          part={part.part}
+          saved={verdicts[part.part]}
+          onSaved={(v) => setVerdicts((all) => ({ ...all, [part.part]: v }))}
+          save={save}
+        />
+      ) : (
+        <p className={cx(card, "mt-4 px-5 py-4 text-[13px] text-zinc-500")}>
+          Reading only. The verdict on each part is the teacher&apos;s — what they
+          said is under Feedback on the paper.
+        </p>
+      )}
 
       <div className="mt-4 flex items-center justify-between">
         <button
