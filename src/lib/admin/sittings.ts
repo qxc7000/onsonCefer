@@ -19,7 +19,6 @@ import type {
   Section,
   SectionState,
   SittingRow,
-  TeacherSlot,
 } from "@/components/admin/types";
 
 /**
@@ -222,29 +221,27 @@ export function resultMessage(
 }
 
 /** The active teacher for each marked section, with their queue length. */
-export async function teacherSlots(): Promise<{ W: TeacherSlot; S: TeacherSlot }> {
-  const slot = async (
-    role: "WRITING_TEACHER" | "SPEAKING_TEACHER",
-    skill: Skill,
-  ): Promise<TeacherSlot> => {
-    const user = await prisma.user.findFirst({
-      where: { role, active: true },
-      select: { id: true, name: true, login: true },
-    });
-    if (!user) return null;
-    const waiting = await prisma.sittingSection.count({ where: { skill, state: "MARKING" } });
-    return { ...user, waiting };
-  };
-  return {
-    W: await slot("WRITING_TEACHER", "WRITING"),
-    S: await slot("SPEAKING_TEACHER", "SPEAKING"),
-  };
-}
-
-/** The names the Sittings panel prints beside a section with a teacher. */
+/**
+ * The names the Sittings panel prints beside a section that is with a
+ * teacher. Read from TeacherRole — the Telegram teachers — because the
+ * password accounts that used to answer this are retired.
+ */
 export async function teacherNames(): Promise<Partial<Record<Section, string>>> {
-  const { W, S } = await teacherSlots();
-  return { ...(W ? { W: W.name } : {}), ...(S ? { S: S.name } : {}) };
+  const rows = await prisma.teacherRole.findMany({
+    where: { mark: { hasSome: ["WRITING", "SPEAKING"] } },
+    select: {
+      mark: true,
+      student: { select: { firstName: true, lastName: true, fullName: true } },
+    },
+  });
+
+  const names: Partial<Record<Section, string>> = {};
+  for (const row of rows) {
+    const name = row.student.fullName ?? [row.student.firstName, row.student.lastName].filter(Boolean).join(" ");
+    if (row.mark.includes("WRITING")) names.W ??= name;
+    if (row.mark.includes("SPEAKING")) names.S ??= name;
+  }
+  return names;
 }
 
 /* ------------------------------------------------------------- marking -- */

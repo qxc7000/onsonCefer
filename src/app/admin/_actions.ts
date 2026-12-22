@@ -7,19 +7,18 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Section } from "@/components/admin/types";
 import { record } from "@/lib/admin/audit";
-import { MarkRefused, applyMarks } from "@/lib/admin/marking";
-import { NotAllowed, requireStaff, requireSuperAdmin } from "@/lib/admin/auth";
+import { NotAllowed, requireSuperAdmin } from "@/lib/admin/auth";
 import { sessionCookie } from "@/lib/admin/session";
-import { SKILL_OF, markParts } from "@/lib/admin/sittings";
-import { replaceTeacher, resetPassword } from "@/lib/admin/users";
+import { SKILL_OF } from "@/lib/admin/sittings";
 import { prisma } from "@/lib/db/client";
 import { saveMedia, rememberName } from "@/lib/media";
 
 function refresh(): void {
+  revalidatePath("/admin");
   revalidatePath("/admin/sittings");
   revalidatePath("/admin/teachers");
-  revalidatePath("/admin/mark/writing");
-  revalidatePath("/admin/mark/speaking");
+  revalidatePath("/teach/mark/writing");
+  revalidatePath("/teach/mark/speaking");
 }
 
 export async function logout(): Promise<void> {
@@ -231,51 +230,4 @@ export async function resendResult(sittingId: string): Promise<void> {
   throw new Error("Telegram is not configured, so nothing was sent.");
 }
 
-/* ------------------------------------------------------------ teachers -- */
 
-const ROLE_OF = { W: "WRITING_TEACHER", S: "SPEAKING_TEACHER" } as const;
-
-export async function saveTeacher(
-  section: "W" | "S",
-  name: string,
-  login: string,
-): Promise<{ password: string }> {
-  const staff = await requireSuperAdmin();
-  const created = await replaceTeacher(ROLE_OF[section], name, login, staff.id);
-  refresh();
-  return { password: created.password };
-}
-
-export async function resetTeacherPassword(section: "W" | "S"): Promise<{ password: string }> {
-  const staff = await requireSuperAdmin();
-  const teacher = await prisma.user.findFirst({
-    where: { role: ROLE_OF[section], active: true },
-    select: { id: true },
-  });
-  if (!teacher) throw new Error("There is no teacher in that post yet.");
-  const password = await resetPassword(teacher.id, staff.id);
-  refresh();
-  return { password };
-}
-
-/* ------------------------------------------------------------- marking -- */
-
-export async function submitMarks(itemId: string, marks: Record<string, number>): Promise<void> {
-  const row = await prisma.sittingSection.findUnique({
-    where: { id: itemId },
-    select: { skill: true },
-  });
-  if (!row) throw new Error("That work is no longer in the queue.");
-
-  // The Writing teacher cannot mark Speaking, and neither can mark a
-  // section that is not with them.
-  const staff = await requireStaff(row.skill === "WRITING" ? "writing-marking" : "speaking-marking");
-  try {
-    await applyMarks(itemId, marks, { id: staff.id, kind: "staff" });
-  } catch (error) {
-    if (error instanceof MarkRefused) throw new NotAllowed(403, error.message);
-    throw error;
-  }
-
-  refresh();
-}

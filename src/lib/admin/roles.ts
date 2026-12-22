@@ -4,67 +4,49 @@
  *
  * The middleware is the first gate, not the only one. It can check a signed
  * cookie but it cannot ask the database whether the account is still active,
- * so every route and action checks again on the server — see `requireUser`.
+ * so every route and action checks again on the server — see `requireStaff`.
+ *
+ * **There is one password account: the owner's.** There used to be two more
+ * roles, WRITING_TEACHER and SPEAKING_TEACHER, with their own logins and
+ * their own screens, beside a second kind of teacher who signs in with
+ * Telegram — two systems for one job, and nothing said which was the real
+ * one. Teachers are Telegram users with a `TeacherRole` row now
+ * (`src/lib/teach/roles.ts`), and they work in `/teach`.
+ *
+ * The two values stay in the Prisma enum because the rows that carry them
+ * are still in the database and in the audit log, where they are the record
+ * of who marked what. They are deactivated, and `isRole` refuses them, so
+ * no cookie and no password can ever become one again.
  */
 
-export type Role = "SUPERADMIN" | "WRITING_TEACHER" | "SPEAKING_TEACHER";
+export type Role = "SUPERADMIN";
 
-export const ALL_ROLES: Role[] = [
-  "SUPERADMIN",
-  "WRITING_TEACHER",
-  "SPEAKING_TEACHER",
-];
+export const ALL_ROLES: Role[] = ["SUPERADMIN"];
 
 export function isRole(value: unknown): value is Role {
-  return (
-    value === "SUPERADMIN" ||
-    value === "WRITING_TEACHER" ||
-    value === "SPEAKING_TEACHER"
-  );
+  return value === "SUPERADMIN";
 }
 
 /** The parts of the site a signed-in member of staff can be in. */
-export type Area = "admin" | "writing-marking" | "speaking-marking";
-
-/**
- * The whole permission model, written out rather than computed. A teacher
- * sees their own section and nothing else — not the other section's queue,
- * not the sittings list, not the papers.
- */
-const ALLOWED: Record<Role, Area[]> = {
-  SUPERADMIN: ["admin", "writing-marking", "speaking-marking"],
-  WRITING_TEACHER: ["writing-marking"],
-  SPEAKING_TEACHER: ["speaking-marking"],
-};
+export type Area = "admin";
 
 export function canAccess(role: Role, area: Area): boolean {
-  return ALLOWED[role].includes(area);
+  return role === "SUPERADMIN" && area === "admin";
 }
 
-/** Where a role should land after signing in. */
-export function homeFor(role: Role): string {
-  switch (role) {
-    case "SUPERADMIN":
-      // /admin is the Today page now, not a door that redirects.
-      return "/admin";
-    case "WRITING_TEACHER":
-      return "/admin/mark/writing";
-    case "SPEAKING_TEACHER":
-      return "/admin/mark/speaking";
-  }
-}
-
-/** The section a teacher marks, or null for the super admin. */
-export function skillOf(role: Role): "writing" | "speaking" | null {
-  if (role === "WRITING_TEACHER") return "writing";
-  if (role === "SPEAKING_TEACHER") return "speaking";
-  return null;
+/** Where the owner lands after signing in. */
+export function homeFor(_role: Role): string {
+  return "/admin";
 }
 
 /**
- * Which area a path belongs to, or null where it is not behind a login at
- * all. Matched on whole segments, so `/marking/writingsomething` is not
- * mistaken for the Writing queue.
+ * Which area a path belongs to, or null where it is not behind a staff
+ * login at all. Matched on whole segments, so `/adminish` is not mistaken
+ * for the panel.
+ *
+ * `/teach` is not here: a teacher's session is the student cookie, which
+ * the Edge middleware cannot check against the database, so those pages
+ * are gated where the database is — in the pages themselves.
  */
 export function areaOf(pathname: string): Area | null {
   const path = pathname.replace(/\/+$/, "") || "/";
@@ -82,15 +64,5 @@ export function areaOf(pathname: string): Area | null {
   // keeps any future caller of areaOf from locking people out of it.
   if (next === "login") return null;
 
-  // The two marking queues live under /admin/mark/<section>; everything
-  // else under /admin is the super admin's.
-  if (next === "mark") {
-    const which = segments[start + 2];
-    if (which === "writing") return "writing-marking";
-    if (which === "speaking") return "speaking-marking";
-    // /admin/mark on its own belongs to nobody in particular, so it goes
-    // to the one role allowed to see everything anyway.
-    return "admin";
-  }
   return "admin";
 }

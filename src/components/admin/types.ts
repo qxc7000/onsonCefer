@@ -31,8 +31,6 @@ export type SittingRow = {
   result: { status: "waiting" | "sent" | "failed"; message: string | null };
 };
 
-export type TeacherSlot = { id: string; name: string; login: string; waiting: number } | null;
-
 /**
  * Where an attempt was sat, and whether its pages came in late.
  *

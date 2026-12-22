@@ -7,11 +7,12 @@ import { removeTeacher, saveTeacher } from "./actions";
 export const dynamic = "force-dynamic";
 
 /**
- * Teachers are Telegram users the owner picks.
+ * Teachers are Telegram users the owner picks. That is the only kind.
  *
- * The older password accounts still sign in and still mark — they are
- * managed at /admin/teachers/staff — but new teachers are made here, by
- * choosing somebody who has already logged in.
+ * There used to be a second sort with its own password login and its own
+ * screen under /admin/teachers/staff. Both are gone: those rows are
+ * deactivated, kept for the marks attributed to them, and nobody can be
+ * made one again.
  */
 export default async function TeachersPage({
   searchParams,

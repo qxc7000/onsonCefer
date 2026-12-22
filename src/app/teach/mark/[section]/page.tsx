@@ -1,24 +1,29 @@
 import { notFound, redirect } from "next/navigation";
 import { MarkingView } from "@/components/admin/MarkingView";
 import type { Conversion, MarkPart, MarkingItem, QueueItem, RecentItem } from "@/components/admin/types";
+import { currentStaff } from "@/lib/admin/auth";
 import { markConversion, markParts, markedRecently, markingItem, markingQueue } from "@/lib/admin/sittings";
 import { currentStudentId } from "@/lib/auth/web-session";
 import { prisma } from "@/lib/db/client";
-import { currentRole, mayMark } from "@/lib/teach/roles";
+import { currentRole } from "@/lib/teach/roles";
 import { logout } from "@/app/account-actions";
 import { submitMarks } from "./actions";
 
 export const dynamic = "force-dynamic";
 
 /**
- * A Telegram teacher's marking screen.
+ * The marking screen. There is only one.
  *
- * The same queue, the same view and the same marking code as the staff
- * one at /admin/mark; what differs is the session. A teacher here signs
- * in the way students do, so the role is checked on this page and again
- * inside the action — a page check alone would leave the action open.
+ * It used to exist twice — here for Telegram teachers and at
+ * `/admin/mark/<section>` for a password account with a
+ * WRITING_TEACHER or SPEAKING_TEACHER role — two logins and two screens
+ * for the same job. Teachers are Telegram users now, and the owner can
+ * open this too, from the Teaching group in the admin sidebar.
+ *
+ * Listening and Reading are marked by the computer against the answer
+ * key, so there is no queue to show for them and this is a 404.
  */
-export default async function TeachSection({
+export default async function MarkSection({
   params,
   searchParams,
 }: {
@@ -30,21 +35,30 @@ export default async function TeachSection({
   const section = slug === "writing" ? "W" : slug === "speaking" ? "S" : null;
   if (!section) notFound();
 
-  const studentId = await currentStudentId();
-  if (!studentId) redirect(`/login?next=${encodeURIComponent(`/teach/${slug}`)}`);
-  const role = await currentRole();
-  if (!role) redirect("/");
-  if (!(await mayMark(slug === "writing" ? "writing" : "speaking"))) redirect("/teach");
+  // Either door: a teacher with the section, or the owner.
+  const staff = await currentStaff();
+  const studentId = staff ? null : await currentStudentId();
+  if (!staff && !studentId) redirect(`/login?next=${encodeURIComponent(`/teach/mark/${slug}`)}`);
 
-  const me = await prisma.student.findUnique({
-    where: { id: studentId },
-    select: { firstName: true, lastName: true, fullName: true },
-  });
+  let markerId: string;
+  let markerName: string;
 
-  const [queue, recent] = await Promise.all([
-    markingQueue(section),
-    markedRecently(section, studentId),
-  ]);
+  if (staff) {
+    markerId = staff.id;
+    markerName = staff.name;
+  } else {
+    const role = await currentRole();
+    if (!role) redirect("/");
+    if (!role.mark.includes(slug === "writing" ? "writing" : "speaking")) redirect("/teach");
+    const me = await prisma.student.findUnique({
+      where: { id: studentId! },
+      select: { firstName: true, lastName: true, fullName: true },
+    });
+    markerId = studentId!;
+    markerName = me?.fullName ?? ([me?.firstName, me?.lastName].filter(Boolean).join(" ") || "Teacher");
+  }
+
+  const [queue, recent] = await Promise.all([markingQueue(section), markedRecently(section, markerId)]);
   const currentId = item ?? queue[0]?.id;
   // Nothing below carries the candidate's name: markingItem never asks the
   // database for one, so there is none to leak.
@@ -57,7 +71,7 @@ export default async function TeachSection({
   return (
     <MarkingView
       section={section}
-      teacherName={me?.fullName ?? ([me?.firstName, me?.lastName].filter(Boolean).join(" ") || "Teacher")}
+      teacherName={markerName}
       queue={queue satisfies QueueItem[]}
       recent={recent satisfies RecentItem[]}
       current={current}

@@ -274,6 +274,16 @@ export const en = {
       results: "Results",
       staff: "Staff sign in",
     },
+    staff: {
+      title: "Staff sign in",
+      body: "This page is for the centre. Students log in from the top of any page.",
+      teacher: "Teacher",
+      teacherBody: "Review tests and mark Writing and Speaking.",
+      teacherCta: "Log in with Telegram",
+      admin: "Owner",
+      adminBody: "Bookings, payments, teachers, papers and settings.",
+      adminCta: "Password",
+    },
     faq: {
       title: "Questions",
       items: [
@@ -586,6 +596,16 @@ export const uz: Dict = {
       faq: "Savollar",
       results: "Natijalar",
       staff: "Xodimlar uchun kirish",
+    },
+    staff: {
+      title: "Xodimlar uchun kirish",
+      body: "Bu sahifa markaz xodimlari uchun. Talabalar istalgan sahifaning yuqorisidan kiradi.",
+      teacher: "Oʻqituvchi",
+      teacherBody: "Testlarni tekshirish va Writing hamda Speakingni baholash.",
+      teacherCta: "Telegram orqali kirish",
+      admin: "Egasi",
+      adminBody: "Buyurtmalar, toʻlovlar, oʻqituvchilar, testlar va sozlamalar.",
+      adminCta: "Parol",
     },
     faq: {
       title: "Savollar",

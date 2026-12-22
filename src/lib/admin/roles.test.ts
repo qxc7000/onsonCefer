@@ -1,62 +1,33 @@
 import { describe, expect, it } from "vitest";
-import {
-  ALL_ROLES,
-  type Area,
-  areaOf,
-  canAccess,
-  homeFor,
-  isRole,
-  skillOf,
-} from "./roles";
+import { ALL_ROLES, type Area, areaOf, canAccess, homeFor, isRole } from "./roles";
 
 /**
- * The whole permission model. It is pure on purpose: the Edge middleware, the
- * server actions and these tests all reach the same verdict from the same
- * code, so a rule cannot be right in one place and wrong in another.
+ * The whole password-permission model. It is pure on purpose: the Edge
+ * middleware, the server actions and these tests all reach the same verdict
+ * from the same code, so a rule cannot be right in one place and wrong in
+ * another.
  *
- * The decision that matters is decision 8 of the build: a teacher sees their
- * own section and nothing else.
+ * There is one password account, the owner's. Teachers sign in with
+ * Telegram and are gated by `TeacherRole` in `src/lib/teach/roles.ts`,
+ * which the Edge runtime cannot check because it cannot reach the
+ * database — so none of that is decided here.
  */
 
-const AREAS: Area[] = ["admin", "writing-marking", "speaking-marking"];
+const AREAS: Area[] = ["admin"];
 
 describe("canAccess", () => {
-  it("lets the super admin everywhere", () => {
+  it("lets the owner into the panel", () => {
     for (const area of AREAS) {
       expect(canAccess("SUPERADMIN", area), area).toBe(true);
     }
   });
 
-  it("keeps the Writing teacher in Writing", () => {
-    expect(canAccess("WRITING_TEACHER", "writing-marking")).toBe(true);
-    expect(canAccess("WRITING_TEACHER", "speaking-marking")).toBe(false);
-    expect(canAccess("WRITING_TEACHER", "admin")).toBe(false);
-  });
-
-  it("keeps the Speaking teacher in Speaking", () => {
-    expect(canAccess("SPEAKING_TEACHER", "speaking-marking")).toBe(true);
-    expect(canAccess("SPEAKING_TEACHER", "writing-marking")).toBe(false);
-    expect(canAccess("SPEAKING_TEACHER", "admin")).toBe(false);
-  });
-
-  it("lets no teacher into the admin panel", () => {
-    // The sittings list carries every candidate's name and Telegram handle,
-    // which is exactly what teachers must not see.
-    for (const role of ALL_ROLES.filter((r) => r !== "SUPERADMIN")) {
-      expect(canAccess(role, "admin"), role).toBe(false);
-    }
-  });
-
   it("gives every role somewhere to be", () => {
     for (const role of ALL_ROLES) {
-      expect(AREAS.some((area) => canAccess(role, area)), role).toBe(true);
-    }
-  });
-
-  it("never lets a teacher reach both marking areas", () => {
-    for (const role of ALL_ROLES.filter((r) => r !== "SUPERADMIN")) {
-      const reachable = AREAS.filter((area) => canAccess(role, area));
-      expect(reachable, role).toHaveLength(1);
+      expect(
+        AREAS.some((area) => canAccess(role, area)),
+        role,
+      ).toBe(true);
     }
   });
 });
@@ -69,73 +40,50 @@ describe("areaOf", () => {
       "/admin/papers",
       "/admin/papers/abc123/as-candidate",
       "/api/admin/media",
+      "/admin/something-new",
     ]) {
       expect(areaOf(path), path).toBe("admin");
     }
   });
 
-  it("puts each marking queue in its own area", () => {
-    expect(areaOf("/admin/mark/writing")).toBe("writing-marking");
-    expect(areaOf("/admin/mark/writing/abc123")).toBe("writing-marking");
-    expect(areaOf("/api/admin/mark/writing/abc123/marks")).toBe("writing-marking");
-    expect(areaOf("/admin/mark/speaking")).toBe("speaking-marking");
-    expect(areaOf("/api/admin/mark/speaking/abc123/marks")).toBe("speaking-marking");
-  });
-
   /**
-   * The bug this exists to stop: a prefix match would hand
-   * `/marking/writingsomething` to the Writing teacher.
+   * The bug this exists to stop: a prefix match would hand `/administrator`
+   * to the panel's gate, or worse, let `/adminish` past it.
    */
   it("matches whole segments, not prefixes", () => {
-    expect(areaOf("/admin/mark/writingsomething")).toBe("admin");
-    expect(areaOf("/admin/mark/speakingelse")).toBe("admin");
     expect(areaOf("/administrator")).toBeNull();
     expect(areaOf("/admins")).toBeNull();
   });
 
-  it("falls back to the super admin for anything else under /admin", () => {
-    // Unknown staff pages must belong to somebody, and the safest somebody is
-    // the one role that is allowed to see everything anyway.
-    expect(areaOf("/admin/mark")).toBe("admin");
-    expect(areaOf("/admin/something-new")).toBe("admin");
-  });
-
-  it("leaves the public site alone", () => {
+  it("leaves the public site alone — including the teachers' pages", () => {
     for (const path of [
       "/",
       "/faq",
-      "/test",
-      "/test/multilevel/reading/paper-one",
-      "/account",
+      "/staff",
+      "/tests",
+      "/tests/abc123",
+      "/profile",
       "/api/media/abcdefgh.png",
       "/admin/login",
+      // /teach is a student session plus a TeacherRole row, checked in the
+      // pages themselves. The middleware must not try to own it.
+      "/teach",
+      "/teach/review",
+      "/teach/mark/writing",
     ]) {
       expect(areaOf(path), path).toBeNull();
     }
   });
 
   it("is not fooled by trailing slashes or doubled ones", () => {
-    expect(areaOf("/admin/mark/writing/")).toBe("writing-marking");
+    expect(areaOf("/admin/papers/")).toBe("admin");
     expect(areaOf("//admin//papers")).toBe("admin");
   });
 });
 
 describe("homeFor", () => {
-  it("sends each role to its own work", () => {
+  it("sends the owner to Today", () => {
     expect(homeFor("SUPERADMIN")).toBe("/admin");
-    expect(homeFor("WRITING_TEACHER")).toBe("/admin/mark/writing");
-    expect(homeFor("SPEAKING_TEACHER")).toBe("/admin/mark/speaking");
-  });
-
-  it("never sends a role to a path that redirects back to it", () => {
-    // /admin is the owner's Today page, so it is where the owner belongs.
-    // Anybody else landing there is redirected to homeFor(theirRole), and
-    // a role whose home was /admin would bounce between the two until the
-    // browser gave up — which looks exactly like the server being down.
-    for (const role of ALL_ROLES) {
-      if (role === "SUPERADMIN") continue;
-      expect(homeFor(role), role).not.toBe("/admin");
-    }
   });
 
   it("sends every role somewhere it is allowed to be", () => {
@@ -147,36 +95,22 @@ describe("homeFor", () => {
   });
 });
 
-describe("skillOf", () => {
-  it("names the section a teacher marks", () => {
-    expect(skillOf("WRITING_TEACHER")).toBe("writing");
-    expect(skillOf("SPEAKING_TEACHER")).toBe("speaking");
-  });
-
-  it("is null for the super admin, who marks nothing", () => {
-    expect(skillOf("SUPERADMIN")).toBeNull();
-  });
-});
-
 describe("isRole", () => {
-  it("accepts exactly the three roles", () => {
+  it("accepts exactly the one role", () => {
     for (const role of ALL_ROLES) expect(isRole(role)).toBe(true);
-    expect(ALL_ROLES).toHaveLength(3);
+    expect(ALL_ROLES).toHaveLength(1);
+  });
+
+  it("refuses the two retired teacher roles", () => {
+    // Their rows are still in the database and in the audit log, which is
+    // the point of keeping them. A cookie carrying one must still be read
+    // as nobody: that is what stops an old staff session marking again.
+    expect(isRole("WRITING_TEACHER")).toBe(false);
+    expect(isRole("SPEAKING_TEACHER")).toBe(false);
   });
 
   it("rejects anything else, including the old shared-password role", () => {
-    for (const value of [
-      "admin",
-      "ADMIN",
-      "superadmin",
-      "TEACHER",
-      "",
-      null,
-      undefined,
-      0,
-      {},
-      ["SUPERADMIN"],
-    ]) {
+    for (const value of ["admin", "ADMIN", "superadmin", "TEACHER", "", null, undefined, 0, {}, ["SUPERADMIN"]]) {
       expect(isRole(value), JSON.stringify(value)).toBe(false);
     }
   });

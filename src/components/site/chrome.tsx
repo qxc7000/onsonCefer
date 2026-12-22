@@ -79,7 +79,7 @@ export async function SiteFooter() {
           <Link href="/#how" className="text-zinc-600 hover:text-zinc-950">{t.site.footer.how}</Link>
           <Link href="/faq" className="text-zinc-600 hover:text-zinc-950">{t.site.footer.faq}</Link>
           <Link href="/#result" className="text-zinc-600 hover:text-zinc-950">{t.site.footer.results}</Link>
-          <Link href="/admin/login" className="text-zinc-400 hover:text-zinc-950">{t.site.footer.staff}</Link>
+          <Link href="/staff" className="text-zinc-400 hover:text-zinc-950">{t.site.footer.staff}</Link>
         </nav>
       </div>
       <div className="mx-auto max-w-6xl px-6 pb-8 text-xs text-zinc-400">© {new Date().getFullYear()} CeferMock</div>

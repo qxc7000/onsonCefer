@@ -1,4 +1,3 @@
-import type { Role } from "@/generated/prisma";
 import { prisma } from "@/lib/db/client";
 import { record } from "./audit";
 import { normaliseLogin } from "./login-name";
@@ -7,13 +6,13 @@ import { generatePassword, hashPassword, seedPassword, verifyPassword } from "./
 export { loginProblem, normaliseLogin } from "./login-name";
 
 /**
- * Staff accounts. The centre runs with one super admin and at most one
- * teacher per marked section, and only the super admin creates or changes
- * them.
+ * The owner's account, and the staff rows that came before it.
  *
- * Replacing a teacher does not edit the old row: it deactivates it and
- * creates a new one, so the marks the old teacher gave stay attributed to
- * them. Nothing here ever deletes a User.
+ * There is exactly one password login now: the owner's. Teachers sign in
+ * with Telegram and hold a `TeacherRole` (`src/lib/teach/roles.ts`); the
+ * rows that used to carry WRITING_TEACHER and SPEAKING_TEACHER are
+ * deactivated and kept, because the marks they gave are attributed to
+ * them and the audit log names them. Nothing here ever deletes a User.
  */
 
 /**
@@ -34,7 +33,11 @@ export async function authenticate(login: string, password: string) {
   const matches = await verifyPassword(password, hash);
 
   if (!user || !user.active || !matches) return null;
-  return { id: user.id, name: user.name, login: user.login, role: user.role };
+  // There is one password account: the owner's. The two teacher roles are
+  // history kept for the audit log, and a row that still carries one is
+  // refused here as well as being deactivated.
+  if (user.role !== "SUPERADMIN") return null;
+  return { id: user.id, name: user.name, login: user.login, role: "SUPERADMIN" as const };
 }
 
 /**
@@ -81,73 +84,11 @@ export async function seedSuperAdmin(): Promise<{ created: boolean }> {
   return { created: true };
 }
 
-export async function teacherFor(role: Role) {
-  return prisma.user.findFirst({
-    where: { role, active: true },
-    select: { id: true, name: true, login: true, role: true, createdAt: true },
-  });
-}
-
 export async function allStaff() {
   return prisma.user.findMany({
     orderBy: [{ active: "desc" }, { createdAt: "asc" }],
     select: { id: true, name: true, login: true, role: true, active: true, createdAt: true },
   });
-}
-
-/**
- * Creates a teacher, deactivating whoever currently holds the post. Returns
- * the generated password, which is the only time it is ever readable — it is
- * stored hashed and cannot be recovered, only reset.
- */
-export async function replaceTeacher(
-  role: Exclude<Role, "SUPERADMIN">,
-  name: string,
-  login: string,
-  actorId: string,
-): Promise<{ id: string; password: string }> {
-  const password = generatePassword();
-  const passwordHash = await hashPassword(password);
-  const normalised = normaliseLogin(login);
-
-  const created = await prisma.$transaction(async (tx) => {
-    const previous = await tx.user.findMany({
-      where: { role, active: true },
-      select: { id: true, name: true, login: true },
-    });
-    for (const old of previous) {
-      await tx.user.update({ where: { id: old.id }, data: { active: false } });
-      await record(
-        {
-          userId: actorId,
-          action: "user.deactivate",
-          entity: "User",
-          entityId: old.id,
-          before: { name: old.name, login: old.login, active: true },
-          after: { name: old.name, login: old.login, active: false },
-        },
-        tx,
-      );
-    }
-
-    const user = await tx.user.create({
-      data: { name: name.trim(), login: normalised, passwordHash, role, active: true },
-      select: { id: true, name: true, login: true, role: true },
-    });
-    await record(
-      {
-        userId: actorId,
-        action: "user.create",
-        entity: "User",
-        entityId: user.id,
-        after: { name: user.name, login: user.login, role: user.role },
-      },
-      tx,
-    );
-    return user;
-  });
-
-  return { id: created.id, password };
 }
 
 /** Sets a new random password and returns it, shown once. */

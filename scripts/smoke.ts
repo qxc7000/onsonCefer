@@ -68,8 +68,11 @@ function pages(ids: Ids): Page[] {
     { path: "/teach/review", who: ["teacher", "admin"] },
     { path: "/teach/mark/writing", who: ["teacher", "admin"] },
     { path: "/teach/mark/speaking", who: ["teacher", "admin"] },
-    { path: "/teach/mark/listening", who: ["teacher", "admin"] },
-    { path: "/teach/mark/reading", who: ["teacher", "admin"] },
+    // Listening and Reading are marked by the computer against the answer
+    // key, so there is no queue and no screen for them. A 404 is the right
+    // answer and this is here to keep it that way.
+    { path: "/teach/mark/listening", who: ["teacher", "admin"], expect: "404" },
+    { path: "/teach/mark/reading", who: ["teacher", "admin"], expect: "404" },
 
     { path: "/admin", who: ["visitor", "admin"] },
     { path: "/admin/login", who: ["visitor"] },
