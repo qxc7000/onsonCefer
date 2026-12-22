@@ -10,6 +10,7 @@ import { limitSeconds } from "@/lib/centre/progress";
 import type { ExamId, SkillId } from "@/lib/exam/spec";
 import { isExamId, isSkillId, shapeOf, specFor } from "@/lib/exam/spec";
 import { hasErrors } from "@/lib/exam/validate";
+import { archiveWrite, refuseArchived } from "@/lib/admin/archive";
 import { requireSuperAdmin } from "@/lib/admin/auth";
 import { record } from "@/lib/admin/audit";
 import { areaOf, canAccess, homeFor } from "@/lib/admin/roles";
@@ -239,7 +240,8 @@ export async function setForReview(formData: FormData) {
  */
 async function refuseIfArchived(id: string, what: string): Promise<void> {
   const paper = await prisma.paper.findUnique({ where: { id }, select: { archived: true } });
-  if (paper?.archived) throw new Error(`This paper is archived, so it cannot be ${what}. Unarchive it first.`);
+  const refusal = paper ? refuseArchived(paper, what) : null;
+  if (refusal) throw new Error(refusal);
 }
 
 /**
@@ -264,9 +266,7 @@ export async function archivePapers(ids: string[], archived: boolean): Promise<v
     for (const paper of papers) {
       await tx.paper.update({
         where: { id: paper.id },
-        data: archived
-          ? { archived: true, published: false, inUse: false, freeSample: false, forReview: false }
-          : { archived: false },
+        data: archiveWrite(archived),
       });
       await record(
         {
