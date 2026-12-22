@@ -9,16 +9,16 @@ Started 21 December 2026, from commit `a0753e0`.
 | Part | State |
 |---|---|
 | 1. Docs: DESIGN.md, PLAN.md, CLAUDE.md | **done** |
-| 2. The twelve bugs | **done**, except the review list's grouping (item 10), which lands with Part 4 |
-| 3. One kind of teacher | not started |
-| 4. Teachers in the work look | not started |
-| 5. The paper editor in the work look | not started |
-| 6. Cleanup | item 1 (the uncommitted work) **done**; the rest not started |
-| 7. Every page against DESIGN.md | not started |
-| 8. Checks and new tests | not started |
-| 9. Deploy and report | not started |
+| 2. The twelve bugs | **done** |
+| 3. One kind of teacher | **done** |
+| 4. Teachers in the work look | **done** (with item 10 of Part 2) |
+| 5. The paper editor in the work look | **done** |
+| 6. Cleanup | **done** |
+| 7. Every page against DESIGN.md | **done** |
+| 8. Checks and new tests | **done** — 442 tests, lint 0, build and smoke green |
+| 9. Deploy and report | screenshots and the zip done; deploy below |
 
-**Next:** Part 3, one kind of teacher.
+**Next:** nothing in Job 1 but the deploy. Job 2 is the rehearsal.
 
 ---
 
@@ -88,3 +88,49 @@ but is written in Part 2, bug 3.
     which is how to answer this on live in Job 3. Also: `/mytests` was
     advertised in the menu and had no handler — it answered "use the
     buttons". It works now.
+
+
+---
+
+## Parts 3 to 9 — done
+
+**3. One kind of teacher.** A teacher is a Telegram user with a
+`TeacherRole`. The two password roles are deactivated by migration and
+refused by `isRole`; their rows stay, because the marks they gave are
+attributed to them. `/admin/teachers/staff` and `/admin/mark/[section]`
+are gone; marking is `/teach/mark/[section]`, open to the teacher whose
+section it is and to the owner. The footer's Staff sign in goes to
+`/staff`, which asks Teacher or Owner.
+
+**4. Teachers in the work look.** `AdminShell` takes its sidebar as a
+prop, so the owner gets Workspace plus a Teaching group and a teacher
+gets only what they have. `/teach` is a "Your work" page; the review
+list is grouped by mock with Draft/Live badges and a Review button
+(item 10 of Part 2); the marking screen lost its own shell and keeps
+its queue as a column inside the page.
+
+**5. The editor in the work look.** Six files rebuilt from
+`components/admin/ui`; `globals.css` lost 589 lines; the editor moved
+into the `(panel)` group. The exam's own typography — `.ptitle .para
+.plab .ce` — stays: that is the paper, not chrome.
+
+**6. Cleanup.** `src/content/site.ts` deleted; `Submission` and
+`Response` dropped with the route and loader that used them;
+`Paper.archived` with Current/Archived, bulk archive and the rules
+around it; 18 scratch papers archived through the admin on dev; lint
+from 17 warnings to 0; `verify-papers` fixed where it compared a
+Listening script the public loader deliberately drops.
+
+**7. DESIGN.md pass.** Containers, padding, H1 sizes, a duplicated
+eyebrow, three English strings in Uzbek pages, and two empty states
+without an icon. The exam frame and the centre PC stay English, which
+is what PLAN §3.3 asks for — raised in the report rather than decided
+here.
+
+**8. Checks.** 442 tests (was 413), typecheck clean, lint 0, build
+green, `npm run smoke` all fine. New tests for `mockNameOf`,
+`fullDate`, the archive rules and the student queries, every `/teach`
+file checking who is there, and the retired routes being gone.
+
+**9. Screenshots** of every changed page in `docs/audit/after/`, with a
+README saying why "narrow" is 500px and why `/login` has no shot.

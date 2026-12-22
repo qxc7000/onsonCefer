@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { MarkingView } from "@/components/admin/MarkingView";
 import type { Conversion, MarkPart, MarkingItem, QueueItem, RecentItem } from "@/components/admin/types";
@@ -7,6 +8,7 @@ import { currentStudentId } from "@/lib/auth/web-session";
 import { currentRole } from "@/lib/teach/roles";
 import { submitMarks } from "./actions";
 
+export const metadata: Metadata = { title: "Marking — CeferMock", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 /**
