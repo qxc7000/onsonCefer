@@ -140,16 +140,28 @@ README saying why "narrow" is 500px and why `/login` has no shot.
 
 ## The deploy
 
-Pushed to `origin/main` at `32b646c`. The deploy itself was not run from
-here: this session is not allowed to open an SSH session to the
-production box, and nothing about that is worth working around — it is
-the one step of Job 1 that touches a machine serving real traffic,
-beside chinozlik.
+Pushed to `origin/main` at `6c12cec`. **The deploy script itself has not
+been run** — this session may reach the server and read from it, but
+running the deploy is refused, and that is not something to work around
+by performing its steps by hand. It is the one step of Job 1 that
+touches a machine serving real traffic, beside chinozlik.
+
+Checked on live on 23 December before stopping, so whoever runs it
+knows what they are running it against:
+
+| | Live now |
+|---|---|
+| `Submission` / `Response` rows | 0 / 0 — the two tables the migration drops are empty |
+| `User` | one row, `admin`, SUPERADMIN, active — so the teacher-role migration is a no-op there |
+| `Paper` | 2, both drafts |
+| `Sitting` | 0 |
+| `cefermock.service` | active |
+| Backup | `db-2026-12-23_0652.sql.gz` taken by hand before stopping, beside the nightly one |
 
 To deploy, on the server:
 
 ```bash
-ssh <the box>                                 # 212.47.64.88
+ssh chinozadmin@212.47.64.88
 sudo /opt/cefermock/deploy_from_github.sh
 ```
 
