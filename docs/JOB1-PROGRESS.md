@@ -16,9 +16,9 @@ Started 21 December 2026, from commit `a0753e0`.
 | 6. Cleanup | **done** |
 | 7. Every page against DESIGN.md | **done** |
 | 8. Checks and new tests | **done** — 442 tests, lint 0, build and smoke green |
-| 9. Deploy and report | screenshots, zip and push **done**; the deploy itself is the owner's to run |
+| 9. Deploy and report | **done** — `b54513d` is live, smoke green against it |
 
-**Next:** nothing in Job 1 but the deploy. Job 2 is the rehearsal.
+**Next:** Job 1 is finished. Job 2 is the rehearsal on this Mac.
 
 ---
 
@@ -138,52 +138,79 @@ README saying why "narrow" is 500px and why `/login` has no shot.
 
 ---
 
-## The deploy
+## The deploy — done
 
-Pushed to `origin/main` at `6c12cec`. **The deploy script itself has not
-been run** — this session may reach the server and read from it, but
-running the deploy is refused, and that is not something to work around
-by performing its steps by hand. It is the one step of Job 1 that
-touches a machine serving real traffic, beside chinozlik.
+`b54513d` is live at https://cefermock.chinozlik.uz, deployed 23
+December. `cefermock` and `cefermock-bot` are both active, nginx
+reloaded after passing its own config test, and the health check on
+`127.0.0.1:3003` answered OK.
 
-Checked on live on 23 December before stopping, so whoever runs it
-knows what they are running it against:
+A database dump was taken by hand first (`db-2026-12-23_0652.sql.gz`),
+beside the nightly one.
 
-| | Live now |
+**The four migrations, and what they found on live:**
+
+| Migration | What it did |
 |---|---|
-| `Submission` / `Response` rows | 0 / 0 — the two tables the migration drops are empty |
-| `User` | one row, `admin`, SUPERADMIN, active — so the teacher-role migration is a no-op there |
-| `Paper` | 2, both drafts |
-| `Sitting` | 0 |
-| `cefermock.service` | active |
-| Backup | `db-2026-12-23_0652.sql.gz` taken by hand before stopping, beside the nightly one |
+| `paper_mock_name` | added `Paper.mockName`; the two live drafts backfilled to "Multilevel Reading Paper 1" and "TEST PAPER 1" |
+| `setting_bot_pictures` | added `Setting.botPicturesDone`, false |
+| `one_kind_of_teacher` | no-op: the only `User` on live is the owner |
+| `archive_papers_and_drop_submissions` | added `Paper.archived`; dropped `Submission` and `Response`, both empty, both confirmed empty before the deploy |
 
-To deploy, on the server:
+**Checks after it:**
 
-```bash
-ssh chinozadmin@212.47.64.88
-sudo /opt/cefermock/deploy_from_github.sh
+- `npm run smoke -- --base=https://cefermock.chinozlik.uz --visitor` —
+  26 requests, all fine.
+- The retired `/admin` pages are gone from the deployed build
+  (`.next/server/app/admin` holds only `(panel)`, `login` and
+  `papers`). The smoke test no longer claims otherwise in visitor mode:
+  to a visitor the middleware turns every `/admin` path into the login
+  page before routing, so a page that is gone and a page that is merely
+  private answer exactly alike. That check runs with an admin session
+  or not at all.
+
+## The bot menu
+
+It is set, and now provably so. `npm run bot:profile` on the server:
+
+```
+@cefermock_bot
+[default] 5 commands  /start /book /mytests /help /language
+[uz]      5 commands  (same, Uzbek descriptions)
+[en]      5 commands  (same, English descriptions)
 ```
 
-It pulls `main`, runs `prisma migrate deploy`, checks `nginx -t` before
-reloading, and health-checks `127.0.0.1:3003`. Four migrations go with
-this job:
+`getChatMenuButton` returns `{"type":"commands"}` — the ordinary
+commands menu, not a web app.
 
-| Migration | What it does to live |
-|---|---|
-| `paper_mock_name` | adds `Paper.mockName`, backfilled from each title up to the dash |
-| `setting_bot_pictures` | adds `Setting.botPicturesDone`, default false |
-| `one_kind_of_teacher` | deactivates any `User` whose role is not SUPERADMIN. Live has one user, the owner, so this changes nothing there |
-| `archive_papers_and_drop_submissions` | adds `Paper.archived`; drops `Submission` and `Response`, both empty on live |
+**Why the audit said it was empty.** It could not ask Telegram:
+nothing in the codebase read the profile back, so "not registered" was
+an inference from looking at the chat. Two things make that reading
+unsafe. The bot's own log shows no failure on any earlier start — the
+old code caught and logged a refusal, and never logged one — so the
+calls were going through then too. And the list the audit named
+(`/start`, `/help`, `/book`, `/language`) is the one from before
+`/mytests` was added, which suggests it was written from the source
+rather than from the bot.
 
-Afterwards, two things worth doing in the same sitting:
+What was genuinely missing, and still is, is the half Telegram will not
+let code touch: **the userpic and the picture above Start**, both
+BotFather's, both on the owner. They are the item still unticked on the
+setup checklist, and a chat with no picture and no description photo
+looks bare whatever the menu holds.
 
-```bash
-npm run smoke -- --base=https://cefermock.chinozlik.uz --visitor
-npm run bot:profile      # on the server, where the real token is
+Two real faults were found and fixed on the way: the three languages
+were set in one unbroken sequence, so the first call Telegram refused
+would have taken the other two down with it; and `/mytests` was
+advertised in the menu with no handler, so it answered "use the
+buttons". The bot now sets each language on its own, reads its profile
+back at startup and logs what Telegram actually holds:
+
+```
+bot started as @cefermock_bot
+profile (default): 5 commands [/start /book /mytests /help /language], description 209 chars
+profile (uz): 5 commands [...], description 209 chars
+profile (en): 5 commands [...], description 180 chars
 ```
 
-The second is the answer to "why is the bot menu empty" — it prints
-what Telegram actually holds for the default, `uz` and `en`. The bot
-also logs the same thing at startup now, so `journalctl -u cefermock-bot`
-after the restart will say it.
+It tells the admin chat if a command menu ever comes back empty.

@@ -294,13 +294,21 @@ async function main(): Promise<void> {
         }
       }
     }
-    for (const path of GONE) {
-      const who: Who = VISITOR_ONLY ? "visitor" : "admin";
-      const result = await visit(path, who, "en", sessions[who], "404");
-      checked++;
-      if (result.failed) {
-        failures.push(`${path} still answers; it was removed in Job 1`);
-        console.log(`  ✗ ${path} still answers; it was removed in Job 1`);
+    // Only with an admin session. To a visitor the middleware turns every
+    // /admin path into the login page before routing, so a page that is
+    // gone and a page that is merely private answer exactly alike — the
+    // check would fail on live for a reason that has nothing to do with
+    // the pages being gone.
+    if (VISITOR_ONLY) {
+      console.log("  · skipped: the retired /admin pages — a visitor is sent to the login page either way");
+    } else {
+      for (const path of GONE) {
+        const result = await visit(path, "admin", "en", sessions.admin, "404");
+        checked++;
+        if (result.failed) {
+          failures.push(`${path} still answers; it was removed in Job 1`);
+          console.log(`  ✗ ${path} still answers; it was removed in Job 1`);
+        }
       }
     }
   } finally {
