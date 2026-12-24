@@ -53,11 +53,12 @@ type Phase = "ready" | "running" | "transfer" | "done";
 export type CentreFinish = { correct: number; total: number; sheet: AnswerSheet };
 
 function Outcome({ outcome }: { outcome: QuestionResult }) {
+  const t = useT();
   if (outcome.correct) {
     return (
       <p className="mt-1.5 flex items-center gap-1.5 text-[13px] font-medium text-blue-700">
         <Check className="size-3.5" />
-        Correct
+        {t.runner.correctWord}
       </p>
     );
   }
@@ -65,7 +66,7 @@ function Outcome({ outcome }: { outcome: QuestionResult }) {
     <p className="mt-1.5 flex items-start gap-1.5 text-[13px] font-medium text-red-700">
       <X className="mt-0.5 size-3.5 shrink-0" />
       <span>
-        {outcome.givenLabel === undefined ? "Not answered" : `Incorrect (you wrote "${outcome.givenLabel}")`} — correct answer:{" "}
+        {outcome.givenLabel === undefined ? t.runner.notAnswered : t.runner.incorrectYouWrote(outcome.givenLabel)} — {t.runner.correctAnswerIs}{" "}
         {outcome.expectedLabel}
       </span>
     </p>
@@ -321,9 +322,9 @@ export function PaperRunner({
         </span>
         {outcome ? (
           outcome.correct ? (
-            <Check aria-label="correct" className="size-3.5 text-blue-700" />
+            <Check aria-label={t.runner.correct} className="size-3.5 text-blue-700" />
           ) : (
-            <X aria-label={`incorrect, the answer is ${outcome.expectedLabel}`} className="size-3.5 text-red-600" />
+            <X aria-label={t.runner.incorrectAnswerIs(outcome.expectedLabel)} className="size-3.5 text-red-600" />
           )
         ) : null}
       </span>
@@ -629,11 +630,11 @@ export function PaperRunner({
             ) : null
           ) : submitted ? (
             <Link href={sectionPath(paper.exam, paper.skill)} className={backButton}>
-              Back
+              {t.runner.back}
             </Link>
           ) : (
             <button type="button" onClick={() => setConfirming(true)} className={submitButton}>
-              Finish {section.name}
+              {t.runner.finish(section.name)}
             </button>
           )
         }
@@ -652,7 +653,7 @@ export function PaperRunner({
       {result ? (
         <div className="shrink-0 border-b border-zinc-950/[0.06] bg-zinc-50/70 px-5 py-4">
           <p className="flex flex-wrap items-center gap-3 text-lg font-semibold text-zinc-950">
-            {result.score} of {result.total} correct
+            {t.runner.correctOf(result.score, result.total)}
             {result.band ? (
               <span className="rounded-md bg-blue-50 px-2 py-0.5 text-sm font-medium text-blue-700 ring-1 ring-inset ring-blue-600/15">
                 {result.band.label}
@@ -759,7 +760,7 @@ export function PaperRunner({
         onPart={goToPart}
         onQuestion={goToQuestion}
         onFinish={!submitted && !preview ? () => setConfirming(true) : undefined}
-        finishLabel={`Finish ${section.name}`}
+        finishLabel={t.runner.finish(section.name)}
       />
     </div>
   );

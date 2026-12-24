@@ -80,7 +80,7 @@ Decisions:
 
 | # | Journey | Result |
 |---|---|---|
-| 1 | Visitor → sample | **FAIL** — the exam cover is English on an Uzbek page (bug 3). Everything else in the journey works. |
+| 1 | Visitor → sample | **PASS** — after fixing bugs 1 and 3. Landing → sample list → Reading sample → sat it → scored "6 tadan 1 tasi toʻgʻri, Below B1" → Book a test → `/login?next=%2Fbook`. All Uzbek. |
 | 2 | Online student, website | — |
 | 3 | Centre student, bot only | — |
 | 4 | Cash walk-in | — |
@@ -111,7 +111,7 @@ everywhere. 5 new tests in `validate.test.ts`, including that a short paper
 *without* the flag is still refused.
 `/sample` now returns 200 for the first time.
 
-**3. The exam runner is not translated.** Journey 1 is specified at phone
+**3. The exam runner was not translated. FIXED.** Journey 1 is specified at phone
 width in Uzbek. The page chrome, the sample wrapper and the finish card are
 all Uzbek, but the **exam cover itself is English**: "0 minutes for all 1
 parts. Move between parts freely…", "The screen goes fullscreen and the clock
@@ -126,11 +126,34 @@ This breaks the hard rule in CLAUDE.md: every student-facing string lives in
 `dict.ts` in both languages. The `exam:` block that already exists in
 `dict.ts` belongs to the **landing page's** section list, not the runner, so
 there is nowhere for these to go yet — the fix needs a new block plus the
-wiring. Contained: the components already take a dictionary everywhere else.
+wiring. **My first measurement of this was wrong** — I counted `t.` occurrences and
+reported the components "already use a dictionary". Those were `part.`. The
+runner used no dictionary at all, so the job was bigger than I said: about
+fifty strings across the cover, question navigation, hand-in, score screen,
+Speaking and Writing.
+
+Fixed with a `runner` block in `dict.ts` in both languages. `LangProvider`
+already wraps the app, so each component calls `useT()` — nothing had to be
+threaded through. Two defaults in `shell.tsx` could not stay as parameter
+defaults, because a parameter cannot call a hook; `startLabel`,
+`cancelLabel`, `finishLabel` and `confirmLabel` are optional now and fall
+back to the dictionary in the body.
+
+Nothing student-facing is left hard-coded in the five exam components.
+
+**Still English, on purpose:** the band caveat under the score
+(`LR_SCORE_CAVEAT` in `spec.ts`) and the band line. They are a quotation of
+UZBMB's own guidance and live in the spec, not the dictionary. Worth a
+decision later, not changed unasked.
 
 **Not a bug, worth knowing:** with `DEV_TIME_SCALE=30` the cover reads
-"0 minutes", because the Reading sample's 600 s becomes 20 s and the cover
+"0 daqiqa", because the Reading sample's 600 s becomes 20 s and the cover
 prints whole minutes. Correct on live, where the scale is 1.
+
+**Worth a look, not changed:** on `/sample/[id]` the "Namuna tugadi" card
+sits under the live exam the whole time it is being sat, so "the sample is
+over" is on screen while the candidate is still working. It is the designed
+layout — a persistent call to action — but it reads oddly.
 
 **2. Mine, while setting up:** the first settings pass picked the seats field
 by nearby text, hit the address input instead and wrote `6` over

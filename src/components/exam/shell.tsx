@@ -291,7 +291,7 @@ export function ConfirmFinish({
   title,
   text,
   cancelLabel,
-  confirmLabel = "Finish",
+  confirmLabel,
   onCancel,
   onConfirm,
 }: {
@@ -334,7 +334,7 @@ export function ConfirmFinish({
             {cancelLabel ?? t.runner.keepWorking}
           </button>
           <button type="button" onClick={onConfirm} className={cn(submitButton, "flex-1")}>
-            {confirmLabel}
+            {confirmLabel ?? t.runner.finishShort}
           </button>
         </div>
       </div>
@@ -430,7 +430,7 @@ export function QuestionNav({
   onPart,
   onQuestion,
   onFinish,
-  finishLabel = "Finish",
+  finishLabel,
 }: {
   parts: NavPart[];
   current: number;
@@ -504,7 +504,7 @@ export function QuestionNav({
         </button>
         {current === last && onFinish ? (
           <button type="button" onClick={onFinish} className={buttonClass("primary", "md", "shrink-0")}>
-            {finishLabel}
+            {finishLabel ?? t.runner.finishShort}
           </button>
         ) : (
           <button
