@@ -335,7 +335,7 @@ Shared frame (`components/exam`):
 
 Each job is one instruction file. The owner sends it after `/clear`. The agent keeps a progress file, commits per part, deploys at the end, and reports in plain words.
 
-### Job 1: fix and make consistent (`JOB1-README.md`)
+### Job 1: fix and make consistent (`docs/jobs/JOB1-README.md`)
 - CLAUDE.md and DESIGN.md
 - all bugs
 - one kind of teacher

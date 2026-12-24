@@ -31,6 +31,7 @@
     "**/*.mts"
   ],
   "exclude": [
-    "ui-for-designer",
-    "ui-for-designer*","node_modules"]
+    "node_modules",
+    "docs"
+  ]
 }

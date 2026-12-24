@@ -1,0 +1,740 @@
+@import "tailwindcss";
+
+/*
+ * One set of tokens for the whole site. The values are taken from the landing
+ * page template's "cobalt" palette so that moving from the landing page into a
+ * test is not a change of design — only a change of temperature. The exam
+ * screens use the same ink, the same hairlines and the same type; they are
+ * quieter simply because nothing decorative is placed on them.
+ */
+:root {
+  --background: #ffffff;
+  --panel: #ffffff;
+  /* A barely-there wash, for list rows and table headers. */
+  --tint: #f4f7fd;
+  --foreground: #0c0e13;
+  --muted: #686c75;
+  /* Dividers and panel edges. Decorative grouping, so a low ratio is fine. */
+  --line: #e4e7ec;
+  /*
+   * The edge of anything you can type in or click. WCAG wants 3:1 for the
+   * boundary of a UI control, and --line is only 1.24:1 on white — which made
+   * form fields read as barely-there grey smudges. This clears 3:1 against
+   * both the white panel and the tint wash.
+   */
+  --field: #848e9e;
+  /*
+   * The brand accent, matching the landing hero's buttons. It is 15.65:1
+   * behind dark text and 13.85:1 on the navy hero, but only 1.23:1 as text on
+   * white — so it is a FILL ONLY. Never colour text with it.
+   */
+  --accent: #e4f222;
+  /* Text that sits on the accent. */
+  --accent-ink: #0c0e13;
+  --accent-hover: #d9e61f;
+  /*
+   * Link text and focus rings: the same hue family taken dark enough to read,
+   * 7.62:1 on white. This is what the accent cannot do.
+   */
+  --link: #4a5a07;
+  --radius: 8px;
+}
+
+@theme inline {
+  /* Geist, loaded by the root layout, with the platform stack behind it for
+     the moment before it arrives. */
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-background: var(--background);
+  --color-panel: var(--panel);
+  --color-tint: var(--tint);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-hover: var(--accent-hover);
+  --color-link: var(--link);
+  --radius-site: var(--radius);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  /* Geist, via the theme token, so one declaration sets the whole app. */
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  letter-spacing: -0.006em;
+}
+
+/* =========================================================================
+   The admin panel.
+
+   Ported from a design for this panel: zinc neutrals, one blue, red only
+   where something is actually wrong, Inter for the tool and Source Serif
+   for the exam's own words. The candidate site above keeps its own palette
+   and is untouched — only pages under /admin carry the `admin` class.
+
+   light-dark() rather than a media query and a [data-theme] block: the
+   palette is written once and `color-scheme` decides which half applies.
+   ========================================================================= */
+
+html.admin {
+  /* Pinned, not "light dark". Following the OS meant the panel changed
+     colour depending on which machine it was opened from, and half the
+     screens are plain-Tailwind light that cannot follow it anyway. */
+  color-scheme: light;
+
+  --bg: light-dark(#fff, #09090b);
+  --fg: light-dark(#09090b, #fafafa);
+  --mut: light-dark(#71717a, #a1a1aa);
+  --bd: light-dark(#e4e4e7, #27272a);
+  /* One step off the page, for fills inside a control. */
+  --sub: light-dark(#f4f4f5, #18181b);
+  /* The quieter of the two panes. */
+  --panel: light-dark(#fafafa, #0c0c0e);
+  --pri: light-dark(#2563eb, #3b82f6);
+  --pris: light-dark(#eff6ff, #172554);
+  --red: light-dark(#dc2626, #f87171);
+  --reds: light-dark(#fef2f2, #2a1215);
+  /* Amber means "you need to do something", and nothing else. */
+  --amb: light-dark(#b45309, #fbbf24);
+  --ambs: light-dark(#fffbeb, #2a1f05);
+  --sh: 0 1px 2px rgb(0 0 0 / 0.05);
+}
+
+html.admin.admin-dark { color-scheme: dark; }
+
+html.admin body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.5 var(--font-sans);
+  letter-spacing: 0;
+  overflow-x: clip;
+}
+
+html.admin :focus-visible { outline: 2px solid var(--pri); outline-offset: 2px; }
+
+/* ---------------------------------------------------------- controls -- */
+
+.input {
+  display: block;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--bd);
+  border-radius: 6px;
+  background: var(--bg);
+  box-shadow: var(--sh);
+  outline: none;
+  font-size: 14px;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+.input:focus {
+  border-color: var(--pri);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pri) 20%, transparent);
+}
+
+.input::placeholder, .textarea::placeholder { color: var(--mut); }
+.input:disabled, .textarea:disabled { background: var(--sub); color: var(--mut); box-shadow: none; }
+
+.textarea {
+  display: block;
+  width: 100%;
+  min-height: 120px;
+  padding: 8px 10px;
+  border: 1px solid var(--bd);
+  border-radius: 6px;
+  background: var(--bg);
+  box-shadow: var(--sh);
+  outline: none;
+  font-size: 14px;
+  line-height: 1.55;
+  resize: vertical;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+.textarea:focus {
+  border-color: var(--pri);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pri) 20%, transparent);
+}
+
+.select {
+  display: block;
+  width: 100%;
+  height: 34px;
+  padding: 0 30px 0 10px;
+  border: 1px solid var(--bd);
+  border-radius: 6px;
+  background: var(--bg);
+  box-shadow: var(--sh);
+  outline: none;
+  font-size: 14px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+}
+
+.select:focus {
+  border-color: var(--pri);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pri) 20%, transparent);
+}
+
+/* Every control is a label, a control and sometimes a note. */
+.lbl { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; }
+.hint { font-size: 12px; color: var(--mut); margin-top: 5px; }
+.field { margin-bottom: 14px; }
+.field:last-child { margin-bottom: 0; }
+
+/* A wide control beside a narrow one: a sentence and its word limit. */
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 12px; }
+
+.muted { color: var(--mut); }
+.sm { font-size: 12px; }
+.sp { flex: 1; }
+.pw { position: relative; }
+.sep { height: 1px; background: var(--bd); margin: 12px -16px; }
+
+.pop h4 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+.pop .ft { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+.qc > .bd { padding: 16px; }
+.mi .muted { margin-left: auto; font-size: 12px; }
+.issue .badge { flex: none; }
+.issue svg { margin-left: auto; color: var(--mut); }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  transition: background 0.12s;
+}
+
+.btn.pri { background: var(--pri); color: #fff; box-shadow: var(--sh); }
+.btn.pri:hover { background: color-mix(in srgb, var(--pri) 88%, #000); }
+.btn.out { border-color: var(--bd); background: var(--bg); box-shadow: var(--sh); }
+.btn.out:hover { background: var(--sub); }
+.btn.gh:hover { background: var(--sub); }
+.btn.ico { width: 34px; padding: 0; color: var(--mut); }
+.btn.ico:hover { color: var(--fg); }
+.btn.sm { height: 28px; padding: 0 10px; font-size: 12px; }
+.btn.ico.sm { width: 28px; padding: 0; }
+.btn.danger { color: var(--red); }
+.btn.danger:hover { background: var(--reds); }
+.btn:disabled { opacity: 0.5; pointer-events: none; }
+
+/* A segmented control: Edit | Preview. */
+.seg {
+  display: inline-flex;
+  background: var(--sub);
+  border-radius: 7px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.seg button {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mut);
+  white-space: nowrap;
+}
+
+.seg button.on {
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
+}
+
+.seg button:disabled { opacity: 0.4; pointer-events: none; }
+
+/* State, as a word with a dot. Never a tile. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  border: 1px solid var(--bd);
+  color: var(--mut);
+}
+
+.badge i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.b-ip { color: var(--fg); }
+.b-ip i { background: var(--mut); }
+.b-rd {
+  color: var(--pri);
+  border-color: color-mix(in srgb, var(--pri) 35%, transparent);
+  background: var(--pris);
+}
+.b-lv { color: #fff; background: var(--pri); border-color: var(--pri); }
+.b-lv i { background: #fff; }
+
+.card {
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: var(--sh);
+}
+
+.pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: 320px;
+  background: var(--bg);
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.12);
+  z-index: 20;
+  padding: 16px;
+}
+
+.pop.l { left: 0; right: auto; }
+.menu { padding: 4px; width: 240px; }
+
+.mi {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: 5px;
+  text-align: left;
+  font-size: 13px;
+}
+
+.mi:hover { background: var(--sub); }
+
+/* A problem you can click to reach the field it is about. */
+.issue {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border-radius: 6px;
+  text-align: left;
+  font-size: 13px;
+}
+
+.issue:hover { background: var(--sub); }
+
+.bar { width: 72px; height: 6px; border-radius: 999px; background: var(--sub); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--pri); border-radius: inherit; }
+
+/* ------------------------------------------------------------ chrome -- */
+
+.appbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--bd);
+  background: var(--bg);
+}
+
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+
+.logo {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: var(--fg);
+  color: var(--bg);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ----------------------------------------------------------- library -- */
+
+.lib { max-width: 1100px; margin: 0 auto; padding: 32px 24px 60px; }
+.ph { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 20px; }
+.ph h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+
+.resume { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin-bottom: 20px; }
+
+.resume .ri {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--pris);
+  color: var(--pri);
+  display: grid;
+  place-items: center;
+}
+
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+
+.tbl { width: 100%; border-collapse: collapse; }
+
+.tbl th {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mut);
+  text-align: left;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--bd);
+  white-space: nowrap;
+}
+
+.tbl td { padding: 12px 16px; border-bottom: 1px solid var(--bd); vertical-align: middle; }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl tbody tr { cursor: pointer; }
+.tbl tbody tr:hover { background: var(--panel); }
+.tbl .r { text-align: right; }
+
+.tt { font-weight: 500; }
+.tt.u { color: var(--mut); font-weight: 400; }
+
+.pc {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.empty { padding: 48px 16px; text-align: center; color: var(--mut); }
+
+@media (max-width: 760px) {
+  .tbl .hx { display: none; }
+  .lib { padding: 20px 14px; }
+}
+
+/* ------------------------------------------------------------ editor -- */
+
+.crumb { display: flex; align-items: center; gap: 4px; font-size: 14px; }
+.crumb .cl { color: var(--mut); padding: 4px 6px; border-radius: 5px; }
+.crumb .cl:hover { background: var(--sub); color: var(--fg); }
+
+.crumb .ttl {
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 5px;
+  padding: 4px 6px;
+  font-weight: 600;
+  width: 280px;
+  outline: none;
+}
+
+.crumb .ttl:hover { background: var(--sub); }
+.crumb .ttl:focus { background: var(--bg); border-color: var(--pri); }
+
+.progi {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.saved { width: 58px; font-size: 12px; color: var(--mut); }
+
+.ptabs {
+  position: sticky;
+  top: 56px;
+  z-index: 9;
+  display: flex;
+  gap: 2px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--bd);
+  background: var(--bg);
+  overflow-x: auto;
+}
+
+.ptab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mut);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  white-space: nowrap;
+}
+
+.ptab:hover { color: var(--fg); }
+.ptab.on { color: var(--fg); border-color: var(--fg); }
+
+.ptab .ct {
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--sub);
+  font-size: 11px;
+  display: grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.ptab .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--red); }
+
+/* The paper on the left, what the candidate does on the right. */
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  height: calc(100vh - 99px);
+}
+
+.two > section { overflow: auto; }
+.paper { padding: 32px 40px 80px; }
+.side { background: var(--panel); border-left: 1px solid var(--bd); padding: 24px 24px 80px; }
+
+/* ------------------------------------------------- the exam's words --- */
+
+.ptitle {
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  outline: none;
+  font: 600 24px/1.3 var(--font-exam), "Source Serif 4", Georgia, serif;
+  padding: 4px 8px;
+  margin: 0 0 12px -8px;
+}
+
+.ptitle:hover { background: var(--sub); }
+.ptitle:focus { border-color: var(--pri); background: var(--bg); }
+
+.para { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 6px; }
+
+.plab {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-top: 3px;
+  border: 1px dashed var(--bd);
+  border-radius: 6px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 13px;
+  background: transparent;
+  outline: none;
+}
+
+.plab:not(:empty) { border-style: solid; background: var(--sub); }
+.plab:focus { border-color: var(--pri); }
+
+/* Every editable run of the exam's own text. */
+.ce {
+  flex: 1;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  outline: none;
+  font: 16px/1.7 var(--font-exam), "Source Serif 4", Georgia, serif;
+  white-space: pre-wrap;
+  min-height: 2.2em;
+}
+
+.ce:hover { background: var(--panel); }
+.ce:focus { border-color: var(--pri); background: var(--bg); }
+.ce:empty::before { content: attr(data-placeholder); color: var(--mut); }
+
+.sh { display: flex; align-items: center; gap: 8px; margin: 20px 0 10px; }
+.sh h3 { margin: 0; font-size: 13px; font-weight: 600; }
+
+/* --------------------------------------------------------- the files -- */
+
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 24px;
+  border: 1px dashed var(--bd);
+  border-radius: 8px;
+  text-align: center;
+  cursor: pointer;
+  color: var(--mut);
+  font-size: 13px;
+  width: 100%;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.drop:hover, .drop.over { border-color: var(--pri); background: var(--pris); }
+.drop b { color: var(--fg); font-weight: 500; }
+
+.drop .di {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--sub);
+  display: grid;
+  place-items: center;
+  color: var(--fg);
+}
+
+.file { padding: 12px; }
+.file .fr { display: flex; align-items: center; gap: 10px; }
+
+.file .fi {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  background: var(--sub);
+  display: grid;
+  place-items: center;
+}
+
+.file .fn {
+  font-weight: 500;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file audio { width: 100%; margin-top: 10px; height: 36px; }
+.file img { max-width: 100%; border-radius: 6px; margin-top: 10px; display: block; }
+
+/* ----------------------------------------------------- the questions -- */
+
+.qc { margin-bottom: 12px; }
+
+.qc > .hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 10px 16px;
+  border-bottom: 1px solid var(--bd);
+}
+
+.qc > .hd h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.qi { padding: 16px; border-top: 1px solid var(--bd); }
+.qi:first-child { border-top: 0; }
+.qh { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+
+.qn {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+
+.qft { padding: 8px 12px; border-top: 1px solid var(--bd); }
+
+.orow { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+
+.radio {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--bd);
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--bg);
+}
+
+.radio.on { border-color: var(--pri); }
+.radio.on::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--pri); }
+
+.olet { width: 16px; font-size: 13px; font-weight: 600; color: var(--mut); text-align: center; flex: none; }
+
+/* Accepted answers, which are a list and so are edited as chips. */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-height: 34px;
+  padding: 3px 6px;
+  border: 1px solid var(--bd);
+  border-radius: 6px;
+  background: var(--bg);
+  box-shadow: var(--sh);
+}
+
+.tags:focus-within {
+  border-color: var(--pri);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pri) 20%, transparent);
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding: 0 4px 0 8px;
+  border-radius: 4px;
+  background: var(--sub);
+  font-size: 13px;
+}
+
+.tag button { color: var(--mut); display: grid; place-items: center; width: 18px; height: 18px; border-radius: 3px; }
+.tag button:hover { background: var(--bd); color: var(--fg); }
+.tags input { flex: 1 1 120px; border: 0; outline: none; background: transparent; height: 26px; font-size: 14px; }
+
+/* A problem, under the field it is about. */
+.err {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 10px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: var(--reds);
+  color: var(--red);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.err.w { background: var(--sub); color: var(--mut); }
+
+/* ------------------------------------------- writing and speaking --- */
+
+.task { font: 16px/1.65 var(--font-exam), "Source Serif 4", Georgia, serif; min-height: 200px; }
+.wbox { min-height: 340px; }
+.speak { max-width: 640px; margin: 32px auto; padding: 0 20px 80px; }
+.prow { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.prow .pn { width: 22px; text-align: right; font-size: 13px; color: var(--mut); flex: none; }
+
+@media (max-width: 1000px) { .ed-hide { display: none; } }
+
+@media (max-width: 900px) {
+  .two { grid-template-columns: 1fr; height: auto; }
+  .two > section { overflow: visible; }
+  .side { border-left: 0; border-top: 1px solid var(--bd); padding: 16px; }
+  .paper { padding: 24px 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.admin *, html.admin *::before, html.admin *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -36,7 +36,8 @@ Two looks, never mixed (`docs/DESIGN.md` §1).
 | `/tests/[id]/start` `/sit` | sitting a test online |
 | `/sample` `/sample/[id]` | the free sample, real exam screens |
 | `/book` | the four-step booking |
-| `/login` `/profile` `/results/[id]` | Telegram login, account, result |
+| `/login` `/profile` | Telegram login, account |
+| `/results/[id]` | the result page — **being built in Job 2 part 2** |
 | `/centre` | the centre PC: QR login → tickets → runner |
 | `/forbidden`, 404, error | `site/StatusPage` |
 

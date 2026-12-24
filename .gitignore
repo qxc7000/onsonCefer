@@ -60,6 +60,3 @@ next-env.d.ts
 # stops a deploy that would carry them.
 /draft-audio
 
-# the bundle sent to the designer; a copy of src/, not source
-ui-for-designer/
-ui-for-designer*.zip
