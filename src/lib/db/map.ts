@@ -1,3 +1,4 @@
+import { scaled } from "@/lib/exam/dev-time";
 import type { Exam, Skill } from "@/generated/prisma";
 import type { ExamId, SkillId } from "@/lib/exam/spec";
 import type { PartAudio, SpeakingTask, WritingTask } from "@/lib/exam/types";
@@ -78,8 +79,10 @@ export function partExtras(row: SkillColumns): PartExtras {
         ? { for: row.argumentFor, against: row.argumentAgainst }
         : undefined;
     extras.speaking = {
-      prepSeconds: row.prepSeconds ?? 0,
-      speakSeconds: row.speakSeconds ?? 0,
+      // Scaled with everything else, so a rehearsed Speaking part records
+      // for seconds rather than minutes.
+      prepSeconds: scaled(row.prepSeconds ?? 0),
+      speakSeconds: scaled(row.speakSeconds ?? 0),
       // Omitted rather than present-and-empty, so a part with no pictures
       // round-trips back to exactly what was imported.
       ...(row.speakingImageIds.length > 0 ? { imageIds: row.speakingImageIds } : {}),

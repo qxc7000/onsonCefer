@@ -5,7 +5,7 @@ If a session is cleared, read this and carry on from the first **next** below.
 
 ---
 
-## Part 0: setup — **in progress**
+## Part 0: setup — **done**
 
 | Step | State |
 |---|---|
@@ -14,9 +14,9 @@ If a session is cleared, read this and carry on from the first **next** below.
 | Test bot token pasted by the owner | **done** — verified as @cefermock_test_bot (id 9015269851), checked it is *not* the live bot before use |
 | Owner logs in to local admin once | **done** |
 | Dev settings through the admin (card, times, seats) | **done** — card 1111222233334444 / TEST CARD, 10:00+14:00+17:00 every day, 6 seats, prices untouched |
-| Dev content (Mock 1 published + in use, 4 samples published) | next |
-| `DEV_TIME_SCALE` | next |
-| Dev server + bot running, `/start` answers | next |
+| Dev content (Mock 1 published + in use, 4 samples published) | **done** — needed a real bug fixed first, below |
+| `DEV_TIME_SCALE` | **done** — `src/lib/exam/dev-time.ts`, 8 tests, production-proof |
+| Dev server running | **done**. Bot: next, with Owner moment 2 |
 
 Notes:
 - The local token was already a placeholder (`000000…`), so the live bot was
@@ -99,7 +99,22 @@ Decisions:
 
 ## Bugs found
 
-(none yet)
+**1. Free samples could never be published — `/sample` was a 404 everywhere.**
+`validate.ts` already exempts a sample from the exam's part and question
+counts (`if (!paper.sample && …)`), but **neither loader carried `freeSample`
+through to `paper.sample`**, so every sample was judged as a full paper:
+"1 parts — a Multilevel Reading paper has 5." The publish gate refused all
+four, silently, and `sampleList()` needs `published`, so the page 404'd.
+Fixed in `db/admin.ts` (the loader the publish gate validates) and
+`db/papers.ts` (the one students read), so the same paper is the same shape
+everywhere. 5 new tests in `validate.test.ts`, including that a short paper
+*without* the flag is still refused.
+`/sample` now returns 200 for the first time.
+
+**2. Mine, while setting up:** the first settings pass picked the seats field
+by nearby text, hit the address input instead and wrote `6` over
+"Tashkent, Chilonzor". Found by reading the saved row back; restored by
+selecting on the field label.
 
 ## Owner moments
 

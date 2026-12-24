@@ -1,3 +1,4 @@
+import { scaled } from "@/lib/exam/dev-time";
 import { MULTILEVEL, type SkillId } from "@/lib/exam/spec";
 import type { ReadingPaper } from "@/lib/exam/types";
 
@@ -51,7 +52,9 @@ export function newest(a: SectionProgress | null, b: SectionProgress | null): Se
 export function limitSeconds(skill: SkillId): number {
   const s = MULTILEVEL.sections.find((x) => x.id === skill);
   if (!s) return 0;
-  return s.seconds + (s.transferSeconds ?? 0);
+  // scaled() is the only reader of DEV_TIME_SCALE, and returns the number
+  // unchanged in production. See src/lib/exam/dev-time.ts.
+  return scaled(s.seconds + (s.transferSeconds ?? 0));
 }
 
 

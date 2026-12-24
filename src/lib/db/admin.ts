@@ -67,6 +67,10 @@ export function toDomainPaper(row: FullPaper): ReadingPaper {
     ...(row.mockName ? { mockName: row.mockName } : {}),
     summary: row.summary,
     seconds: row.seconds,
+    // Carried through, or the validator holds a deliberately short sample
+    // to the full exam's part and question counts and it can never be
+    // published. validate.ts already knows what to do with it.
+    ...(row.freeSample ? { sample: true } : {}),
     parts: row.parts.map((part) => ({
       part: part.number,
       instruction: part.instruction,

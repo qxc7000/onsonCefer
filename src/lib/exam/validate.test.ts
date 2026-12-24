@@ -987,3 +987,41 @@ describe("a Listening paper with no recordings", () => {
     expect(new Set(where).size).toBe(paper.parts.length);
   });
 });
+
+describe("a free sample", () => {
+  /*
+   * A sample is one short part, deliberately. Before this was carried
+   * through from the database, the validator held it to the full exam's
+   * part and question counts, so every sample failed the publish gate and
+   * /sample was a 404 on every machine.
+   */
+  const sample = (skill: SkillId = "reading"): ReadingPaper => {
+    const full = validPaper("multilevel", skill);
+    return { ...full, sample: true, parts: full.parts.slice(0, 1) };
+  };
+
+  it("is not held to the exam's part count", () => {
+    expect(errors(sample())).not.toContainEqual(expect.stringContaining("parts —"));
+  });
+
+  it("is not held to the exam's question count", () => {
+    expect(errors(sample())).not.toContainEqual(expect.stringContaining("questions —"));
+  });
+
+  it("publishes clean, for every section", () => {
+    for (const skill of ["listening", "reading", "writing", "speaking"] as SkillId[]) {
+      expect(errors(sample(skill))).toEqual([]);
+    }
+  });
+
+  it("is still held to everything else", () => {
+    // The counts are the only exemption. A sample with no title is still
+    // a broken paper.
+    expect(errors({ ...sample(), title: "  " })).toContain("No title.");
+  });
+
+  it("without the flag, a short paper is still refused", () => {
+    const short = { ...validPaper("multilevel", "reading"), parts: validPaper("multilevel", "reading").parts.slice(0, 1) };
+    expect(errors(short).some((m) => m.includes("parts —"))).toBe(true);
+  });
+});

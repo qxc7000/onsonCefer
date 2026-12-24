@@ -1,4 +1,5 @@
 import type { Prisma } from "@/generated/prisma";
+import { scaled } from "@/lib/exam/dev-time";
 import { prisma } from "@/lib/db/client";
 import {
   EXAM_FROM_DB,
@@ -142,7 +143,9 @@ function toPaper(row: PaperRow): ReadingPaper {
     title: row.title,
     ...(row.mockName ? { mockName: row.mockName } : {}),
     summary: row.summary,
-    seconds: row.seconds,
+    // Shortened only when DEV_TIME_SCALE is set outside production.
+    seconds: scaled(row.seconds),
+    ...(row.freeSample ? { sample: true } : {}),
     parts: row.parts.map(toPart),
   };
 }
