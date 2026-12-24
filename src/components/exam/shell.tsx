@@ -381,10 +381,12 @@ export function HandingIn({
         {error ? (
           <>
             <p className="text-base font-semibold text-red-700">{t.runner.notSaved}</p>
-            <p className="mt-2 text-sm text-zinc-500">{error} Don&apos;t close this screen. Tell the desk.</p>
+            <p className="mt-2 text-sm text-zinc-500">
+              {error} {t.runner.dontClose}
+            </p>
             {onRetry ? (
               <button type="button" onClick={onRetry} className={cn(submitButton, "mt-5 w-full")}>
-                Try again
+                {t.runner.tryAgain}
               </button>
             ) : null}
           </>
@@ -395,13 +397,10 @@ export function HandingIn({
             {sub ? <p className="mt-1 text-sm text-zinc-500">{sub}</p> : null}
             {slow ? (
               <>
-                <p className="mt-4 text-sm text-zinc-500">
-                  This is taking longer than it should. Your answers are saved. Don&apos;t close this
-                  screen — try again, and tell the desk if it stays here.
-                </p>
+                <p className="mt-4 text-sm text-zinc-500">{t.runner.takingLonger}</p>
                 {onRetry ? (
                   <button type="button" onClick={onRetry} className={cn(submitButton, "mt-5 w-full")}>
-                    Try again
+                    {t.runner.tryAgain}
                   </button>
                 ) : null}
               </>
@@ -478,7 +477,7 @@ export function QuestionNav({
                     key={n}
                     type="button"
                     onClick={() => onQuestion(n)}
-                    aria-label={`Question ${n}${on ? ", answered" : ""}`}
+                    aria-label={t.runner.questionAria(n, on)}
                     className={cn(
                       "grid size-7 place-items-center rounded-md text-[12px] font-semibold tabular-nums outline-none transition-[background-color,box-shadow,color] duration-150",
                       on ? "bg-zinc-900 text-white" : "bg-white text-zinc-600 ring-1 ring-inset ring-zinc-950/10 hover:ring-zinc-950/25",
@@ -513,7 +512,7 @@ export function QuestionNav({
             disabled={current === last}
             className={buttonClass("primary", "md", "shrink-0")}
           >
-            Next part
+            {t.runner.nextPart}
             <ChevronRight />
           </button>
         )}

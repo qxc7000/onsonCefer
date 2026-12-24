@@ -221,8 +221,12 @@ export function PaperRunner({
       setSaveError(null);
       await centre.onFinish({ correct: graded.score, total: graded.total, sheet });
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : "Your answers did not save.");
+      setSaveError(e instanceof Error ? e.message : t.runner.notSaved);
     }
+    // The dictionary is read when the failure happens, not captured as a
+    // dependency: re-making this callback on a language switch would ripple
+    // into the effects that drive the clock and the recorder.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [centre, paper, sheet]);
   useEffect(() => {
     if (!submitted || !centre || finished.current) return;
@@ -568,7 +572,7 @@ export function PaperRunner({
             onUsed={(n) => setPlays((p) => ({ ...p, [String(part.part)]: n }))}
             seconds={part.audio.seconds}
             locked={phase !== "running"}
-            lockedReason={submitted ? "The paper is over." : "The listening time is over. These minutes are for checking your answers."}
+            lockedReason={submitted ? t.runner.paperOver : t.runner.transferTime}
           />
         </div>
       ) : null}
@@ -619,13 +623,13 @@ export function PaperRunner({
         detail={`Part ${part.part} · ${answeredTotal} of ${allQuestions.length} answered`}
         candidate={candidate}
         remaining={!submitted && !preview ? remaining : null}
-        clockLabel={phase === "transfer" ? "Checking" : undefined}
+        clockLabel={phase === "transfer" ? t.runner.checking : undefined}
         badge={preview ? <PreviewBadge /> : null}
         action={
           preview ? (
             preview.backTo ? (
               <Link href={preview.backTo} target="_top" className={backButton}>
-                {preview.backLabel ?? "Back to paper"}
+                {preview.backLabel ?? t.runner.backToPaper}
               </Link>
             ) : null
           ) : submitted ? (
@@ -725,7 +729,7 @@ export function PaperRunner({
 
                 {rightQuestions.length === 0 && !result ? (
                   <p className="rounded-xl bg-white px-5 py-4 text-sm text-zinc-500 ring-1 ring-zinc-950/[0.08]">
-                    Write your answers in the gaps in the text.
+                    {t.runner.writeInGaps}
                   </p>
                 ) : null}
               </div>

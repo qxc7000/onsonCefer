@@ -81,7 +81,7 @@ Decisions:
 | # | Journey | Result |
 |---|---|---|
 | 1 | Visitor → sample | **PASS** — after fixing bugs 1 and 3. Landing → sample list → Reading sample → sat it → scored "6 tadan 1 tasi toʻgʻri, Below B1" → Book a test → `/login?next=%2Fbook`. All Uzbek. |
-| 2 | Online student, website | — |
+| 2 | Online student, website | **in progress** — booked, paid, confirmed, ✅ sent; the sitting found bug 4 |
 | 3 | Centre student, bot only | — |
 | 4 | Cash walk-in | — |
 | 5 | Rejected payment | — |
@@ -155,17 +155,96 @@ sits under the live exam the whole time it is being sat, so "the sample is
 over" is on screen while the candidate is still working. It is the designed
 layout — a persistent call to action — but it reads oddly.
 
+**4. The exam screens were still half in English. FIXED.** Journey 2 is sat in
+Uzbek. The cover and the navigation were translated in bug 3, but five more
+screens a candidate looks at for the whole exam were not:
+
+- `AudioPart` — the whole recording panel: "Recording", "Playing",
+  "Finished", "Plays twice · 2 left", "Press play when you are ready. It
+  plays straight through.", "As in the exam, it cannot be played again.",
+  both of its error messages and both aria-labels.
+- `SpeakerTest` — "Test headphones" and the two lines under it.
+- `SpeakingCentre` — the microphone check ("Microphone check", "We can hear
+  you", "Say your name out loud"), "Question 3 of 8", "Recording", "I've
+  finished early", "Question 2 saved", "3 questions left", "Next question",
+  "For"/"Against", every "Tell the desk" error.
+- `WritingAtHome` — "Time's up. Upload photos of your pages.", the
+  instructions under it, "Late", "Page 2", "Add a page", "Hand in 2 pages",
+  and the line about using a phone.
+- `shell.tsx` and `PaperRunner` — "Next part" (while `runner.nextPart`
+  already existed and was used by nothing), "Try again" twice, the slow
+  hand-in paragraph, "Write your answers in the gaps in the text.", the
+  locked-audio reasons and the "Checking" clock label.
+
+About 60 strings, now in the `runner` block of `dict.ts` in both languages.
+Where adding the dictionary to a hook's dependencies would have re-made a
+callback that drives the clock or the recorder, the dependency list is left
+alone with the reason written above it — a language switch must never cost a
+candidate a take.
+
+**The test that stops it coming back a third time:**
+`src/lib/i18n/no-english-in-exam.test.ts` reads the nine screens a candidate
+sees and fails on an English sentence written into the markup, into a prop
+that is shown or read out, or into an error. It is what found "Next part",
+"Try again" and "Write your answers in the gaps in the text." after I thought
+I was finished.
+
+**5. Rehearsal screenshots were being committed.** The job file says they are
+gitignored, because from journey 2 on they carry a real name, a phone number
+and a payment screenshot. Journey 1's seven files were tracked instead.
+`/docs/rehearsal` is now in `.gitignore` and the seven are untracked. They
+were a logged-out visitor's screens, so nothing personal reached the history.
+
 **2. Mine, while setting up:** the first settings pass picked the seats field
 by nearby text, hit the address input instead and wrote `6` over
 "Tashkent, Chilonzor". Found by reading the saved row back; restored by
 selecting on the field label.
+
+## Journey 2, step by step
+
+| Step | Result |
+|---|---|
+| QR login on the phone (Owner moment 2) | **PASS** — scanned, "Ha, kirish", landed back on `/book` |
+| `/book` → Full mock → online → details | **PASS** |
+| Screenshot uploaded with the no-refund tick | **PASS** — booking `57JXSM`, status CHECKING |
+| Admin **Confirm** | **PASS** — CONFIRMED, ✅ sent to the student with **Open the test** |
+| Start → Listening | found bug 4; re-run after the fix |
+| Reading, Writing, Speaking | next |
+| Reload mid-section | next |
+| Teacher marks W + S, blind | next |
+| Result released → result page | next |
+
+Notes from the run:
+
+- **The owner's Telegram is 5995272629, not the 8858978653 in the job file.**
+  The student side is fine — that is the account that scanned the QR. But
+  `ADMIN_CHAT_ID=8858978653` fails with `chat not found`, so **"🔔 New payment
+  to check" never arrives**. Either that second account has never pressed
+  Start in @cefermock_test_bot, or the number is wrong. Live has the same
+  setting, so the owner may not be getting these alerts there either. Asked at
+  Owner moment 3.
+- **The admin session from Part 0 was gone.** Logged in again with the
+  `ADMIN_PASSWORD` already in `.env`, read by the script and never printed.
+- **Step 3 of booking blocks on a one-word name.** The full name needs two
+  words, and "Continue" simply stays grey with nothing said. The hint above
+  the field ("write it as in your document") is the only clue. Not changed —
+  worth a decision later.
+- **On dev, bot buttons point at the live site.** `SITE_URL` is unset, so
+  "Open the test" in the ✅ message opens cefermock.chinozlik.uz. That is
+  right for the rehearsal: Telegram will not accept a localhost button at all.
+- **The test number on the booking is 90 123 45 67**, dev data, not the
+  owner's.
+- `DEV_TIME_SCALE=30` shortens the Listening clock to 90 seconds while the
+  recording is 2:13 — the clock cannot hold two plays. The recording is sped
+  up in the browser for the rehearsal instead; the counter, the missing seek
+  bar and the two-play limit are all still exercised honestly.
 
 ## Owner moments
 
 | # | What | State |
 |---|---|---|
 | 1 | Test bot token + log in to local admin | **done** |
-| 2 | QR login on the phone (journey 2) | **next** — bot is running as @cefermock_test_bot |
+| 2 | QR login on the phone (journey 2) | **done** |
 | 3 | Book in the bot on the phone (journey 3) | not yet |
 | 4 | QR login at `/centre` (journey 3) | not yet |
 | 5 | One screenshot of the test bot chat | not yet |

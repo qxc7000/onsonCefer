@@ -54,6 +54,10 @@ next-env.d.ts
 # Uploaded audio and images
 /media
 
+# Rehearsal screenshots (Job 2). They show real names, phone numbers and
+# payment screenshots, so they stay on the machine that made them.
+/docs/rehearsal
+
 # Draft Listening audio made with this Mac's built-in voices. Apple licenses
 # them for personal, non-commercial use only, so these never leave the
 # machine: never committed, never deployed. ops/check-no-draft-audio.sh

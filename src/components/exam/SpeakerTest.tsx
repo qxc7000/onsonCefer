@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Volume2 } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * Lets the candidate confirm they can hear before the clock starts.
@@ -11,6 +12,7 @@ import { Volume2 } from "lucide-react";
  * Same behaviour as before; restyled.
  */
 export function SpeakerTest() {
+  const t = useT();
   const [state, setState] = useState<"idle" | "playing" | "unsupported">("idle");
   const contextRef = useRef<AudioContext | null>(null);
 
@@ -48,12 +50,12 @@ export function SpeakerTest() {
         className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-white px-3 text-sm font-medium text-zinc-900 shadow-[0_1px_2px_rgb(15_23_42/0.05)] ring-1 ring-zinc-950/10 transition-colors hover:bg-zinc-50 disabled:text-zinc-400"
       >
         <Volume2 className="size-4" />
-        {state === "playing" ? "Playing…" : "Test headphones"}
+        {state === "playing" ? t.runner.tonePlaying : t.runner.testHeadphones}
       </button>
       <p className="text-[13px] leading-snug text-zinc-500">
         {state === "unsupported"
-          ? "This browser can't play the test tone. Tell the desk before you start."
-          : "You should hear a short tone. If not, tell the desk now — the recordings can't be replayed."}
+          ? t.runner.toneUnsupported
+          : t.runner.toneHint}
       </p>
     </div>
   );

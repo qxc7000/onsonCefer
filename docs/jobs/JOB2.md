@@ -7,6 +7,7 @@
 - Keep `docs/JOB2-PROGRESS.md` updated after every part (done / in progress / next). If the session is cleared, the owner will say "Continue docs/jobs/JOB2.md". Read the progress file and carry on.
 - **Commit after every part.** Deploy only in Part 6.
 - The owner is needed only at the **Owner moments** below. Collect what you need and ask for it in one go at each moment, with exact steps in short plain words. Don't ask anything else.
+- **Don't stop to report between steps.** Keep working until an Owner moment, a real blocker, or the end of the job. Notes go in the progress file; the owner reads only the final report.
 
 **Decided, don't ask:**
 - Rehearse on the dev server with the **test bot**, never @cefermock_bot.
@@ -17,7 +18,7 @@
 
 ## Part 0: setup (Owner moment 1)
 
-1. **Test bot only.** The local `.env` must point at the test bot (@onsoncefer_test_bot, or a new test bot the owner makes). Never @cefermock_bot: two processes polling one token steal each other's messages, and the live bot would break.
+1. **Test bot only.** The local `.env` must point at the test bot (@cefermock_test_bot). Never @cefermock_bot: two processes polling one token steal each other's messages, and the live bot would break.
    - Ask the owner to get the test bot's token in @BotFather: `/mybots` → the test bot → **API Token** → copy.
    - Open `.env` for him with `open -e .env`, and tell him exactly which line to paste it on (`TELEGRAM_BOT_TOKEN=`). Set `TELEGRAM_BOT_USERNAME` yourself.
    - **Never print, log or echo the token**, and don't read it back.

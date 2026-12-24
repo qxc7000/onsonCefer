@@ -177,7 +177,7 @@ export function SpeakingCentre({
 
   const part = paper.parts[index];
   const shape = shapes[index];
-  const stageLabel = shape ? `Part ${shape.stage}` : `Part ${part?.part}`;
+  const stageLabel = t.runner.partN(shape ? shape.stage : (part?.part ?? 1));
 
   const meter = useMicLevel(stream, stage === "check" || stage === "speaking");
 
@@ -191,7 +191,7 @@ export function SpeakingCentre({
   const askForMic = useCallback(async (): Promise<boolean> => {
     if (streamRef.current) return true;
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-      setMicError("This browser can't record. Tell the desk.");
+      setMicError(t.runner.micNoRecord);
       return false;
     }
     try {
@@ -200,9 +200,13 @@ export function SpeakingCentre({
       setMicError(null);
       return true;
     } catch {
-      setMicError("The microphone was blocked. Tell the desk.");
+      setMicError(t.runner.micBlocked);
       return false;
     }
+    // The dictionary is read when the failure happens, not captured as a
+    // dependency: re-making this callback on a language switch would ripple
+    // into the effects that drive the clock and the recorder.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /** Upload the pending take, up to 3 attempts. */
@@ -227,7 +231,7 @@ export function SpeakingCentre({
           try {
             await onFinish();
           } catch {
-            setMicError("All answers are saved, but finishing failed. Tell the desk.");
+            setMicError(t.runner.savedNotFinished);
           }
         } else {
           setStage("between");
@@ -238,12 +242,16 @@ export function SpeakingCentre({
       }
     }
     setStage("failed");
+    // The dictionary is read when the failure happens, not captured as a
+    // dependency: re-making this callback on a language switch would ripple
+    // into the effects that drive the clock and the recorder.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uploadPart, onFinish, index, total, releaseMic]);
 
   const startRecording = useCallback(() => {
     const current = streamRef.current;
     if (!current) {
-      setMicError("The microphone is no longer available. Tell the desk.");
+      setMicError(t.runner.micGone);
       return;
     }
     chunksRef.current = [];
@@ -261,6 +269,10 @@ export function SpeakingCentre({
       void store();
     });
     recorder.start();
+    // The dictionary is read when the failure happens, not captured as a
+    // dependency: re-making this callback on a language switch would ripple
+    // into the effects that drive the clock and the recorder.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paper.parts, index, store]);
 
   const stopRecording = useCallback(() => {
@@ -337,10 +349,10 @@ export function SpeakingCentre({
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-zinc-900">
-                  {!checking ? "Microphone check" : meter.heard ? "We can hear you" : "Say your name out loud"}
+                  {!checking ? t.runner.micCheck : meter.heard ? t.runner.micHeard : t.runner.micSayName}
                 </p>
                 <p className="text-[13px] text-zinc-500">
-                  {!checking ? "Allow the microphone, then say something." : meter.heard ? "The microphone works." : "The bar should move."}
+                  {!checking ? t.runner.micAllowThen : meter.heard ? t.runner.micWorks : t.runner.micBarMoves}
                 </p>
               </div>
               {checking ? (
@@ -365,7 +377,7 @@ export function SpeakingCentre({
             begin(0);
           }
         }}
-        note={!checking ? "Your browser will ask to use the microphone. Press Allow." : "Question 1 starts as soon as you press the button."}
+        note={!checking ? t.runner.micWillAsk : t.runner.micQ1Starts}
       />
     );
   }
@@ -384,10 +396,10 @@ export function SpeakingCentre({
     <div className="flex min-h-dvh flex-col bg-zinc-50/60 font-sans text-zinc-900 antialiased">
       <ExamBar
         section="Speaking"
-        detail={`Question ${index + 1} of ${total}`}
+        detail={t.runner.questionOf(index + 1, total)}
         candidate={candidate}
         action={
-          <div className="flex items-center gap-1" aria-label={`Question ${index + 1} of ${total}`}>
+          <div className="flex items-center gap-1" aria-label={t.runner.questionOf(index + 1, total)}>
             {paper.parts.map((p, i) => (
               <span
                 key={p.part}
@@ -406,7 +418,7 @@ export function SpeakingCentre({
         <div>
           <div className="mb-3 flex items-center gap-2">
             <span className="rounded-md bg-zinc-950 px-2 py-0.5 text-xs font-semibold text-white">{stageLabel}</span>
-            <span className="text-[13px] text-zinc-500">Question {index + 1}</span>
+            <span className="text-[13px] text-zinc-500">{t.runner.questionN(index + 1)}</span>
           </div>
           {part.instruction ? <p className="text-sm font-medium text-zinc-600">{part.instruction}</p> : null}
           {part.passage.title ? (
@@ -427,7 +439,7 @@ export function SpeakingCentre({
                 <img
                   key={`${id}-${i}`}
                   src={`/api/media/${id}`}
-                  alt={`Picture ${i + 1}`}
+                  alt={t.runner.pictureN(i + 1)}
                   className="aspect-[4/3] w-full rounded-xl object-cover ring-1 ring-zinc-950/10"
                 />
               ))}
@@ -438,7 +450,7 @@ export function SpeakingCentre({
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               {(["for", "against"] as const).map((side) => (
                 <div key={side} className="rounded-xl bg-white p-4 ring-1 ring-zinc-950/[0.08]">
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">{side === "for" ? "For" : "Against"}</p>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">{side === "for" ? t.runner.argFor : t.runner.argAgainst}</p>
                   <ul className={cn(examText, "list-disc space-y-1 pl-5 text-[16px] text-zinc-900")}>
                     {argument[side].map((point, i) => (
                       <li key={i}>{point}</li>
@@ -468,7 +480,7 @@ export function SpeakingCentre({
                     <span className="absolute inline-flex size-full animate-ping rounded-full bg-red-400 opacity-60" />
                     <span className="relative inline-flex size-2.5 rounded-full bg-red-600" />
                   </span>
-                  Recording
+                  {t.runner.recordingNow}
                 </p>
                 <div className="mt-4">
                   <RingTimer seconds={seconds} total={speakTotal} tone="red" />
@@ -477,7 +489,7 @@ export function SpeakingCentre({
                   <LevelMeter bars={meter.bars} tone="red" />
                 </div>
                 <button type="button" onClick={stopRecording} className={cn(backButton, "mt-5 w-full")}>
-                  I&apos;ve finished early
+                  {t.runner.finishedEarly}
                 </button>
               </div>
             ) : stage === "uploading" ? (
@@ -491,7 +503,7 @@ export function SpeakingCentre({
                 <p className="mt-2 text-base font-semibold text-red-700">{t.runner.answerNotSaved}</p>
                 <p className="mt-1 text-sm text-red-700/80">{t.runner.keepScreenOpen}</p>
                 <button type="button" onClick={() => void store()} className={cn(submitButton, "mt-4 w-full")}>
-                  Try again
+                  {t.runner.tryAgain}
                 </button>
               </div>
             ) : (
@@ -499,13 +511,11 @@ export function SpeakingCentre({
                 <span className="mx-auto grid size-11 place-items-center rounded-full bg-zinc-900 text-white">
                   <Check className="size-5" />
                 </span>
-                <p className="mt-3 text-base font-semibold text-zinc-950">Question {index + 1} saved</p>
-                <p className="mt-1 text-sm text-zinc-500">
-                  {total - index - 1} question{total - index - 1 === 1 ? "" : "s"} left
-                </p>
+                <p className="mt-3 text-base font-semibold text-zinc-950">{t.runner.questionSaved(index + 1)}</p>
+                <p className="mt-1 text-sm text-zinc-500">{t.runner.questionsLeft(total - index - 1)}</p>
                 <button type="button" onClick={() => begin(index + 1)} className={buttonClass("primary", "xl", "mt-5 w-full")}>
                   <Mic />
-                  Next question
+                  {t.runner.nextQuestion}
                 </button>
               </div>
             )}

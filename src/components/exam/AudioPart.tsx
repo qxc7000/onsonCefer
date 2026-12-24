@@ -80,7 +80,7 @@ export function AudioPart({
         return next;
       });
     };
-    const onError = () => setError("The recording did not load. Tell the desk.");
+    const onError = () => setError(t.runner.audioFailed);
     element.addEventListener("timeupdate", onTime);
     element.addEventListener("loadedmetadata", onMeta);
     element.addEventListener("ended", onEnd);
@@ -91,6 +91,10 @@ export function AudioPart({
       element.removeEventListener("ended", onEnd);
       element.removeEventListener("error", onError);
     };
+    // The dictionary is deliberately not a dependency: re-attaching these
+    // listeners restarts playback, and a language switch must never cost a
+    // candidate a listen. The two messages are read when they are needed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // The clock running out mid-recording stops it, as the room would fall quiet.
@@ -111,7 +115,10 @@ export function AudioPart({
     void element
       .play()
       .then(() => setPlaying(true))
-      .catch(() => setError("The browser would not start the recording. Press play again."));
+      .catch(() => setError(t.runner.audioWontPlay));
+    // Same reason as above: `play` is handed to a button, not re-made when
+    // the language changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [disabled]);
 
   const remaining = Math.max(0, length - at);
@@ -127,7 +134,7 @@ export function AudioPart({
           type="button"
           onClick={play}
           disabled={disabled || playing}
-          aria-label={playing ? "Playing" : "Play the recording for this part"}
+          aria-label={playing ? t.runner.audioPlaying : t.runner.audioPlay}
           className={cn(
             "grid size-12 shrink-0 place-items-center rounded-full outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-blue-500/40",
             playing
@@ -143,10 +150,10 @@ export function AudioPart({
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-sm font-medium text-zinc-950">
-              {playing ? "Playing" : spent ? "Finished" : "Recording"}
+              {playing ? t.runner.audioPlaying : spent ? t.runner.audioFinished : t.runner.audioRecording}
             </span>
             <span className="text-xs tabular-nums text-zinc-500">
-              {playing ? `${formatClock(remaining)} left` : length > 0 ? formatClock(length) : ""}
+              {playing ? t.runner.audioLeft(formatClock(remaining)) : length > 0 ? formatClock(length) : ""}
             </span>
           </div>
           <div
@@ -159,12 +166,15 @@ export function AudioPart({
           >
             <div className="h-full rounded-full bg-blue-600 transition-[width] duration-200" style={{ width: `${progress}%` }} />
           </div>
-          <div className="mt-2 flex items-center gap-1.5" aria-label={`${played} of ${plays} plays used`}>
+          <div className="mt-2 flex items-center gap-1.5" aria-label={t.runner.audioUsed(played, plays)}>
             {Array.from({ length: plays }, (_, i) => (
               <span key={i} className={cn("h-1 w-5 rounded-full", i < played ? "bg-zinc-300" : "bg-blue-600")} />
             ))}
             <span className="ml-1 text-xs text-zinc-500">
-              {plays === 1 ? "Plays once" : plays === 2 ? "Plays twice" : `Plays ${plays} times`} · {Math.max(0, plays - played)} left
+              {t.runner.audioPlaysLeft(
+                plays === 1 ? t.runner.playsOnce : plays === 2 ? t.runner.playsTwice : t.runner.playsTimes(plays),
+                Math.max(0, plays - played),
+              )}
             </span>
           </div>
         </div>
@@ -174,12 +184,12 @@ export function AudioPart({
         {error
           ? error
           : locked
-            ? (lockedReason ?? "The listening part of the paper is over.")
+            ? (lockedReason ?? t.runner.audioOver)
             : spent
-              ? "As in the exam, it cannot be played again."
+              ? t.runner.audioSpent
               : playing
-                ? "Answer as you listen. There is no way to pause or rewind."
-                : "Press play when you are ready. It plays straight through."}
+                ? t.runner.audioWhilePlaying
+                : t.runner.audioPressPlay}
       </p>
     </div>
   );

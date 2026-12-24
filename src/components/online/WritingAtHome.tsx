@@ -74,9 +74,13 @@ export function WritingAtHome({
       await onUpload(pages.map((p) => p.file));
       setStage("done");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The photos did not upload.");
+      setError(e instanceof Error ? e.message : t.runner.photosFailed);
       setStage("upload");
     }
+    // The dictionary is read when the failure happens, not captured as a
+    // dependency: re-making this callback on a language switch would ripple
+    // into the effects that drive the clock and the recorder.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onUpload, pages]);
 
   if (stage === "write") {
@@ -94,7 +98,7 @@ export function WritingAtHome({
     );
   }
 
-  if (stage === "sending") return <HandingIn title="Uploading your pages…" sub={`${pages.length} photo${pages.length === 1 ? "" : "s"}`} />;
+  if (stage === "sending") return <HandingIn title={t.runner.uploadingPages} sub={t.runner.photosCount(pages.length)} />;
 
   if (stage === "done") {
     return (
@@ -117,15 +121,14 @@ export function WritingAtHome({
   const late = left === 0;
   return (
     <div className="flex min-h-dvh flex-col bg-zinc-50/60 font-sans text-zinc-900 antialiased">
-      <ExamBar section="Writing" detail="Upload your pages" candidate={candidate} />
+      <ExamBar section="Writing" detail={t.runner.uploadPages} candidate={candidate} />
       <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-8">
         <div className="ui-rise rounded-2xl bg-white p-6 shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/[0.08]">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-[19px] font-semibold tracking-[-0.01em] text-zinc-950">Time&apos;s up. Upload photos of your pages.</p>
+              <p className="text-[19px] font-semibold tracking-[-0.01em] text-zinc-950">{t.runner.uploadTitle}</p>
               <p className="mt-1.5 max-w-lg text-sm leading-relaxed text-zinc-500">
-                One photo per page, in order, flat and in good light. Your name must be readable on every page. Don&apos;t change anything you
-                wrote.
+                {t.runner.uploadHow}
               </p>
             </div>
             <span
@@ -134,7 +137,7 @@ export function WritingAtHome({
                 late ? "bg-red-50 text-red-700 ring-red-600/20" : "bg-white text-zinc-950 ring-zinc-950/10",
               )}
             >
-              {late ? "Late" : formatClock(left)}
+              {late ? t.runner.late : formatClock(left)}
             </span>
           </div>
 
@@ -155,13 +158,13 @@ export function WritingAtHome({
             {pages.map((p, i) => (
               <figure key={p.url} className="group relative overflow-hidden rounded-lg bg-zinc-100 ring-1 ring-zinc-950/10">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a local preview, not a served asset */}
-                <img src={p.url} alt={`Page ${i + 1}`} className="aspect-[3/4] w-full object-cover" />
+                <img src={p.url} alt={t.runner.pageN(i + 1)} className="aspect-[3/4] w-full object-cover" />
                 <figcaption className="absolute left-1.5 top-1.5 rounded-md bg-zinc-950/80 px-1.5 py-0.5 text-[11px] font-semibold text-white">
-                  Page {i + 1}
+                  {t.runner.pageN(i + 1)}
                 </figcaption>
                 <button
                   type="button"
-                  aria-label={`Remove page ${i + 1}`}
+                  aria-label={t.runner.removePage(i + 1)}
                   onClick={() => {
                     URL.revokeObjectURL(p.url);
                     setPages((prev) => prev.filter((x) => x !== p));
@@ -179,7 +182,7 @@ export function WritingAtHome({
             >
               <span className="flex flex-col items-center gap-1.5 text-[13px] font-medium">
                 {pages.length ? <ImagePlus className="size-5" /> : <Camera className="size-5" />}
-                {pages.length ? "Add a page" : "Take or choose photos"}
+                {pages.length ? t.runner.addPage : t.runner.takePhotos}
               </span>
             </button>
           </div>
@@ -187,10 +190,10 @@ export function WritingAtHome({
           {error ? <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-inset ring-red-600/15">{error}</p> : null}
 
           <button type="button" disabled={pages.length === 0} onClick={() => void send()} className={buttonClass("primary", "xl", "mt-6 w-full")}>
-            Hand in {pages.length ? `${pages.length} page${pages.length === 1 ? "" : "s"}` : "my pages"}
+            {t.runner.handInPages(pages.length)}
           </button>
           <p className="mt-3 text-center text-[13px] text-zinc-500">
-            On a computer? Open this page on your phone (same Telegram login) to take the photos.
+            {t.runner.openOnPhone}
           </p>
         </div>
       </main>
