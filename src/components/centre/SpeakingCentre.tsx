@@ -13,7 +13,7 @@ import { type MutableRefObject, useCallback, useEffect, useMemo, useRef, useStat
 import { Check, Loader2, Mic, MicOff } from "lucide-react";
 import { cn } from "@/components/admin/ui";
 import { buttonClass } from "@/components/ui/button-styles";
-import { ExamBar, ExamCover, HandingIn, backButton, examText, formatClock, spellDuration, submitButton } from "@/components/exam/shell";
+import { ExamBar, ExamCover, HandingIn, backButton, examText, formatClock, submitButton } from "@/components/exam/shell";
 import { sectionOf, specFor } from "@/lib/exam/spec";
 import type { ReadingPaper } from "@/lib/exam/types";
 import { useT } from "@/lib/i18n/client";
@@ -332,7 +332,7 @@ export function SpeakingCentre({
         candidate={candidate}
         rows={[
           { label: t.runner.questions, value: String(total) },
-          { label: t.runner.speakingTime, value: spellDuration(spoken) },
+          { label: t.runner.speakingTime, value: t.runner.duration(spoken) },
           { label: t.runner.order, value: t.runner.oneByOne },
         ]}
         blurb={t.runner.speakingBlurb}

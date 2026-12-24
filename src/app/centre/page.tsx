@@ -1,6 +1,7 @@
 // The centre PCs open this page and leave it open all day.
 import { cookies } from "next/headers";
 import { CentreFlow } from "@/components/centre/CentreFlow";
+import { limitSeconds } from "@/lib/centre/progress";
 import { resumeFor } from "@/lib/centre/resume";
 import { readStudentToken, studentCookie } from "@/lib/centre/session";
 import {
@@ -40,8 +41,19 @@ export default async function CentrePage() {
   // desk marked a moment ago is already here when the screen draws.
   const tickets = session ? await myTickets() : [];
 
+  // The clock each section is given, read here because only the server may
+  // read DEV_TIME_SCALE. The browser spends this budget; it never works one
+  // out of its own.
+  const limits = {
+    listening: limitSeconds("listening"),
+    reading: limitSeconds("reading"),
+    writing: limitSeconds("writing"),
+    speaking: limitSeconds("speaking"),
+  };
+
   return (
     <CentreFlow
+      limits={limits}
       initialTickets={tickets}
       initialStudent={initialStudent}
       resume={resume}

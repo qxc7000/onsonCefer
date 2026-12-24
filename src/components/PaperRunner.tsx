@@ -21,6 +21,7 @@ import {
   submitButton,
 } from "@/components/exam/shell";
 import { type AnswerSheet, type QuestionResult, gradePaper } from "@/lib/exam/grade";
+import { openingClock } from "@/lib/exam/clock";
 import { sectionPath } from "@/lib/exam/paths";
 import { shapeOf, specFor } from "@/lib/exam/spec";
 import {
@@ -82,6 +83,7 @@ export function PaperRunner({
   centre,
   candidate,
   resume,
+  totalSeconds,
   catchUp,
   onProgress,
 }: {
@@ -113,6 +115,13 @@ export function PaperRunner({
     partIndex: number;
   };
   /**
+   * The whole section as the server reckons it, transfer window included.
+   * Given wherever the clock is real, so the browser spends the server's
+   * budget rather than one of its own. Left out in previews and the free
+   * sample, where nothing is being timed against a sitting.
+   */
+  totalSeconds?: number;
+  /**
    * The browser's own copy, which can be newer than the server's. Arrives
    * after mount, because reading localStorage during render would make the
    * server and the browser paint different things.
@@ -126,11 +135,17 @@ export function PaperRunner({
   const spec = useMemo(() => specFor(paper.exam), [paper.exam]);
   const section = useMemo(() => shapeOf(spec, paper.skill), [spec, paper.skill]);
   const listening = paper.skill === "listening";
+  // The transfer window the clock on screen must obey. The spec's own
+  // number is right everywhere except a scaled rehearsal, where the server
+  // shortens the section and this has to follow it.
+  const transferWindow =
+    totalSeconds === undefined ? section.transferSeconds : Math.max(0, totalSeconds - paper.seconds);
+  const opening = openingClock({ secondsLeft: resume?.secondsLeft, paperSeconds: paper.seconds, transferWindow });
   const [sheet, setSheet] = useState<AnswerSheet>(() => (resume?.sheet as AnswerSheet) ?? {});
   // Resuming goes straight back to the paper: a cover sheet asking them to
   // start again, with the clock already running, would be a lie.
-  const [phase, setPhase] = useState<Phase>(preview ? "running" : resume ? "running" : "ready");
-  const [remaining, setRemaining] = useState(resume ? resume.secondsLeft : paper.seconds);
+  const [phase, setPhase] = useState<Phase>(preview ? "running" : resume ? opening.phase : "ready");
+  const [remaining, setRemaining] = useState(resume ? opening.remaining : paper.seconds);
   const [partIndex, setPartIndex] = useState(resume?.partIndex ?? 0);
   const [plays, setPlays] = useState<Record<string, number>>(() => resume?.plays ?? {});
   const [confirming, setConfirming] = useState(false);
@@ -159,9 +174,9 @@ export function PaperRunner({
         if (previous > 1) return previous - 1;
         clearInterval(id);
         // Listening gets extra minutes to check answers.
-        if (phase === "running" && section.transferSeconds > 0) {
+        if (phase === "running" && transferWindow > 0) {
           setPhase("transfer");
-          return section.transferSeconds;
+          return transferWindow;
         }
         setPhase("done");
         void leaveFullscreen();
@@ -169,7 +184,7 @@ export function PaperRunner({
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [phase, live, preview, section.transferSeconds]);
+  }, [phase, live, preview, transferWindow]);
 
   useEffect(() => () => void leaveFullscreen(), []);
 
@@ -318,7 +333,7 @@ export function PaperRunner({
             disabled={submitted}
             onChange={(event) => write(number, event.target.value)}
             onFocus={() => setFocused(number)}
-            aria-label={`Gap ${number}`}
+            aria-label={t.runner.gapN(number)}
             autoComplete="off"
             spellCheck={false}
             className="w-[11ch] bg-transparent px-2 text-center text-[15px] text-zinc-950 outline-none disabled:bg-zinc-50"
@@ -510,8 +525,8 @@ export function PaperRunner({
           {
             label: t.runner.time,
             value:
-              section.transferSeconds > 0
-                ? t.runner.minutesPlus(Math.round(paper.seconds / 60), Math.round(section.transferSeconds / 60))
+              transferWindow > 0
+                ? t.runner.minutesPlus(Math.round(paper.seconds / 60), Math.round(transferWindow / 60))
                 : t.runner.minutes(Math.round(paper.seconds / 60)),
           },
         ]}
@@ -523,7 +538,7 @@ export function PaperRunner({
                   : section.audioPlays === 2
                     ? t.runner.playsTwice
                     : t.runner.playsTimes(section.audioPlays),
-                Math.round(section.transferSeconds / 60),
+                Math.round(transferWindow / 60),
               )
             : t.runner.blurb(Math.round(paper.seconds / 60), paper.parts.length)
         }
@@ -539,8 +554,8 @@ export function PaperRunner({
   if (submitted && centre) {
     return (
       <HandingIn
-        title={`Handing in ${section.name}…`}
-        sub={`${answeredTotal} of ${allQuestions.length} answered`}
+        title={t.runner.handingIn(section.name)}
+        sub={t.runner.answeredOf(answeredTotal, allQuestions.length)}
         error={saveError}
         onRetry={() => void finish()}
       />
@@ -553,12 +568,12 @@ export function PaperRunner({
   const twoColumns = rightQuestions.length > 0 || Boolean(part.options) || Boolean(result);
   const first = partQuestions[0]?.number;
   const lastQ = partQuestions[partQuestions.length - 1]?.number;
-  const range = first === undefined ? "" : first === lastQ ? `Question ${first}` : `Questions ${first}–${lastQ}`;
+  const range = first === undefined ? "" : first === lastQ ? t.runner.questionN(first) : t.runner.questionsRange(first, lastQ);
   // A part-level instruction only when no group carries its own (they say the same thing).
   const groupsHaveInstructions = part.groups.some((g) => Boolean(g.instruction));
   const partInstruction = part.instruction && !groupsHaveInstructions ? part.instruction : null;
 
-  const navParts = paper.parts.map((p) => ({ label: `Part ${p.part}`, numbers: questionsOfPart(p).map((q) => q.number) }));
+  const navParts = paper.parts.map((p) => ({ label: t.runner.partN(p.part), numbers: questionsOfPart(p).map((q) => q.number) }));
 
   const text = (
     <div className="mx-auto max-w-[68ch]">
@@ -620,7 +635,7 @@ export function PaperRunner({
     <div className="flex min-h-dvh flex-col bg-white font-sans text-zinc-900 antialiased lg:h-dvh lg:overflow-hidden">
       <ExamBar
         section={centre ? section.name : paper.title}
-        detail={`Part ${part.part} · ${answeredTotal} of ${allQuestions.length} answered`}
+        detail={`${t.runner.partN(part.part)} · ${t.runner.answeredOf(answeredTotal, allQuestions.length)}`}
         candidate={candidate}
         remaining={!submitted && !preview ? remaining : null}
         clockLabel={phase === "transfer" ? t.runner.checking : undefined}
@@ -679,8 +694,8 @@ export function PaperRunner({
 
       {phase === "transfer" ? (
         <div className="shrink-0 border-b border-amber-600/15 bg-amber-50 px-5 py-2.5 text-sm text-amber-900">
-          <span className="font-semibold">{t.runner.recordingsOver}</span> You have {Math.round(section.transferSeconds / 60)} minutes
-          to check your answers. Nothing can be played again.
+          <span className="font-semibold">{t.runner.recordingsOver}</span>{" "}
+          {t.runner.transferBanner(Math.round(transferWindow / 60))}
         </div>
       ) : null}
 

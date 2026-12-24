@@ -27,15 +27,6 @@ export function formatClock(seconds: number): string {
   return `${mm}:${ss}`;
 }
 
-/** Minutes and seconds in words, for a duration shown before it runs. */
-export function spellDuration(seconds: number): string {
-  if (seconds < 60) return `${seconds} seconds`;
-  const minutes = Math.floor(seconds / 60);
-  const rest = seconds % 60;
-  const head = minutes === 1 ? "1 minute" : `${minutes} minutes`;
-  return rest === 0 ? head : `${head} ${rest}s`;
-}
-
 /**
  * Fullscreen can only be requested from a user gesture, which is why a paper
  * opens on a cover sheet. A refusal is not an error — it simply runs windowed.
@@ -108,12 +99,13 @@ export const backButton = buttonClass("outline", "md", "px-4");
  * the way an invigilator warns the room.
  */
 export function ClockPill({ remaining, label }: { remaining: number; label?: string }) {
+  const t = useT();
   const tone = remaining <= 300 ? "red" : remaining <= 600 ? "amber" : "calm";
   return (
     <span
       role="timer"
       aria-live="off"
-      aria-label={`${formatClock(remaining)} left${label ? `, ${label}` : ""}`}
+      aria-label={t.runner.clockLeft(formatClock(remaining), label)}
       className={cn(
         "inline-flex h-9 items-center gap-2 rounded-lg px-3 ring-1 ring-inset transition-colors duration-500",
         tone === "red" && "bg-red-50 text-red-700 ring-red-600/20",

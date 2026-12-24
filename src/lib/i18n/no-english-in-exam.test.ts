@@ -54,19 +54,38 @@ function withoutComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^[ \t]*\/\/.*$/gm, "");
 }
 
+/**
+ * `{…}` holes stand for whatever they print, so what is left is the
+ * English written around them: `You have {n} minutes to check` hid from an
+ * earlier version of this test for exactly that reason.
+ */
+function withoutHoles(code: string): string {
+  return code.replace(/\{[^{}]*\}/g, " \u0001 ");
+}
+
 function englishIn(source: string): string[] {
   const code = withoutComments(source);
   const found: string[] = [];
 
-  // A sentence written between the tags, on its own line or inline.
-  for (const m of code.matchAll(/>\s*([^<>{}\n][^<>{}]*?)\s*</g)) {
-    if (looksLikeProse(m[1])) found.push(`markup: "${m[1].trim()}"`);
+  // A sentence written between the tags, around any holes.
+  for (const m of withoutHoles(code).matchAll(/>([^<>]+)</g)) {
+    for (const piece of m[1].split("\u0001")) {
+      if (looksLikeProse(piece)) found.push(`markup: "${piece.trim()}"`);
+    }
   }
 
-  // A sentence given to a prop that is shown or read out.
+  // A sentence given to a prop that is shown or read out, quoted or in a
+  // template.
   for (const prop of PROPS) {
-    for (const m of code.matchAll(new RegExp(`(?<![\\w-])${prop}=\\{?"([^"]+)"`, "g"))) {
+    const quoted = new RegExp(`(?<![\\w-])${prop}=\\{?"([^"]+)"`, "g");
+    const template = new RegExp(`(?<![\\w-])${prop}=\\{\`([^\`]+)\``, "g");
+    for (const m of code.matchAll(quoted)) {
       if (looksLikeProse(m[1])) found.push(`${prop}: "${m[1]}"`);
+    }
+    for (const m of code.matchAll(template)) {
+      for (const piece of withoutHoles(m[1].replace(/\$\{/g, "{")).split("\u0001")) {
+        if (looksLikeProse(piece)) found.push(`${prop}: "${piece.trim()}"`);
+      }
     }
   }
 
@@ -98,6 +117,15 @@ describe("the exam screens", () => {
     expect(englishIn(`setError("The recording did not load.")`)).toEqual([
       'setError: "The recording did not load."',
     ]);
+  });
+
+  it("sees through the {holes} that hid a sentence before", () => {
+    // Only the fragment that starts like a sentence is reported. One is
+    // enough to fail the file and send the whole line to dict.ts.
+    expect(englishIn("<div>{t.runner.recordingsOver} You have {n} minutes to check.</div>")).toEqual([
+      'markup: "You have"',
+    ]);
+    expect(englishIn("<HandingIn title={`Handing in ${name}…`} />")).toEqual(['title: "Handing in"']);
   });
 
   it("leaves class names, ids and the section names alone", () => {

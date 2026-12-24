@@ -98,11 +98,14 @@ function localSnapshot(sittingId: string, skill: CentreSkill): SectionProgress |
 }
 
 export function CentreFlow({
+  limits,
   initialTickets,
   initialStudent,
   resume,
   actions,
 }: {
+  /** Each section's whole clock, as the server reckons it. */
+  limits: Record<CentreSkill, number>;
   /** What the student has paid for, read when the page loads. */
   initialTickets: Ticket[];
   /** Set when the PC already has a student session (e.g. after a reload). */
@@ -399,6 +402,7 @@ export function CentreFlow({
           key={skill}
           paper={paper}
           candidate={student?.firstName}
+          totalSeconds={resumed ? resumed.totalSeconds : limits[skill]}
           resume={
             resumed
               ? {

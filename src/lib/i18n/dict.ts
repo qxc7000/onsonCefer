@@ -466,6 +466,20 @@ export const en = {
       "This is taking longer than it should. Your answers are saved. Don’t close this screen — try again, and tell the desk if it stays here.",
     questionAria: (n: number, answered: boolean) => (answered ? `Question ${n}, answered` : `Question ${n}`),
     writeInGaps: "Write your answers in the gaps in the text.",
+    gapN: (n: number) => `Gap ${n}`,
+    handingIn: (section: string) => `Handing in ${section}…`,
+    answeredOf: (answered: number, total: number) => `${answered} of ${total} answered`,
+    questionsRange: (first: number, last: number) => `Questions ${first}–${last}`,
+    transferBanner: (minutes: number) =>
+      `You have ${minutes} minutes to check your answers. Nothing can be played again.`,
+    clockLeft: (clock: string, label?: string) => `${clock} left${label ? `, ${label}` : ""}`,
+    duration: (seconds: number) => {
+      if (seconds < 60) return `${seconds} seconds`;
+      const minutes = Math.floor(seconds / 60);
+      const rest = seconds % 60;
+      const head = minutes === 1 ? "1 minute" : `${minutes} minutes`;
+      return rest === 0 ? head : `${head} ${rest}s`;
+    },
 
   },
   sample: {
@@ -941,6 +955,20 @@ export const uz: Dict = {
       "Bu odatdagidan uzoqroq davom etyapti. Javoblaringiz saqlangan. Bu ekranni yopmang — qayta urinib koʻring, shundayligicha qolsa, navbatchiga ayting.",
     questionAria: (n: number, answered: boolean) => (answered ? `${n}-savol, javob berilgan` : `${n}-savol`),
     writeInGaps: "Javoblaringizni matndagi boʻsh joylarga yozing.",
+    gapN: (n: number) => `${n}-boʻsh joy`,
+    handingIn: (section: string) => `${section} topshirilmoqda…`,
+    answeredOf: (answered: number, total: number) => `${total} tadan ${answered} tasiga javob berilgan`,
+    questionsRange: (first: number, last: number) => `${first}–${last}-savollar`,
+    transferBanner: (minutes: number) =>
+      `Javoblaringizni tekshirish uchun ${minutes} daqiqa bor. Hech narsani qayta qoʻyib boʻlmaydi.`,
+    clockLeft: (clock: string, label?: string) => `${clock} qoldi${label ? `, ${label}` : ""}`,
+    duration: (seconds: number) => {
+      if (seconds < 60) return `${seconds} soniya`;
+      const minutes = Math.floor(seconds / 60);
+      const rest = seconds % 60;
+      const head = `${minutes} daqiqa`;
+      return rest === 0 ? head : `${head} ${rest} soniya`;
+    },
 
   },
   sample: {

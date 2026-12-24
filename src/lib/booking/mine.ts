@@ -235,6 +235,7 @@ export async function onlineSections(
       skill,
       paper,
       secondsLeft: left,
+      totalSeconds: total,
       expired: left === 0 && row.startedAt !== null,
       progress: (row.progress as SectionProgress | null) ?? {},
       state: row.state as OnlineSection["state"],

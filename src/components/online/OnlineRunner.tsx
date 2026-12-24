@@ -20,6 +20,8 @@ export type OnlineSection = {
   paper: ReadingPaper;
   /** Seconds left on the server's reckoning. */
   secondsLeft: number;
+  /** The whole section on the server's reckoning, transfer window included. */
+  totalSeconds: number;
   expired: boolean;
   progress: SectionProgress;
   state: "IN_PROGRESS" | "AWAITING_UPLOAD" | "MARKING" | "DONE";
@@ -118,6 +120,7 @@ export function OnlineRunner({
         <MobileNotice />
         <PaperRunner
           {...common}
+          totalSeconds={current.totalSeconds}
           resume={{
             secondsLeft: current.secondsLeft,
             expired: current.expired,
