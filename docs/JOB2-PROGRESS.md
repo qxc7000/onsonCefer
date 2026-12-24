@@ -5,15 +5,15 @@ If a session is cleared, read this and carry on from the first **next** below.
 
 ---
 
-## Part 0: setup — **in progress** (waiting on Owner moment 1)
+## Part 0: setup — **in progress**
 
 | Step | State |
 |---|---|
 | Local `.env` points at the test bot, never @cefermock_bot | **done** — `TELEGRAM_BOT_USERNAME=onsoncefer_test_bot` |
 | `ADMIN_CHAT_ID` added (8858978653) | **done** |
-| Test bot token pasted by the owner | **waiting — Owner moment 1** |
-| Owner logs in to local admin once | **waiting — Owner moment 1** |
-| Dev settings through the admin (card, times, seats) | next |
+| Test bot token pasted by the owner | **done** — verified as @cefermock_test_bot (id 9015269851), checked it is *not* the live bot before use |
+| Owner logs in to local admin once | **done** |
+| Dev settings through the admin (card, times, seats) | **done** — card 1111222233334444 / TEST CARD, 10:00+14:00+17:00 every day, 6 seats, prices untouched |
 | Dev content (Mock 1 published + in use, 4 samples published) | next |
 | `DEV_TIME_SCALE` | next |
 | Dev server + bot running, `/start` answers | next |
@@ -22,6 +22,13 @@ Notes:
 - The local token was already a placeholder (`000000…`), so the live bot was
   never at risk from this machine.
 - `ADMIN_CHAT_ID` was missing from local `.env` entirely; added.
+- The owner's test bot is **@cefermock_test_bot**, not the `onsoncefer_test_bot`
+  the job file guessed; `TELEGRAM_BOT_USERNAME` corrected.
+- Settings were driven headlessly, in a throwaway Chrome profile, so the
+  owner's own windows were never touched.
+- **My own bug, caught and fixed:** the first pass picked the seats field by
+  nearby text, matched the address input instead and wrote `6` over
+  "Tashkent, Chilonzor". Restored by selecting on the Field label.
 
 ## Part 1: docs — **done**
 
@@ -44,9 +51,30 @@ Notes:
 
 Checks after part 1: typecheck clean, lint 0 errors, 442 tests pass.
 
-## Part 2: result page `/results/[id]` — not started
+## Part 2: result page `/results/[id]` — **done**
 
-Confirmed missing: there is no `src/app/results` route.
+| Piece | State |
+|---|---|
+| `src/lib/student/result.ts` — the data, reusing `overall` / `scoreOfSection` | done |
+| `src/components/online/ResultPage.tsx` — landing-card look, `max-w-3xl` | done |
+| `src/app/results/[id]/page.tsx` — the route | done |
+| Both languages in `dict.ts` | done |
+| Linked from profile rows, MyTests, test page, bot button | done |
+
+Decisions:
+- **404, not 403,** for a sitting that is not yours. A 403 would confirm the
+  id exists.
+- The data layer returns **no scores at all** while any section is unmarked,
+  so a page that forgot to check the status still cannot leak a part result.
+- Listening and Reading carry the approximate caveat; **Writing shows the raw
+  mark and no invented band**, per `docs/marking.md`.
+- `outOf: "/ 75"` was going to be a dictionary key, but the parity test
+  rightly flagged it as identical in both languages. It is a numeral, not a
+  word, and the landing card already prints it inline — so it is not in the
+  dictionary.
+- `resultHref` pointed at `/tests/[id]` and the test page's done state at
+  `/profile`, both placeholders from when the page did not exist. Both now
+  point at `/results/<sitting>`.
 
 ## Part 3: the eight journeys — not started
 

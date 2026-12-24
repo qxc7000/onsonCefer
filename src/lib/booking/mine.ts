@@ -84,7 +84,9 @@ export async function myBookings(studentId: string): Promise<MyTestRow[]> {
         status === "awaiting" || status === "rejected"
           ? `/book?code=${b.code}`
           : `/tests/${testId}`,
-      resultHref: `/tests/${testId}`,
+      // The result lives at its own page now. Falls back to the test page
+      // when no sitting exists yet, so the link is never dead.
+      resultHref: b.sittings[0] ? `/results/${b.sittings[0].id}` : `/tests/${testId}`,
     };
   });
 }
@@ -130,7 +132,7 @@ export async function stateOfTest(
       sittings: {
         orderBy: { createdAt: "desc" },
         take: 1,
-        select: { sections: { select: { state: true } } },
+        select: { id: true, sections: { select: { state: true } } },
       },
     },
   });
@@ -148,7 +150,8 @@ export async function stateOfTest(
   const sitting = booking.sittings[0];
   if (sitting) {
     if (sitting.sections.every((s) => s.state === "DONE")) {
-      return { kind: "done", resultHref: "/profile" };
+      // Straight to the result itself, not the account page it is listed on.
+      return { kind: "done", resultHref: `/results/${sitting.id}` };
     }
     if (sitting.sections.some((s) => s.state === "IN_PROGRESS")) return { kind: "in_progress" };
     return { kind: "marking" };

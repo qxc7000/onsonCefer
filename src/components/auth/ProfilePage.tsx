@@ -85,7 +85,11 @@ export async function ProfilePage({
         ) : (
           <ul className={cx(card, "mt-3 divide-y divide-zinc-950/[0.06] overflow-hidden")}>
             {results.map((r) => (
-              <li key={r.id} className="flex items-center gap-4 px-5 py-4">
+              <li key={r.id}>
+                <Link
+                  href={`/results/${r.id}`}
+                  className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-zinc-50"
+                >
                 <div className="min-w-0 flex-1">
                   <p className="text-[15px] font-medium break-words text-zinc-950">{r.title}</p>
                   <p className="text-[13px] text-zinc-500">
@@ -103,6 +107,7 @@ export async function ProfilePage({
                     {r.level ? <p className="text-[12px] font-semibold text-blue-700">{r.level}</p> : null}
                   </div>
                 )}
+                </Link>
               </li>
             ))}
           </ul>

@@ -322,6 +322,22 @@ export const en = {
       notFoundBody: "This address doesn't exist, or the page has moved.",
     },
   },
+  resultPage: {
+    title: "Your result",
+    beingMarked: "Being marked",
+    beingMarkedBody:
+      "Your Writing and Speaking are with a teacher. Every score is released together, so nothing is shown until all of them are in. You will get a message in Telegram.",
+    average: "Average",
+    level: "Level",
+    levels: "Levels",
+    approximate:
+      "Listening and Reading are converted with UZBMB's own approximate guide. The real exam standardises against everyone who sat that session, which cannot be reproduced from a raw mark.",
+    noConversion:
+      "Writing has no official conversion to 75 yet, so the raw mark is shown. No band is estimated.",
+    raw: (n: number, max: number | null) => (max === null ? `${n} raw` : `${n} of ${max} raw`),
+    bookAnother: "Book another test",
+    backToProfile: "Back to my account",
+  },
   sample: {
     cta: "Try a free sample",
     badge: "Free",
@@ -650,6 +666,22 @@ export const uz: Dict = {
       notFound: "Sahifa topilmadi",
       notFoundBody: "Bunday manzil yoʻq yoki sahifa koʻchirilgan.",
     },
+  },
+  resultPage: {
+    title: "Natijangiz",
+    beingMarked: "Tekshirilmoqda",
+    beingMarkedBody:
+      "Writing va Speaking oʻqituvchida. Hamma ball birga eʼlon qilinadi, shuning uchun barchasi tayyor boʻlmaguncha hech narsa koʻrsatilmaydi. Telegramga xabar keladi.",
+    average: "Oʻrtacha",
+    level: "Daraja",
+    levels: "Darajalar",
+    approximate:
+      "Listening va Reading UZBMB ning taxminiy jadvali boʻyicha hisoblanadi. Haqiqiy imtihon oʻsha sessiyada qatnashganlarning hammasiga nisbatan standartlashtiriladi, buni xom balldan chiqarib boʻlmaydi.",
+    noConversion:
+      "Writing uchun 75 ballik rasmiy jadval hali yoʻq, shuning uchun xom ball koʻrsatiladi. Hech qanday daraja taxmin qilinmaydi.",
+    raw: (n: number, max: number | null) => (max === null ? `${n} xom ball` : `${max} dan ${n} xom ball`),
+    bookAnother: "Yana test band qilish",
+    backToProfile: "Hisobimga qaytish",
   },
   sample: {
     cta: "Bepul namunani sinab koʻring",

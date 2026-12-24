@@ -188,8 +188,8 @@ Students see the **student look**; anyone working sees the **work look**. Full r
   - for the sections taken; a single-section test shows that section only
   - "Book another test"
 - **States:** "Being marked" until every section is marked. Nothing partial is shown.
-- **Now:** **check whether it exists.** The audit lists no such route; results show only inside the profile.
-- **To do:** Job 2. Build it if it's missing, in the same style as the landing's example result card, and link it from the profile, the test page and the Telegram message.
+- **Now:** **built in Job 2 part 2.** Access is 404 for anyone but the owner of the result, so a guessed id cannot be confirmed. "Being marked" until every section is done — the data layer returns no scores at all in that state. Listening and Reading carry the approximate caveat; Writing shows the raw mark and never an invented band. Linked from the profile rows, MyTests, the test page's done state and the bot's result button.
+- **To do:** nothing. Proven in Job 2 part 3, journey 2.
 
 #### `/staff` (new)
 - Everyone · student look · 3xl
