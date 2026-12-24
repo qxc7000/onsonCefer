@@ -16,6 +16,7 @@ import { buttonClass } from "@/components/ui/button-styles";
 import { ExamBar, ExamCover, HandingIn, backButton, examText, formatClock, spellDuration, submitButton } from "@/components/exam/shell";
 import { sectionOf, specFor } from "@/lib/exam/spec";
 import type { ReadingPaper } from "@/lib/exam/types";
+import { useT } from "@/lib/i18n/client";
 
 type Stage = "cover" | "check" | "prep" | "speaking" | "uploading" | "between" | "failed" | "done";
 
@@ -143,6 +144,7 @@ export function SpeakingCentre({
   /** Called when a part has been stored, so the position survives a reload. */
   onProgress?: (p: { recorded: number[] }) => void;
 }) {
+  const t = useT();
   const section = useMemo(() => sectionOf(specFor(paper.exam), "speaking"), [paper.exam]);
   const shapes = section?.speakingParts ?? [];
   const total = paper.parts.length;
@@ -314,19 +316,14 @@ export function SpeakingCentre({
     return (
       <ExamCover
         section="Speaking"
-        title="Speaking"
+        title={t.runner.speakingTitle}
         candidate={candidate}
         rows={[
-          { label: "Questions", value: String(total) },
-          { label: "Speaking time", value: spellDuration(spoken) },
-          { label: "Order", value: "One by one" },
+          { label: t.runner.questions, value: String(total) },
+          { label: t.runner.speakingTime, value: spellDuration(spoken) },
+          { label: t.runner.order, value: t.runner.oneByOne },
         ]}
-        blurb={
-          <>
-            Each question gives you thinking time where the exam does, then records you for a fixed time. There is no going back to a
-            question. Speak clearly towards the microphone.
-          </>
-        }
+        blurb={t.runner.speakingBlurb}
         extra={
           <div className="mb-4 rounded-xl bg-zinc-50 p-4 ring-1 ring-inset ring-zinc-950/[0.06]">
             <div className="flex items-center gap-3">
@@ -357,7 +354,7 @@ export function SpeakingCentre({
             ) : null}
           </div>
         }
-        startLabel={!checking ? "Allow the microphone" : "Start question 1"}
+        startLabel={!checking ? t.runner.allowMicrophone : t.runner.startQuestion1}
         startDisabled={checking && !meter.heard}
         onStart={() => {
           if (!checking) {
@@ -374,7 +371,7 @@ export function SpeakingCentre({
   }
 
   if (stage === "done") {
-    return <HandingIn title="Finishing Speaking…" error={micError} />;
+    return <HandingIn title={t.runner.finishingSpeaking} error={micError} />;
   }
 
   const images = part.speaking?.imageIds ?? [];
@@ -458,11 +455,11 @@ export function SpeakingCentre({
           <div className="overflow-hidden rounded-2xl bg-white text-center shadow-[0_1px_2px_rgb(15_23_42/0.04),0_12px_32px_-12px_rgb(15_23_42/0.12)] ring-1 ring-zinc-950/[0.08]">
             {stage === "prep" ? (
               <div className="px-6 py-7">
-                <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Thinking time</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">{t.runner.thinkingTime}</p>
                 <div className="mt-4">
                   <RingTimer seconds={seconds} total={prepTotal} tone="zinc" />
                 </div>
-                <p className="mt-4 text-sm text-zinc-500">Recording starts by itself at zero.</p>
+                <p className="mt-4 text-sm text-zinc-500">{t.runner.recordingStarts}</p>
               </div>
             ) : recording ? (
               <div className="px-6 py-7">
@@ -486,13 +483,13 @@ export function SpeakingCentre({
             ) : stage === "uploading" ? (
               <div className="px-6 py-10">
                 <Loader2 className="mx-auto size-6 animate-spin text-blue-600" />
-                <p className="mt-3 text-sm font-medium text-zinc-700">Saving your answer…</p>
+                <p className="mt-3 text-sm font-medium text-zinc-700">{t.runner.savingAnswer}</p>
               </div>
             ) : stage === "failed" ? (
               <div className="bg-red-50 px-6 py-8">
                 <MicOff className="mx-auto size-6 text-red-600" />
-                <p className="mt-2 text-base font-semibold text-red-700">Your answer didn&apos;t save. Call the desk.</p>
-                <p className="mt-1 text-sm text-red-700/80">Don&apos;t close this screen. The recording is kept here.</p>
+                <p className="mt-2 text-base font-semibold text-red-700">{t.runner.answerNotSaved}</p>
+                <p className="mt-1 text-sm text-red-700/80">{t.runner.keepScreenOpen}</p>
                 <button type="button" onClick={() => void store()} className={cn(submitButton, "mt-4 w-full")}>
                   Try again
                 </button>

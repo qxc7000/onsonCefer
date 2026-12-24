@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Clock, Loader2 } from "lucide-react";
 import { cn } from "@/components/admin/ui";
+import { useT } from "@/lib/i18n/client";
 import { useReveal } from "@/components/ui/reveal";
 import { buttonClass } from "@/components/ui/button-styles";
 import "./exam-motion.css";
@@ -219,7 +220,7 @@ export function ExamCover({
   rows,
   blurb,
   onStart,
-  startLabel = "Start the clock",
+  startLabel,
   startDisabled,
   note,
   extra,
@@ -240,10 +241,11 @@ export function ExamCover({
   extra?: ReactNode;
   candidate?: string;
 }) {
+  const t = useT();
   return (
     <div className="flex min-h-dvh flex-col bg-zinc-50/70 font-sans text-zinc-900 antialiased">
       <header className="flex h-16 shrink-0 items-center justify-between border-b border-zinc-950/[0.06] bg-white px-6">
-        <Brand sub="Mock exam" />
+        <Brand sub={t.runner.brandSub} />
         {candidate ? <span className="text-[13px] font-medium text-zinc-600">{candidate}</span> : null}
       </header>
       <main className="grid flex-1 place-items-center px-6 py-10">
@@ -271,7 +273,7 @@ export function ExamCover({
           <div className="px-8 pb-8 pt-6">
             {extra}
             <button type="button" onClick={onStart} disabled={startDisabled} className={buttonClass("primary", "xl", "mt-2 w-full")}>
-              {startLabel}
+              {startLabel ?? t.runner.startClock}
             </button>
             <p className="mt-3 text-center text-[13px] leading-relaxed text-zinc-500">{note}</p>
           </div>
@@ -288,7 +290,7 @@ export function ConfirmFinish({
   open,
   title,
   text,
-  cancelLabel = "Keep working",
+  cancelLabel,
   confirmLabel = "Finish",
   onCancel,
   onConfirm,
@@ -301,6 +303,7 @@ export function ConfirmFinish({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const t = useT();
   const dialog = useReveal(open);
 
   useEffect(() => {
@@ -328,7 +331,7 @@ export function ConfirmFinish({
         <div className="mt-1.5 text-sm leading-relaxed text-zinc-500">{text}</div>
         <div className="mt-5 flex gap-2">
           <button type="button" onClick={onCancel} className={cn(backButton, "flex-1")} autoFocus>
-            {cancelLabel}
+            {cancelLabel ?? t.runner.keepWorking}
           </button>
           <button type="button" onClick={onConfirm} className={cn(submitButton, "flex-1")}>
             {confirmLabel}
@@ -364,6 +367,7 @@ export function HandingIn({
   error?: string | null;
   onRetry?: () => void;
 }) {
+  const t = useT();
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     if (error) return;
@@ -376,7 +380,7 @@ export function HandingIn({
       <div className="ui-rise w-full max-w-sm rounded-2xl bg-white p-8 text-center shadow-[0_12px_32px_-8px_rgb(15_23_42/0.1)] ring-1 ring-zinc-950/[0.08]">
         {error ? (
           <>
-            <p className="text-base font-semibold text-red-700">Your answers did not save</p>
+            <p className="text-base font-semibold text-red-700">{t.runner.notSaved}</p>
             <p className="mt-2 text-sm text-zinc-500">{error} Don&apos;t close this screen. Tell the desk.</p>
             {onRetry ? (
               <button type="button" onClick={onRetry} className={cn(submitButton, "mt-5 w-full")}>
@@ -439,10 +443,11 @@ export function QuestionNav({
   onFinish?: () => void;
   finishLabel?: string;
 }) {
+  const t = useT();
   const last = parts.length - 1;
   return (
     <nav
-      aria-label="Questions"
+      aria-label={t.runner.questions}
       className="sticky bottom-0 z-20 shrink-0 border-t border-zinc-950/[0.08] bg-white/95 font-sans backdrop-blur-xl"
     >
       <div className="flex h-14 items-center gap-2 overflow-x-auto px-3 sm:px-4">
@@ -492,7 +497,7 @@ export function QuestionNav({
           type="button"
           onClick={() => onPart(current - 1)}
           disabled={current === 0}
-          aria-label="Previous part"
+          aria-label={t.runner.previousPart}
           className={buttonClass("outline", "icon")}
         >
           <ChevronLeft />
@@ -570,8 +575,9 @@ export function PartTabs({
   labelFor: (index: number) => string;
   noteFor: (index: number) => string;
 }) {
+  const t = useT();
   return (
-    <nav aria-label="Parts" className="flex gap-1 overflow-x-auto px-4">
+    <nav aria-label={t.runner.parts} className="flex gap-1 overflow-x-auto px-4">
       {parts.map((p, index) => {
         const on = index === current;
         return (

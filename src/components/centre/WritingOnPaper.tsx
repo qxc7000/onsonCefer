@@ -23,6 +23,7 @@ import {
 } from "@/components/exam/shell";
 import { sectionOf, specFor, wordGuidance } from "@/lib/exam/spec";
 import type { ReadingPaper } from "@/lib/exam/types";
+import { useT } from "@/lib/i18n/client";
 
 export function WritingOnPaper({
   paper,
@@ -55,6 +56,7 @@ export function WritingOnPaper({
   /** The time ran out while they were away: hand in and move on. */
   onExpired?: () => void | Promise<void>;
 }) {
+  const t = useT();
   const section = useMemo(() => sectionOf(specFor(paper.exam), "writing"), [paper.exam]);
   const tasks = section?.writingTasks ?? [];
   // Straight back to the tasks when resuming: a cover sheet with the clock
@@ -96,12 +98,12 @@ export function WritingOnPaper({
     return (
       <ExamCover
         section="Writing"
-        title="Writing, on paper"
+        title={t.runner.writingTitle}
         candidate={candidate}
         rows={[
-          { label: "Tasks", value: tasks.map((t) => t.task).join(" · ") || String(paper.parts.length) },
-          { label: "Time", value: `${Math.round(paper.seconds / 60)} minutes` },
-          { label: "You write", value: "On paper" },
+          { label: t.runner.tasks, value: tasks.map((x) => x.task).join(" · ") || String(paper.parts.length) },
+          { label: t.runner.time, value: t.runner.minutes(Math.round(paper.seconds / 60)) },
+          { label: t.runner.youWrite, value: t.runner.onPaper },
         ]}
         blurb={
           <>
@@ -109,7 +111,7 @@ export function WritingOnPaper({
             <b className="font-semibold text-zinc-900">full name at the top of every page</b>.
           </>
         }
-        startLabel="Start Writing"
+        startLabel={t.runner.startWriting}
         onStart={() => {
           void enterFullscreen();
           setPhase("running");
@@ -124,7 +126,7 @@ export function WritingOnPaper({
   }
 
   if (phase === "done") {
-    return <HandingIn title="Finishing Writing…" error={error} onRetry={() => void finish()} />;
+    return <HandingIn title={t.runner.finishingWriting} error={error} onRetry={() => void finish()} />;
   }
 
   const go = (i: number) => {
@@ -149,7 +151,7 @@ export function WritingOnPaper({
       <div className="mx-auto grid w-full max-w-5xl flex-1 gap-8 px-6 py-8 lg:grid-cols-[200px_1fr]">
         {/* task list: jump between tasks */}
         <aside className="lg:sticky lg:top-[88px] lg:self-start">
-          <nav aria-label="Tasks" className="flex gap-1.5 lg:flex-col">
+          <nav aria-label={t.runner.tasks} className="flex gap-1.5 lg:flex-col">
             {paper.parts.map((part, i) => {
               const shape = tasks[i];
               const on = active === i;
@@ -242,16 +244,16 @@ export function WritingOnPaper({
 
       <ConfirmFinish
         open={confirming}
-        title="Finished writing?"
+        title={t.runner.finishedWriting}
         text={
           <>
             {atHome
               ? "Check your name is on every page, then photograph them."
               : "Check your name is on every page, then hand your paper to the desk."}
-            <span className="mt-2 block font-medium text-zinc-700">Payments are not refunded.</span>
+            <span className="mt-2 block font-medium text-zinc-700">{t.runner.noRefunds}</span>
           </>
         }
-        cancelLabel="Keep writing"
+        cancelLabel={t.runner.keepWriting}
         confirmLabel="Yes, I'm done"
         onCancel={cancel}
         onConfirm={() => void finish()}

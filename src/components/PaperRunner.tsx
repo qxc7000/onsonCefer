@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useT } from "@/lib/i18n/client";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { cn } from "@/components/admin/ui";
@@ -119,6 +120,7 @@ export function PaperRunner({
   /** Called whenever anything worth saving changes. */
   onProgress?: (p: { sheet: Record<string, string>; plays: Record<string, number>; partIndex: number }) => void;
 }) {
+  const t = useT();
   const allQuestions = useMemo(() => questionsOfPaper(paper), [paper]);
   const spec = useMemo(() => specFor(paper.exam), [paper.exam]);
   const section = useMemo(() => shapeOf(spec, paper.skill), [spec, paper.skill]);
@@ -498,35 +500,32 @@ export function PaperRunner({
         title={centre ? section.name : paper.title}
         candidate={candidate}
         rows={[
-          { label: "Parts", value: String(paper.parts.length) },
-          { label: "Questions", value: String(allQuestions.length) },
+          { label: t.runner.parts, value: String(paper.parts.length) },
+          { label: t.runner.questions, value: String(allQuestions.length) },
           {
-            label: "Time",
+            label: t.runner.time,
             value:
               section.transferSeconds > 0
-                ? `${Math.round(paper.seconds / 60)} + ${Math.round(section.transferSeconds / 60)} min`
-                : `${Math.round(paper.seconds / 60)} minutes`,
+                ? t.runner.minutesPlus(Math.round(paper.seconds / 60), Math.round(section.transferSeconds / 60))
+                : t.runner.minutes(Math.round(paper.seconds / 60)),
           },
         ]}
         blurb={
-          listening ? (
-            <>
-              Each recording plays{" "}
-              {section.audioPlays === 1 ? "once only" : section.audioPlays === 2 ? "twice" : `${section.audioPlays} times`}, straight
-              through, with no pause or rewind. Answer as you listen. Afterwards you get {Math.round(section.transferSeconds / 60)} more
-              minutes to check your answers.
-            </>
-          ) : (
-            <>
-              {Math.round(paper.seconds / 60)} minutes for all {paper.parts.length} parts. Move between parts freely with the bar at the
-              bottom. Your answers are handed in when you finish or when time runs out.
-            </>
-          )
+          listening
+            ? t.runner.listeningBlurb(
+                section.audioPlays === 1
+                  ? t.runner.playsOnce
+                  : section.audioPlays === 2
+                    ? t.runner.playsTwice
+                    : t.runner.playsTimes(section.audioPlays),
+                Math.round(section.transferSeconds / 60),
+              )
+            : t.runner.blurb(Math.round(paper.seconds / 60), paper.parts.length)
         }
         extra={listening ? <SpeakerTest /> : undefined}
         onStart={() => void start()}
-        startLabel={`Start ${section.name}`}
-        note="The screen goes fullscreen and the clock starts. When time runs out your answers are handed in for you."
+        startLabel={t.runner.start(section.name)}
+        note={t.runner.startNote}
       />
     );
   }
@@ -667,7 +666,7 @@ export function PaperRunner({
                 {result.band.reported ? ` (${result.band.reported} reported)` : ""}. {result.bandCaveat}
               </>
             ) : (
-              <>The exam board does not publish a conversion for this section, so your mark is shown as it is.</>
+              <>{t.runner.noConversion}</>
             )}
           </p>
         </div>
@@ -675,7 +674,7 @@ export function PaperRunner({
 
       {phase === "transfer" ? (
         <div className="shrink-0 border-b border-amber-600/15 bg-amber-50 px-5 py-2.5 text-sm text-amber-900">
-          <span className="font-semibold">The recordings are over.</span> You have {Math.round(section.transferSeconds / 60)} minutes
+          <span className="font-semibold">{t.runner.recordingsOver}</span> You have {Math.round(section.transferSeconds / 60)} minutes
           to check your answers. Nothing can be played again.
         </div>
       ) : null}

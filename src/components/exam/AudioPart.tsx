@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Lock, Play, Volume2 } from "lucide-react";
 import { cn } from "@/components/admin/ui";
 import { formatClock } from "@/components/exam/shell";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * The recording for one Listening part.
@@ -42,6 +43,7 @@ export function AudioPart({
   /** Called after each play, so the count survives a reload. */
   onUsed?: (count: number) => void;
 }) {
+  const t = useT();
   const ref = useRef<HTMLAudioElement>(null);
   const [played, setPlayed] = useState(used);
   // Held in a ref so the audio listeners below are attached once. Putting
@@ -152,7 +154,7 @@ export function AudioPart({
             aria-valuenow={Math.round(progress)}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label="How far through the recording"
+            aria-label={t.runner.howFarThrough}
             className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-100"
           >
             <div className="h-full rounded-full bg-blue-600 transition-[width] duration-200" style={{ width: `${progress}%` }} />
