@@ -76,11 +76,11 @@ Decisions:
   `/profile`, both placeholders from when the page did not exist. Both now
   point at `/results/<sitting>`.
 
-## Part 3: the eight journeys — not started
+## Part 3: the eight journeys — **in progress**
 
 | # | Journey | Result |
 |---|---|---|
-| 1 | Visitor → sample | — |
+| 1 | Visitor → sample | **FAIL** — the exam cover is English on an Uzbek page (bug 3). Everything else in the journey works. |
 | 2 | Online student, website | — |
 | 3 | Centre student, bot only | — |
 | 4 | Cash walk-in | — |
@@ -111,6 +111,27 @@ everywhere. 5 new tests in `validate.test.ts`, including that a short paper
 *without* the flag is still refused.
 `/sample` now returns 200 for the first time.
 
+**3. The exam runner is not translated.** Journey 1 is specified at phone
+width in Uzbek. The page chrome, the sample wrapper and the finish card are
+all Uzbek, but the **exam cover itself is English**: "0 minutes for all 1
+parts. Move between parts freely…", "The screen goes fullscreen and the clock
+starts…", "Start Reading", "Parts", "Questions", "Time", "Mock exam".
+
+Hard-coded literals, not dictionary lookups:
+- `PaperRunner.tsx:521` the blurb, `:528` `startLabel`, `:529` `note`
+- `shell.tsx:222` `startLabel = "Start the clock"`, `:246` `sub="Mock exam"`,
+  `:291` `cancelLabel = "Keep working"`
+
+This breaks the hard rule in CLAUDE.md: every student-facing string lives in
+`dict.ts` in both languages. The `exam:` block that already exists in
+`dict.ts` belongs to the **landing page's** section list, not the runner, so
+there is nowhere for these to go yet — the fix needs a new block plus the
+wiring. Contained: the components already take a dictionary everywhere else.
+
+**Not a bug, worth knowing:** with `DEV_TIME_SCALE=30` the cover reads
+"0 minutes", because the Reading sample's 600 s becomes 20 s and the cover
+prints whole minutes. Correct on live, where the scale is 1.
+
 **2. Mine, while setting up:** the first settings pass picked the seats field
 by nearby text, hit the address input instead and wrote `6` over
 "Tashkent, Chilonzor". Found by reading the saved row back; restored by
@@ -120,8 +141,8 @@ selecting on the field label.
 
 | # | What | State |
 |---|---|---|
-| 1 | Test bot token + log in to local admin | **asked** |
-| 2 | QR login on the phone (journey 2) | not yet |
+| 1 | Test bot token + log in to local admin | **done** |
+| 2 | QR login on the phone (journey 2) | **next** — bot is running as @cefermock_test_bot |
 | 3 | Book in the bot on the phone (journey 3) | not yet |
 | 4 | QR login at `/centre` (journey 3) | not yet |
 | 5 | One screenshot of the test bot chat | not yet |
