@@ -81,7 +81,7 @@ Decisions:
 | # | Journey | Result |
 |---|---|---|
 | 1 | Visitor → sample | **PASS** — after fixing bugs 1 and 3. Landing → sample list → Reading sample → sat it → scored "6 tadan 1 tasi toʻgʻri, Below B1" → Book a test → `/login?next=%2Fbook`. All Uzbek. |
-| 2 | Online student, website | **in progress** — booked, paid, confirmed, ✅ sent; the sitting found bug 4 |
+| 2 | Online student, website | **PASS** — after bugs 4–8. Booked → paid → confirmed → sat all four → marked blind → result sent and correct. Reload mid-section still to do (journey 6's extra attempt). |
 | 3 | Centre student, bot only | — |
 | 4 | Cash walk-in | — |
 | 5 | Rejected payment | — |
@@ -195,6 +195,38 @@ and a payment screenshot. Journey 1's seven files were tracked instead.
 `/docs/rehearsal` is now in `.gitignore` and the seven are untracked. They
 were a logged-out visitor's screens, so nothing personal reached the history.
 
+**6. A reload during Listening handed back ten extra minutes. FIXED, and it was live too.**
+The server keeps one budget for Listening: the recordings plus the ten minutes
+for copying answers across (`limitSeconds`). The runner took the server's
+remaining as if it were the recordings alone, then started a *fresh* transfer
+window when it ran out. Every reload bought ten more minutes, on live as much
+as here. `openingClock()` in `src/lib/exam/clock.ts` takes the one budget
+apart; 8 tests, including the case that used to overrun.
+
+The same fix closed a rehearsal-only mismatch: the transfer window came from
+`spec.ts` unscaled while the section clock was scaled, so the two clocks
+disagreed whenever `DEV_TIME_SCALE` was set. The window is now handed down
+from the server (`totalSeconds`), which is the only side allowed to read the
+scale.
+
+**7. The Writing photo window ignored DEV_TIME_SCALE. FIXED.** The deadline
+that decides "late" was `startedAt + writing.seconds + 20 min` with both
+numbers raw, while the section clock they follow is scaled — so a rehearsal
+could never reach the late case, and the countdown on screen disagreed with
+the server that judges it. `uploadWindowSeconds()` and `uploadDeadline()` now
+live beside `limitSeconds` and are scaled the same way, and the browser is
+handed the server's number instead of assuming twenty minutes. 4 tests.
+
+A reload while the photos were due also reported **zero** seconds left, so the
+screen said **Late** over a window the server would have accepted as on time
+for another twenty minutes. `onlineSections` now counts the photo window for a
+section in `AWAITING_UPLOAD`.
+
+**8. The Writing-on-paper screen was entirely English. FIXED.** The cover
+blurb, the clock note, "I've finished", both "Write on paper" reminders, the
+task labels and the picture alt text. It was not in the guard test's list;
+it is now, which is how the alt text was found.
+
 **2. Mine, while setting up:** the first settings pass picked the seats field
 by nearby text, hit the address input instead and wrote `6` over
 "Tashkent, Chilonzor". Found by reading the saved row back; restored by
@@ -204,40 +236,47 @@ selecting on the field label.
 
 | Step | Result |
 |---|---|
-| QR login on the phone (Owner moment 2) | **PASS** — scanned, "Ha, kirish", landed back on `/book` |
-| `/book` → Full mock → online → details | **PASS** |
-| Screenshot uploaded with the no-refund tick | **PASS** — booking `57JXSM`, status CHECKING |
-| Admin **Confirm** | **PASS** — CONFIRMED, ✅ sent to the student with **Open the test** |
-| Start → Listening | found bug 4; re-run after the fix |
-| Reading, Writing, Speaking | next |
-| Reload mid-section | next |
-| Teacher marks W + S, blind | next |
-| Result released → result page | next |
+| QR login on the phone (Owner moment 2) | **PASS** |
+| `/book` → Full mock → online → details → screenshot + no-refund tick | **PASS** — booking `57JXSM` |
+| Admin **Confirm** → ✅ with **Open the test** | **PASS** — sent, no error from Telegram |
+| **Listening**: plays twice, no seeking, counter right | **PASS** — `ikki marta · 2 ta qoldi` → 1 → 0, third press refused, no seek bar, no native controls |
+| Listening answered 35/35 and handed in | **PASS** |
+| **Reading**: about half, amber warning | **PASS** — 20 of 35, amber icon (`bg-amber-50`), no-refund line, handed in |
+| **Writing**: photo window, two photos inside, one after | **PASS** — 3 pages, `lateUpload = true` |
+| **Speaking**: mic check, 8 answers recorded and uploaded | **PASS** — 8 recordings |
+| Teacher marks Writing and Speaking, blind | **PASS** — candidate `#18` only; no name, username or phone anywhere in the marking area |
+| Each recording plays back in marking | **PASS** — all 8 play |
+| Result released → 📊 to the phone | **PASS** — bot loop sent it, `TelegramSend.ok = true` |
+| Result page correct | **PASS** — L 29 · R 16 · W 20 raw · S 57, average 34, Below B1, both caveats, all Uzbek |
+| Reload mid-section | **not yet** — carried into journey 6's extra attempt |
 
 Notes from the run:
 
 - **The owner's Telegram is 5995272629, not the 8858978653 in the job file.**
   The student side is fine — that is the account that scanned the QR. But
   `ADMIN_CHAT_ID=8858978653` fails with `chat not found`, so **"🔔 New payment
-  to check" never arrives**. Either that second account has never pressed
-  Start in @cefermock_test_bot, or the number is wrong. Live has the same
-  setting, so the owner may not be getting these alerts there either. Asked at
-  Owner moment 3.
-- **The admin session from Part 0 was gone.** Logged in again with the
-  `ADMIN_PASSWORD` already in `.env`, read by the script and never printed.
-- **Step 3 of booking blocks on a one-word name.** The full name needs two
-  words, and "Continue" simply stays grey with nothing said. The hint above
-  the field ("write it as in your document") is the only clue. Not changed —
-  worth a decision later.
-- **On dev, bot buttons point at the live site.** `SITE_URL` is unset, so
-  "Open the test" in the ✅ message opens cefermock.chinozlik.uz. That is
-  right for the rehearsal: Telegram will not accept a localhost button at all.
-- **The test number on the booking is 90 123 45 67**, dev data, not the
-  owner's.
-- `DEV_TIME_SCALE=30` shortens the Listening clock to 90 seconds while the
-  recording is 2:13 — the clock cannot hold two plays. The recording is sped
-  up in the browser for the rehearsal instead; the counter, the missing seek
-  bar and the two-play limit are all still exercised honestly.
+  to check" never arrives**. Live has the same setting. Owner moment 3.
+- **The average leaves Writing out, and does not say so.** `overall()` averages
+  only the sections with a conversion, so a full mock prints the average of
+  three. The page explains that Writing has no official conversion, but the big
+  number still reads as the whole result. Wording is the owner's call, so
+  nothing was changed.
+- The admin session from Part 0 was gone; logged in again with the
+  `ADMIN_PASSWORD` already in `.env`, read by the script, never printed.
+- **Booking step 3 blocks on a one-word name** with nothing said — the full
+  name needs two words and "Continue" just stays grey.
+- On dev the bot's buttons point at the live site, because `SITE_URL` is unset.
+  That is right for a rehearsal: Telegram will not accept a localhost button.
+- The teacher is the owner's own account, so the only "name" on the marking
+  screen is the teacher's own, in the sidebar. Checked `main` separately: the
+  candidate is `#18` and nothing else.
+- Sat with `DEV_TIME_SCALE=30`: Listening 70s + 20s transfer, Reading 2 min,
+  Writing 2 min + 40s photo window. The Listening recording is a real file and
+  cannot be shortened, so it is played at 16× in the browser — the counter, the
+  missing seek bar and the two-play limit are all still exercised honestly.
+- The machine was restarted mid-job (the owner's mic). The dev server, the bot
+  and the rehearsal browser came back; the QR login survived in the database,
+  so Owner moment 2 did not have to be repeated.
 
 ## Owner moments
 
@@ -245,6 +284,6 @@ Notes from the run:
 |---|---|---|
 | 1 | Test bot token + log in to local admin | **done** |
 | 2 | QR login on the phone (journey 2) | **done** |
-| 3 | Book in the bot on the phone (journey 3) | not yet |
+| 3 | Book in the bot on the phone (journey 3), plus the ADMIN_CHAT_ID question | **next** |
 | 4 | QR login at `/centre` (journey 3) | not yet |
 | 5 | One screenshot of the test bot chat | not yet |
