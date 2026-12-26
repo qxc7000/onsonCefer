@@ -362,7 +362,12 @@ async function onMessage(update: Update): Promise<Out[]> {
   if (state.step === "writing") {
     // They tapped "Write to us" and this is the one message that goes on.
     await clearState(chatId);
-    const who = student.username ? `@${student.username}` : `${student.firstName} (id ${student.telegramId})`;
+    // Their name and username are theirs to choose, and "Ali <3" would
+    // make Telegram refuse the whole message: the owner would never hear
+    // about the question, and the student would still be told "Sent".
+    const who = student.username
+      ? `@${escapeHtml(student.username)}`
+      : `${escapeHtml(student.firstName)} (id ${student.telegramId})`;
     const codes = await prisma.booking.findMany({
       where: { studentId: student.id },
       select: { code: true },
@@ -374,7 +379,7 @@ async function onMessage(update: Update): Promise<Out[]> {
       {
         do: "notify",
         text:
-          `✉️ ${who}\n📱 ${student.phone ?? "—"}\n🧾 ${codes.map((c) => c.code).join(", ") || "—"}\n\n` +
+          `✉️ ${who}\n📱 ${escapeHtml(student.phone ?? "—")}\n🧾 ${codes.map((c) => c.code).join(", ") || "—"}\n\n` +
           escapeHtml(text.slice(0, 1000)),
       },
     ];

@@ -1,7 +1,8 @@
 import type { Booking, Student } from "@/generated/prisma";
 import { BOT, type BotLang } from "@/bot/messages";
 import { longWhen } from "@/lib/i18n/dates";
-import { scrub, sendMessage, type Buttons } from "./api";
+import { money } from "@/lib/i18n/dict";
+import { escapeHtml, scrub, sendMessage, type Buttons } from "./api";
 
 /**
  * Messages the website causes the bot to send.
@@ -25,7 +26,9 @@ export function langOf(student: { lang: "UZ" | "EN" | null }): BotLang {
 /** The name of what was booked, in their language. */
 export function testName(booking: { kind: string }, lang: BotLang, paperTitle?: string | null): string {
   if (booking.kind === "FULL") return BOT[lang].kind.full;
-  return paperTitle ?? BOT[lang].kind[booking.kind.toLowerCase() as "listening"];
+  // The title is typed by the owner in the paper editor and goes into an
+  // HTML message, so it is escaped like anything else a person wrote.
+  return paperTitle ? escapeHtml(paperTitle) : BOT[lang].kind[booking.kind.toLowerCase() as "listening"];
 }
 
 type WithStudent = Booking & { student: Student; paper?: { title: string } | null };
@@ -65,10 +68,13 @@ export async function tellStudent(
       buttons = [[{ text: m.openTest, url: `${SITE}/tests/${booking.paperId ?? "full"}` }]];
       break;
     case "confirmedCentre":
-      text = m.confirmedCentre({ test: name, when, address: extra ?? "" });
+      text = m.confirmedCentre({ test: name, when, address: escapeHtml(extra ?? "") });
       break;
     case "rejected":
-      text = m.rejected(extra ?? "");
+      // Typed by the owner, in a hurry, into an HTML message. A "<" in
+      // it made Telegram refuse the message, quietly: the student never
+      // learned their payment was refused.
+      text = m.rejected(escapeHtml(extra ?? ""));
       break;
     case "retryGiven":
       text = m.retryGiven(name);
@@ -79,7 +85,7 @@ export async function tellStudent(
       buttons = [[{ text: m.menu.book, url: `${SITE}/book` }]];
       break;
     case "reminder":
-      text = m.reminder({ time: when, address: extra ?? "" });
+      text = m.reminder({ time: when, address: escapeHtml(extra ?? "") });
       break;
   }
 
@@ -101,7 +107,7 @@ export async function notifyAdmin(booking: WithStudent): Promise<void> {
   await quietly(() =>
     sendMessage(
       chat,
-      `🔔 New payment to check: ${booking.fullName}, ${name}, ${booking.price.toLocaleString("en-US")} so'm`,
+      `🔔 New payment to check: ${escapeHtml(booking.fullName)}, ${name}, ${money(booking.price)} so'm`,
       [[{ text: "Open bookings", url: `${SITE}/admin/bookings` }]],
     ),
   );
