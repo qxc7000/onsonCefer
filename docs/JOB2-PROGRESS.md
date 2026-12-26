@@ -81,12 +81,12 @@ Decisions:
 | # | Journey | Result |
 |---|---|---|
 | 1 | Visitor → sample | **PASS** — after fixing bugs 1 and 3. Landing → sample list → Reading sample → sat it → scored "6 tadan 1 tasi toʻgʻri, Below B1" → Book a test → `/login?next=%2Fbook`. All Uzbek. |
-| 2 | Online student, website | **PASS** — after bugs 4–8. Booked → paid → confirmed → sat all four → marked blind → result sent and correct. Reload mid-section still to do (journey 6's extra attempt). |
+| 2 | Online student, website | **PASS** — after bugs 4–8 and 10. Booked → paid → confirmed → sat all four → marked blind → result sent and correct, reload included. |
 | 3 | Centre student, bot only | — |
 | 4 | Cash walk-in | — |
 | 5 | Rejected payment | — |
-| 6 | Mistakes | — |
-| 7 | Teacher | — |
+| 6 | Mistakes | **PASS** — after bugs 9 and 10. Red warning at 3 of 35, extra try given and used, unpaid booking expired and the seat came back. |
+| 7 | Teacher | **PASS** — role given (🧑‍🏫 sent), two parts reviewed, both on the Feedback page, role removed and `/teach` closed. |
 | 8 | Owner's day | — |
 
 ## Part 4: backup restore — not started
@@ -227,6 +227,27 @@ blurb, the clock note, "I've finished", both "Write on paper" reminders, the
 task labels and the picture alt text. It was not in the guard test's list;
 it is now, which is how the alt text was found.
 
+**9. A try the owner gave back could not be reached. FIXED.** "Give one more
+try" raised the booking's `extraTries` and the bot told the student, but
+`stateOfTest` read only the latest sitting: finished meant finished. So the 🎁
+message opened a test page that said "see my result", and `/tests/<id>/start`
+redirected away. The server action that starts an attempt had always counted
+against `attemptsAllowed`; the screen that offers Start now counts the same
+way. 4 tests in `rules.test.ts`.
+
+**10. A reload at home cost every answer since the last save. FIXED.** The
+online runner kept only the server's copy, written every thirty seconds, and
+passed `catchUp={null}`. A reload inside the first thirty seconds of a section
+— or any reload between flushes — lost the lot. The centre has had a
+localStorage mirror all along, written on every change, with `newest()`
+choosing between the two on resume. That mirror now lives in
+`src/lib/centre/local-progress.ts` and both runners use it, so there is one
+copy of the rule rather than two.
+
+Proved by the journey: before, a reload turned 4 answers into 0 and sent the
+candidate back to part 1; after, the section, the part, the answers and the
+running clock all survive.
+
 **2. Mine, while setting up:** the first settings pass picked the seats field
 by nearby text, hit the address input instead and wrote `6` over
 "Tashkent, Chilonzor". Found by reading the saved row back; restored by
@@ -248,7 +269,7 @@ selecting on the field label.
 | Each recording plays back in marking | **PASS** — all 8 play |
 | Result released → 📊 to the phone | **PASS** — bot loop sent it, `TelegramSend.ok = true` |
 | Result page correct | **PASS** — L 29 · R 16 · W 20 raw · S 57, average 34, Below B1, both caveats, all Uzbek |
-| Reload mid-section | **not yet** — carried into journey 6's extra attempt |
+| Reload mid-section | **PASS** — after bug 10. Same section, same part, answers kept, clock kept running (63s → 52s across the reload) |
 
 Notes from the run:
 
@@ -277,6 +298,33 @@ Notes from the run:
 - The machine was restarted mid-job (the owner's mic). The dev server, the bot
   and the rehearsal browser came back; the QR login survived in the database,
   so Owner moment 2 did not have to be repeated.
+
+## Journeys 6 and 7, step by step
+
+| Step | Result |
+|---|---|
+| Hand in Reading with 3 of 35 | **PASS** — red icon and red ring, "Savollarga qaytish" the big button, "Baribir topshirish" the small red one |
+| Admin **Give one more try** → 🎁 | **PASS** — `extraTries = 1`, `booking.retry` in the audit log, "The bot told the student" |
+| It can be sat again | **PASS** — after bug 9 |
+| Unpaid booking older than 2 hours expires | **PASS** — `EXPIRED`, `booking.expire` logged, ⌛ sent |
+| The seat comes free | **PASS** — 14:00 back to 6 seats |
+| Teacher role given → 🧑‍🏫 | **PASS** |
+| Review two parts (Good, Needs changes + comment) | **PASS** — both on `/admin/papers/<id>/feedback` with teacher, verdict and time |
+| Remove the role → `/teach` closed | **PASS** — `/teach`, `/teach/mark/writing` and `/teach/review` all redirect to the landing page |
+
+Notes:
+
+- **My own slip, worth writing down:** the first back-date of the unpaid
+  booking used `now() - interval '3 hours'`, but the database stores UTC and
+  the session clock is Tashkent, so it landed two hours in the *future* and the
+  job quite rightly ignored it. `(now() at time zone 'utc') - interval '3 hours'`
+  is the one to use on this machine.
+- Marking for journey 2 was done by the owner's own account, so Writing and
+  Speaking were taken off the seeded teacher. Both are back with Sardor
+  Qodirov now, and the setup checklist is green again apart from the
+  BotFather pictures, which only the owner can do.
+- The second attempt (sitting #20) is deliberately left with Writing and
+  Speaking waiting to be marked, so journey 8 has something real to count.
 
 ## Owner moments
 
