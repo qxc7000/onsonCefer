@@ -16,6 +16,7 @@ import {
   setMyDescription,
   setMyShortDescription,
   type Buttons,
+  type Menu,
 } from "@/lib/telegram/api";
 import { handle, type Out } from "@/bot/conversation";
 import { PROFILE, type BotLang } from "@/bot/messages";
@@ -80,18 +81,23 @@ async function tellAdmin(what: string): Promise<void> {
 }
 
 /** The welcome picture, uploaded the first time and reused after. */
-async function sendWelcomePhoto(chatId: string, caption: string, buttons?: Buttons): Promise<void> {
+async function sendWelcomePhoto(
+  chatId: string,
+  caption: string,
+  buttons?: Buttons,
+  menu?: Menu,
+): Promise<void> {
   try {
     if (welcomeFileId) {
-      await sendPhoto(chatId, welcomeFileId, caption, buttons);
+      await sendPhoto(chatId, welcomeFileId, caption, buttons, { menu });
       return;
     }
     const bytes = new Uint8Array(await readFile(WELCOME_PICTURE));
-    welcomeFileId = await sendPhoto(chatId, { bytes, filename: "welcome.png" }, caption, buttons);
+    welcomeFileId = await sendPhoto(chatId, { bytes, filename: "welcome.png" }, caption, buttons, { menu });
   } catch (error) {
     // A missing picture must not cost somebody their welcome.
     console.error("welcome picture:", scrub(error instanceof Error ? error.message : String(error)));
-    await sendMessage(chatId, caption, buttons);
+    await sendMessage(chatId, caption, buttons, { menu });
   }
 }
 
@@ -112,7 +118,7 @@ async function perform(out: Out[]): Promise<void> {
         await editMessageText(item.chatId, item.messageId, item.text, item.buttons);
         break;
       case "photo":
-        await sendWelcomePhoto(item.chatId, item.caption, item.buttons);
+        await sendWelcomePhoto(item.chatId, item.caption, item.buttons, item.menu);
         break;
       case "notify":
         await forwardToAdmin(item.text);

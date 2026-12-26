@@ -1,3 +1,5 @@
+> **Replaced, 26 Dec:** this was an early draft. Build from `08-job-admin-bot.md` instead.
+
 # Job 2b: the sweep — find every bug before a student does, and fix it
 
 **Why this job exists.** Job 2 keeps finding one bug, fixing it, then tripping over the next: 14 so far, most of them live. That is finding bugs by accident. This job finds them on purpose: go through every page, message and action, hunt each kind of bug everywhere at once, **write the whole list first**, then fix all of it.

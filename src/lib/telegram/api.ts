@@ -62,14 +62,37 @@ export type Update = {
  * separate shapes rather than one with two optional fields.
  */
 export type Button = { text: string; data: string } | { text: string; url: string };
-export type Buttons = Button[];
+
+/**
+ * Inline buttons, in rows.
+ *
+ * Rows rather than a flat list because Telegram gives every button in a
+ * row an equal slice of the width: fourteen days in one row arrive as
+ * fourteen slivers of "…", which is what the owner saw as "the times are
+ * cut in half". A row is also capped at 8 buttons, so a long day list
+ * could be refused outright and the student would get no reply at all.
+ *
+ * Each step chooses its own shape — choices one per row, days three,
+ * times two, Back and Cancel together at the end.
+ */
+export type Buttons = Button[][];
+
+/** A flat list laid out `perRow` at a time. */
+export function grid(buttons: Button[], perRow: number): Button[][] {
+  const rows: Button[][] = [];
+  for (let i = 0; i < buttons.length; i += perRow) {
+    rows.push(buttons.slice(i, i + perRow));
+  }
+  return rows;
+}
 
 function keyboard(buttons?: Buttons) {
-  if (!buttons?.length) return undefined;
+  const rows = (buttons ?? []).filter((row) => row.length > 0);
+  if (!rows.length) return undefined;
   return {
-    inline_keyboard: [
-      buttons.map((b) => ("url" in b ? { text: b.text, url: b.url } : { text: b.text, callback_data: b.data })),
-    ],
+    inline_keyboard: rows.map((row) =>
+      row.map((b) => ("url" in b ? { text: b.text, url: b.url } : { text: b.text, callback_data: b.data })),
+    ),
   };
 }
 
@@ -218,9 +241,13 @@ export async function sendPhoto(
   photo: string | { bytes: Uint8Array; filename: string },
   caption: string,
   buttons?: Buttons,
+  options: { menu?: Menu } = {},
 ): Promise<string | null> {
   type Sent = { photo?: { file_id: string; file_size?: number }[] };
-  const markup = keyboard(buttons);
+  // The same choice a message makes. The welcome used to send a second
+  // message whose whole text was "📝 Book a test", only to carry the
+  // menu — to a student it looked like the bot pressing its own button.
+  const markup = markupFor({ buttons, menu: options.menu });
 
   let result: Sent;
   if (typeof photo === "string") {

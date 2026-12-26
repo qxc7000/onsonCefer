@@ -62,7 +62,7 @@ export async function tellStudent(
       break;
     case "confirmedOnline":
       text = m.confirmedOnline(name);
-      buttons = [{ text: m.openTest, url: `${SITE}/tests/${booking.paperId ?? "full"}` }];
+      buttons = [[{ text: m.openTest, url: `${SITE}/tests/${booking.paperId ?? "full"}` }]];
       break;
     case "confirmedCentre":
       text = m.confirmedCentre({ test: name, when, address: extra ?? "" });
@@ -72,11 +72,11 @@ export async function tellStudent(
       break;
     case "retryGiven":
       text = m.retryGiven(name);
-      buttons = [{ text: m.openTest, url: `${SITE}/tests/${booking.paperId ?? "full"}` }];
+      buttons = [[{ text: m.openTest, url: `${SITE}/tests/${booking.paperId ?? "full"}` }]];
       break;
     case "expired":
       text = m.expired;
-      buttons = [{ text: m.menu.book, url: `${SITE}/book` }];
+      buttons = [[{ text: m.menu.book, url: `${SITE}/book` }]];
       break;
     case "reminder":
       text = m.reminder({ time: when, address: extra ?? "" });
@@ -102,7 +102,7 @@ export async function notifyAdmin(booking: WithStudent): Promise<void> {
     sendMessage(
       chat,
       `🔔 New payment to check: ${booking.fullName}, ${name}, ${booking.price.toLocaleString("en-US")} so'm`,
-      [{ text: "Open bookings", url: `${SITE}/admin/bookings` }],
+      [[{ text: "Open bookings", url: `${SITE}/admin/bookings` }]],
     ),
   );
 }

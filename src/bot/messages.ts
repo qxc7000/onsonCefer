@@ -274,10 +274,10 @@ export const BOT: Record<BotLang, BotDict> = { en, uz };
 /** The very first message, before we know their language. Both languages at once. */
 export const LANG_PICK = {
   text: "🇺🇿 Tilni tanlang\n🇬🇧 Choose your language",
-  buttons: [
+  buttons: [[
     { text: "🇺🇿 Oʻzbekcha", data: "lang:uz" },
     { text: "🇬🇧 English", data: "lang:en" },
-  ],
+  ]],
 };
 
 /** setMyDescription / setMyShortDescription / setMyCommands, per language_code. */

@@ -8,7 +8,7 @@ today. Each of its bug ids (K1, SI5, E1…) appears here next to the place that 
 for example), this file says exactly what the screen shows until it arrives.
 
 **Mockups:** the "CeferMock admin" Design canvas, https://claude.ai/artifact/UDewQopF1GdyzstUyBFpV1, copied to
-`docs/blueprints/mockups/admin/`. It has 12 screens and the shared menu. The names, numbers and times in them are examples.
+`docs/blueprints/mockups/admin/`. It has 13 admin screens, 2 bot screens and the shared menu. The names, numbers and times in them are examples.
 
 ---
 
@@ -31,6 +31,10 @@ line, and the spec changes with it.
 | P1-2 | Cash | Only for centre bookings. |
 | P1-5 | Owner moves a booking | Yes, to any free time in the next 14 days. |
 | P1-6 | Seats | A booking holds its seat for the test's whole length (from `spec.ts`). |
+| Z1 | Deploy | No deploy before the next job. That job ends with one deploy. Until then, students go to the website, not the live bot (owner: "do whatever"). |
+| Z2 | Replying to students | From the admin panel: a **Messages** page (§6.4). The bot delivers the reply. Nobody writes to a student from a personal account. |
+| Z3 | A student cancels | Allowed on the site and in the bot, **before the screenshot only**. After the screenshot, only the owner can cancel (D6). |
+| Z4 | Last moment to book a centre time | Booking closes **60 minutes** before a time starts, in the bot and on the site. The owner can still add a walk-in until the time starts. This is a recommendation, and the owner can change the number in Settings. |
 
 ---
 
@@ -43,6 +47,7 @@ line, and the spec changes with it.
 | — | **Today** | `/admin` | — |
 | Work | **Bookings** | `/admin/bookings` | payments to check |
 | Work | **Results** | `/admin/results` | items needing the owner (see 5.1) |
+| Work | **Messages** | `/admin/messages` | unread messages from students |
 | Work | **Students** | `/admin/students` | — |
 | Work | **Teachers** | `/admin/teachers` | — |
 | Work | **Mocks** | `/admin/mocks` | teacher notes not yet fixed |
@@ -100,11 +105,11 @@ The paper editor keeps its own full-width layout (it is a tool, not a page). Its
 |---|---|---|---|
 | Waiting for payment | grey | booked, no screenshot, hold running | "Seat held until 16:40" |
 | To check | **amber** | screenshot in | "Sent 25 min ago" |
-| Confirmed | blue | approved or cash, test not taken | "Sat 27 Dec, 10:00 · Centre" or "Online" |
+| Confirmed | blue | approved or cash, test not taken | "Tue 29 Dec, 10:00 · Centre" or "Online" |
 | Rejected | red | owner rejected | "Can send a new screenshot until 14:46 tomorrow" |
 | Expired | grey | hold ended, no screenshot | "Hold ended 16:40" |
-| Cancelled | grey | by student or owner | "By the student" or "By you: <reason>" |
-| Didn't come | grey | centre booking, time + 2 h passed, no sitting (D7) | "Was Sat 27 Dec, 10:00" |
+| Cancelled | grey | by student or owner | "By the student · bot · Today 14:05" or "By you: <reason>" |
+| Didn't come | grey | centre booking, time + 2 h passed, no sitting (D7) | "Was Fri 25 Dec, 10:00" |
 | Taken | blue (solid) | a sitting exists | "Result #0018" |
 
 ### 2.2 Result status
@@ -144,6 +149,7 @@ Header: **Today** · "Saturday 26 December". No blue button in the header: the o
    - "Payments to check · 3 · oldest 25 min" → **Check** (opens the first one).
    - "Writing photos to upload · 2 · #0019 and #0020, centre today" → **Upload**.
    - "Sent back by a teacher · 1 · #0017 Speaking, part 6 missing" → **Open**.
+   - "Messages · 2 unread · oldest 12 min" → **Reply** (opens the oldest unread).
    - "Not delivered · 1 · result to Aziz Karimov" → **Open**.
    - Empty: "Nothing needs you right now." with a check icon.
 3. **At the centre today.** One block per time: "10:00 · 4 of 6 seats". Under it, one row per person: name, test, and a state chip:
@@ -175,12 +181,12 @@ Header: **Today** · "Saturday 26 December". No blue button in the header: the o
 ### 4.1 List (`/admin/bookings`)
 
 - **Header:** **Bookings** · "Payments from the website and the bot." Blue button: **Check payments · 3**, hidden when 0. Outline button: **Walk-in**.
-- **Tabs:** To check (3) · Waiting for payment (2) · Confirmed · Rejected · All.
+- **Tabs:** To check (3) · Waiting for payment (2) · Confirmed · Rejected · All. Expired and Cancelled bookings appear under **All**. Today they are left out of the page altogether, and a cancelled booking just vanishes (C1).
 - **Search:** "Code, name, phone or @username" (K4).
 - **Columns:**
   - Student: name, then @username
   - Test
-  - Where and when: "Centre · Sat 27 Dec, 10:00" or "Online"
+  - Where and when: "Centre · Tue 29 Dec, 10:00" or "Online"
   - Amount
   - Status: badge and its line
   - Code (mono)
@@ -213,13 +219,21 @@ The admin-chat alert links straight here.
 | To check | Reject… (outline) | Opens the reason picker: 4 reasons plus Other (D3). A **preview of the exact message**, in the student's language, appears before **Reject and tell the student** (red). | rejected: reason, "send a new screenshot until <time>" | "Rejected. Aziz was told why." Then the next one. |
 | Waiting for payment, centre | **Mark paid in cash** (blue) | It re-checks the seat (K6), then sets CONFIRMED and cash | confirmedCentre | "Marked paid in cash." |
 | Waiting for payment, online | none (cash is centre only, P1-2) | — | — | — |
-| Confirmed, centre | **Move to another time…** (outline) | Dialog: day, then free times (same seat rules, P1-6), with a message preview | moved: new time and address | "Moved to Sun 28 Dec, 14:00." |
+| Confirmed, centre | **Move to another time…** (outline) | Dialog: day, then free times (same seat rules, P1-6), with a message preview | moved: new time and address | "Moved to Tue 29 Dec, 14:00." |
 | Waiting, Confirmed or Rejected | Cancel booking… (red link) | Dialog: reason (required). If paid, the warning "They paid 80 000 so'm. Cancelling does not give it back." | cancelledByCentre: code and reason | "Cancelled. Aziz was told." |
 | Rejected, centre | **Mark paid in cash** | as above | confirmedCentre | — |
 | Didn't come | **Move to another time…** (once, D7) | as Move | moved | — |
 | Taken | link "Open result #0018" | — | — | — |
 
 4. **History:** a timeline, newest at the bottom. "Booked 14:40 · bot", then "Screenshot 14:46", then "Confirmed by you 14:52", then "Message delivered ✓ 14:52". A message that failed shows "Not delivered: the student blocked the bot" with **Try again** (outbox, part 3 §5).
+
+**When a student cancels** (Z3, before the screenshot only):
+- The seat comes free at once, and every count (Today, the time's "4 of 6 seats", the bot and the site) shows it at the next refresh.
+- The booking reads **Cancelled**, with "By the student · bot · Today 14:05". It is under All, and on the student's page, greyed.
+- The history gets "Cancelled by the student · bot · 14:05". The audit gets `booking.cancel` with `by: student` and `via: bot|web`. Today nothing writes an audit line for this (C2).
+- Nothing goes to the admin chat, because there is nothing for the owner to do.
+- The student gets `cancelled`: "Booking cancelled. If you already paid, tap ✉️ Write to us and send the booking code." (C3)
+- A cancelled booking has no buttons. "Book again" is the student's own move.
 
 **Top line:** "Bookings / To check" · **KCT7K2** · badge · "2 of 3 to check ‹ ›".
 
@@ -308,10 +322,53 @@ The admin-chat alert links straight here.
 ### 6.2 Student page (`/admin/students/[id]`)
 
 - **Top:** name, a "Teacher" chip if they are one, @username, phone, language, joined.
-- **Buttons:** Write in Telegram (t.me link), and **Make teacher…** (the Add-teacher dialog, already filled in).
+- **Buttons:** **Message** (opens their thread in Messages, §6.4), and **Make teacher…** (the Add-teacher dialog, already filled in). There is no t.me link: the bot does all the talking (Z2).
 - **Bookings:** all of them, expired and cancelled included (greyed, UD2). Each row has its badge and links to its work screen.
 - **Results:** each row has the L · R · W · S chips and the average and level, and links to its result (UD3, UD4).
 - **No actions are done on this page.** Actions live on their work screens, so each one has exactly one home.
+
+### 6.4 Messages (`/admin/messages`, `/admin/messages/[studentId]`)
+
+Students write through ✉️ Write to us in the bot. The owner answers here, and the bot delivers the answer (Z2, fixes 07-B10).
+
+**Layout:** a List page that opens into a Work screen. On a computer the two sit side by side: the threads on the left (340 px) and the open thread on the right. On a phone the list comes first, and a thread opens full screen with "← Messages".
+
+- **Header:** **Messages** · "Students write in the bot. Your reply goes back through the bot." No blue button in the header.
+- **Tabs:** Unread (2) · All.
+- **Search:** name, @username, phone or booking code.
+- **Thread row:** name and @username, the first line of the last message, its age, and an unread dot. "You replied" shows when the last message is the owner's.
+- **Order:** unread first, oldest first, so the longest wait is on top. Then the rest, newest first.
+
+**The open thread:**
+- Messages in order: the student's on the left, the owner's on the right.
+  - Each has its Tashkent time.
+  - The owner's show their state: "Delivered ✓", "Sending…", or "Not delivered: she has blocked the bot", with **Try again**.
+- A photo the student sent shows as a thumbnail, tap to zoom. It is stored like a payment screenshot (`payments/`, admin only, never forwarded to Telegram). This is how a student who paid after the hold ended sends the proof (07-B11).
+- **Beside the thread** (the right panel on a computer, above the reply box on a phone): name, phone (tap to call), language, and their last 3 bookings, each with its badge, linking to the booking.
+- **The reply box** is at the bottom:
+  - Placeholder: "Write a reply. The bot sends it to Nilufar in Telegram."
+  - Under it, the student's language: "She reads Uzbek."
+  - Blue **Send reply**. Ctrl/⌘+Enter sends too. Up to 2 000 characters.
+  - A failed send keeps the text in the box, with a red toast giving the reason.
+- **Opening a thread** marks its messages read. **Mark unread** is a link.
+
+**What the student gets:** "✉️ CeferMock: <reply>", with one button: **[✉️ Javob yozish]** / **[✉️ Reply]**. That button puts them back in writing mode, so a conversation can go on. Their next message joins the same thread.
+
+**The data:** a new table, `Message`:
+- `id`
+- `studentId`
+- `direction` IN / OUT
+- `text`
+- `photoPath?`
+- `createdAt`
+- `readAt?` (IN)
+- `byUserId?` (OUT)
+- `deliveredAt?`
+- `error?`
+
+OUT messages go through the same outbox as results, with a retry. The forward to the admin chat (§10) stays as an alert with a button to the thread. Replying in the Telegram admin chat is **not** a second way to answer: there's one place, and it's this page.
+
+**Limits:** IN text is cut at 2 000 characters. A student can send at most 10 messages an hour; past that the bot answers "We've got your messages. We'll answer soon."
 
 ### 6.3 Teachers (`/admin/teachers`)
 
@@ -373,15 +430,17 @@ As today. The file ids are kept through a reload (B11).
 
 ## 8. Settings (`/admin/settings`)
 
-Five cards. One save bar.
+Six cards, then the read-only "What students see". One save bar.
 
 | Card | Fields | Rules |
 |---|---|---|
 | Prices | Full mock, Listening, Reading, Writing, Speaking (so'm) | whole number above 0 |
 | Payment card | Card number (shown 8600 0000 0000 0000), Name on card | 16 digits, or empty. Saving works with it empty (S1). |
 | Centre | Address students see; Seats per time | address required to be "ready" (D5); seats 1–50 |
-| Weekly times | 7 day rows with time chips and "+ time". Under each day: "A full mock takes 3 h" (the four sections added up from `spec.ts`: 35 + 10 transfer + 60 + 60 + 15 minutes, no breaks; S6) | HH:MM |
-| Closed days | date chips (future only, "Tue 31 Dec") and "+ Close a day" | — |
+| Booking | Booking closes … minutes before a time (Z4, default 60) | 0–240 |
+| Weekly times | 7 day rows with time chips and "+ time". A chip shows the time a full mock would end: **10:00–13:00**. That end comes from `spec.ts`: the four sections, 35 + 10 transfer + 60 + 60 + 15 = 180 minutes, no breaks (S6). | HH:MM |
+| Closed days | date chips (future only, "Thu 31 Dec", through `dates.ts`) and "+ Close a day". Past days drop off by themselves. | — |
+| **What students see** | Read-only. The next 14 days, exactly as the bot and the site offer them. It calls the same `openSlots()`, so it can't disagree. | — |
 
 - **Save:** if the change hits bookings (a removed time, a closed day, fewer seats), a dialog lists them first: "3 confirmed bookings are at Sat 14:00." Then two choices:
   - **Keep those bookings:** the time stays for them only.
@@ -389,6 +448,19 @@ Five cards. One save bar.
 
   It is never silent (S2).
 - The red banner at the top ("Not ready for bookings yet: card number, address") stays until setup is complete.
+
+**Weekly times, in detail** (fixes for the schedule bugs found 26 Dec, ids SC1–SC8 in `07-bot-and-consistency.md` §2b):
+- **"+ time"** opens a small time picker. Picking a time adds the chip there and then. Today a typed time that was never added with ＋ is lost on save without a word (SC6).
+- **Overlap:** if two times on one day overlap for a full mock, both chips turn amber, with the line "12:00 overlaps 10:00–13:00. They share the 6 seats." A booking holds its seat for the test's whole length (P1-6), so they really do share seats. Today each start time gets its own 6 seats, so 10:00 and 12:00 could put 12 people in a 6-seat room (SC3).
+- **What students see:**
+  - One line per day: "Tue 29 Dec · 10:00–13:00 · 3 of 6 free · 14:00–17:00 · 6 of 6 free".
+  - A full time reads "full". A closed day reads "closed" and a day with no times reads "no times", both greyed.
+  - Today's times that have passed, or are inside the booking-closes window, read "closed for booking".
+  - Each time links to Bookings filtered to that time.
+  - This is the owner's answer to "does the bot show every time I set?" (SC1).
+- **Validation** is shown next to the field in red, never as a thrown message (A1): "Seats must be between 1 and 50."
+
+**What the bot and the site do with these times:** `07-bot-and-consistency.md` §2b and §3.2.
 
 ---
 
@@ -405,6 +477,7 @@ As today. After 5 wrong tries in 10 minutes from one IP: "Too many tries. Try ag
 | A screenshot arrives | "🔔 Payment to check · Aziz Karimov · Full mock · Mock 1 · 80 000 so'm · KCT7K2" | Open → `/admin/bookings/KCT7K2` |
 | A teacher sends a script back | "📥 #0017 Speaking sent back: <note>" | Open → result |
 | Something wasn't delivered | "⚠️ Not delivered to Aziz Karimov: <reason>" | Open |
+| A student writes (✉️ Write to us) | "✉️ Nilufar Saidova (@nilu_s): <first 200 characters>" | Reply → `/admin/messages/<id>` |
 | Login lockout | as §9 | — |
 
 Names and the reason are HTML-escaped (part 2). The screenshot itself is never sent.
@@ -427,5 +500,15 @@ Names and the reason are HTML-escaped (part 2). The screenshot itself is never s
 - Toast text comes from the action's result, never fixed (A2).
 - Each status shows the right buttons (tables §4.2, §5.2).
 - Old URLs redirect.
+- **Messages:**
+  - A reply reaches the student as "✉️ CeferMock: …" with a Reply button, and their next text joins the thread.
+  - A blocked bot shows "Not delivered" and Try again.
+  - Opening a thread marks it read.
+  - The 11th message in an hour gets the limit answer.
+- **Settings:**
+  - "What students see" matches `openSlots()` for a fixture week, including full, closed and passed times.
+  - Overlapping times turn amber.
+  - A time picked in "+ time" is saved without pressing anything else.
+- **A student cancel** shows under All with "By the student", writes `booking.cancel`, and frees the seat.
 - The Today card order holds, with each warning appearing from a fixture.
 - The bug ids in `05-admin-pages.md` each have their own test there.

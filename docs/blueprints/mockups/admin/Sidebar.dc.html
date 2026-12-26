@@ -37,11 +37,12 @@ body{margin:0}
   </div>
 </nav>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["today","bookings","results","students","teachers","mocks","settings"],"default":"today"},"$preview":{"width":232,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["today","bookings","results","messages","students","teachers","mocks","settings"],"default":"today"},"$preview":{"width":232,"height":900}}'>
 const ITEMS = [
   { id: 'today', label: 'Today', href: 'Main.dc.html', d: 'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10' },
   { id: 'bookings', label: 'Bookings', href: 'Bookings.dc.html', badge: '3', d: 'M3 6h18v12H3zM3 10h18' },
   { id: 'results', label: 'Results', href: 'Results.dc.html', badge: '4', d: 'M4 20V10M10 20V4M16 20v-8M22 20H2' },
+  { id: 'messages', label: 'Messages', href: 'Messages.dc.html', badge: '2', d: 'M4 5h16v11H9l-5 4z' },
   { id: 'students', label: 'Students', href: 'Student.dc.html', d: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' },
   { id: 'teachers', label: 'Teachers', href: 'Teachers.dc.html', d: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6' },
   { id: 'mocks', label: 'Mocks', href: 'Mocks.dc.html', badge: '2', d: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7' },

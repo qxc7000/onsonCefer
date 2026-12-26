@@ -1,0 +1,57 @@
+# Job: the admin and the bot — progress
+
+Started 26 Dec 2026, at commit `34ae859`.
+If a session is cleared, the owner says "Continue the admin and bot job". Read
+this file and carry on from the first **next** below.
+
+**Job 2 stopped here**, as `docs/blueprints/08-job-admin-bot.md` says. Its last
+steps — the journeys on the owner's phone — are re-run in Phase 6. What Job 2
+proved and the fourteen bugs it fixed are in `docs/JOB2-PROGRESS.md`; nothing
+there is repeated here.
+
+---
+
+## Where it stands
+
+| Phase | State |
+|---|---|
+| 1 — what breaks or leaks today | **in progress** |
+| 2 — the shared pieces | not started |
+| 3 — the admin | not started |
+| 4 — the bot | not started |
+| 5 — the website, where booking needs it | not started |
+| 6 — prove it | not started |
+| 7 — docs | not started |
+
+## Phase 1
+
+| # | Item | State |
+|---|---|---|
+| 1 | Bot buttons in rows (07 B1) | next |
+| 2 | Bot ground rules (02 §1) | — |
+| 3 | Escape everything a person typed (07 B13, 01 §C7) | — |
+| 4 | Server actions return `{ ok, error }` (05-admin-pages A1) | — |
+| 5 | Uploads over 1 MB (03 §7.0) | — |
+| 6 | Candidate files behind `/api/work` (06 B1) | — |
+| 7 | The booking rules (01 §C, 07 §2) | — |
+| 8 | The outbox (03 §5) | — |
+
+## Found, not in this job
+
+Nothing yet.
+
+## Owner moments
+
+| # | What | State |
+|---|---|---|
+| 1 | The phone steps for the journeys (Phase 6) | not yet |
+| 2 | BotFather: pictures and `/setjoingroups`, both bots | not yet |
+| 3 | Revoke the old live bot token | not yet |
+| 4 | Live Settings after the deploy | not yet |
+
+## Decisions still open (for the report)
+
+- "Bring your ID" (01 §D8) — text stays until the owner confirms it is a real rule.
+- The Writing 0–75 conversion, and Task 2 out of 5 or 6 (06b).
+- How long old payment screenshots are kept (03 §8.6).
+- The centre PC and the exam screens (03 §7.1–7.17, 01 §D4) — the student round.

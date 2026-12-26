@@ -24,6 +24,7 @@ import { notifyAdmin, tellStudent } from "@/lib/telegram/notify";
 import {
   downloadFile,
   escapeHtml,
+  grid,
   type Buttons,
   type From,
   type Menu,
@@ -48,7 +49,7 @@ import { clearState, readState, writeState, type Draft, type State } from "./sta
 export type Out =
   | { do: "send"; chatId: string; text: string; buttons?: Buttons; menu?: Menu; requestContact?: string }
   | { do: "edit"; chatId: string; messageId: number; text: string; buttons?: Buttons }
-  | { do: "photo"; chatId: string; caption: string; buttons?: Buttons }
+  | { do: "photo"; chatId: string; caption: string; buttons?: Buttons; menu?: Menu }
   | { do: "answer"; id: string; text?: string }
   | { do: "notify"; text: string };
 
@@ -105,12 +106,17 @@ function nameOfTest(lang: BotLang, test: CatalogTest): string {
   return `${kindLabel(lang, test.kind)} · ${test.title}`;
 }
 
-/** Back and cancel, on every step of the booking. */
+/** Back and Cancel, together on the last row of every booking step. */
 function nav(lang: BotLang, back: string): Buttons {
-  return [
+  return [[
     { text: BOT[lang].back, data: back },
     { text: BOT[lang].cancel, data: "b:cancel" },
-  ];
+  ]];
+}
+
+/** Cancel on its own, for the first step, which has nothing to go back to. */
+function cancelOnly(lang: BotLang): Buttons {
+  return [[{ text: BOT[lang].cancel, data: "b:cancel" }]];
 }
 
 /* ------------------------------------------------------- booking steps -- */
@@ -119,11 +125,12 @@ async function stepKind(lang: BotLang): Promise<{ text: string; buttons: Buttons
   const settings = await getSettings();
   const items = await catalog(settings);
   const kinds = [...new Set(items.map((i) => i.kind))];
-  const buttons: Buttons = kinds.map((kind) => ({
+  // One kind per row: the text carries a name and a price and needs the width.
+  const buttons: Buttons = kinds.map((kind) => [{
     text: BOT[lang].kindButton(kindLabel(lang, kind), `${money(settings.prices[kind.toLowerCase() as "full"])} ${lang === "uz" ? "soʻm" : "so'm"}`),
     data: `b:kind:${kind}`,
-  }));
-  return { text: `${BOT[lang].pickKind}\n\n${BOT[lang].kindNote}`, buttons: [...buttons, { text: BOT[lang].cancel, data: "b:cancel" }] };
+  }]);
+  return { text: `${BOT[lang].pickKind}\n\n${BOT[lang].kindNote}`, buttons: [...buttons, ...cancelOnly(lang)] };
 }
 
 async function stepTest(lang: BotLang, kind: Kind): Promise<{ text: string; buttons: Buttons } | null> {
@@ -132,7 +139,7 @@ async function stepTest(lang: BotLang, kind: Kind): Promise<{ text: string; butt
   if (items.length <= 1) return null;
   return {
     text: BOT[lang].pickTest(kindLabel(lang, kind)),
-    buttons: [...items.map((i) => ({ text: i.title, data: `b:test:${i.id}` })), ...nav(lang, "b:back:kind")],
+    buttons: [...items.map((i) => [{ text: i.title, data: `b:test:${i.id}` }]), ...nav(lang, "b:back:kind")],
   };
 }
 
@@ -140,8 +147,8 @@ function stepPlace(lang: BotLang): { text: string; buttons: Buttons } {
   return {
     text: BOT[lang].pickPlace,
     buttons: [
-      { text: BOT[lang].centre, data: "b:place:CENTRE" },
-      { text: BOT[lang].online, data: "b:place:ONLINE" },
+      [{ text: BOT[lang].centre, data: "b:place:CENTRE" }],
+      [{ text: BOT[lang].online, data: "b:place:ONLINE" }],
       ...nav(lang, "b:back:kind"),
     ],
   };
@@ -158,10 +165,13 @@ async function stepDay(lang: BotLang): Promise<{ text: string; buttons: Buttons 
   return {
     text: BOT[lang].pickDay,
     buttons: [
-      ...days.map((d) => {
-        const chip = dayChip(`${d}T12:00:00.000Z`, lang);
-        return { text: `${chip.weekday} ${chip.day} ${chip.month}`, data: `b:day:${d}` };
-      }),
+      ...grid(
+        days.map((d) => {
+          const chip = dayChip(`${d}T12:00:00.000Z`, lang);
+          return { text: `${chip.weekday} ${chip.day} ${chip.month}`, data: `b:day:${d}` };
+        }),
+        3,
+      ),
       ...nav(lang, "b:back:place"),
     ],
   };
@@ -174,10 +184,13 @@ async function stepTime(lang: BotLang, day: string): Promise<{ text: string; but
   return {
     text: BOT[lang].pickTime(`${chip.weekday} ${chip.day} ${chip.month}`),
     buttons: [
-      ...slots.map((s) => ({
-        text: BOT[lang].timeButton(timeOf(s.start.toISOString()), s.seatsLeft),
-        data: `b:time:${s.start.toISOString()}`,
-      })),
+      ...grid(
+        slots.map((s) => ({
+          text: BOT[lang].timeButton(timeOf(s.start.toISOString()), s.seatsLeft),
+          data: `b:time:${s.start.toISOString()}`,
+        })),
+        2,
+      ),
       ...nav(lang, "b:back:day"),
     ],
   };
@@ -185,7 +198,7 @@ async function stepTime(lang: BotLang, day: string): Promise<{ text: string; but
 
 function stepName(lang: BotLang, suggestion: string | null): { text: string; buttons: Buttons } {
   const buttons: Buttons = suggestion
-    ? [{ text: BOT[lang].useName(suggestion), data: "b:name:use" }, ...nav(lang, "b:back:place")]
+    ? [[{ text: BOT[lang].useName(suggestion), data: "b:name:use" }], ...nav(lang, "b:back:place")]
     : nav(lang, "b:back:place");
   return { text: BOT[lang].askName, buttons };
 }
@@ -206,9 +219,11 @@ async function stepSummary(
       price: `${money(test?.price ?? 0)} ${lang === "uz" ? "soʻm" : "so'm"}`,
     }),
     buttons: [
-      { text: BOT[lang].correct, data: "b:confirm" },
-      { text: BOT[lang].change, data: "b:back:place" },
-      { text: BOT[lang].cancel, data: "b:cancel" },
+      [{ text: BOT[lang].correct, data: "b:confirm" }],
+      [
+        { text: BOT[lang].change, data: "b:back:place" },
+        { text: BOT[lang].cancel, data: "b:cancel" },
+      ],
     ],
   };
 }
@@ -226,7 +241,7 @@ async function stepPay(lang: BotLang, code: string): Promise<{ text: string; but
       holder: escapeHtml(settings.cardHolder),
       code,
     }),
-    buttons: [{ text: BOT[lang].cancelBooking, data: `b:drop:${code}` }],
+    buttons: [[{ text: BOT[lang].cancelBooking, data: `b:drop:${code}` }]],
   };
 }
 
@@ -292,12 +307,12 @@ async function onMessage(update: Update): Promise<Out[]> {
     if (argument.startsWith("pay_")) return resumePayment(chatId, lang, argument.slice(4), student.id);
     // The FAQ's "Ask in Telegram" button. Without this the word "help"
     // would be read as a login code and answered "that code has expired".
-    if (argument === "help") return [{ do: "send", chatId, text: m.help, buttons: [{ text: m.writeToUs, data: "h:write" }] }];
+    if (argument === "help") return [{ do: "send", chatId, text: m.help, buttons: [[{ text: m.writeToUs, data: "h:write" }]] }];
     return login(chatId, lang, argument, student.lang === null);
   }
   if (text.startsWith("/language")) return [{ do: "send", chatId, text: LANG_PICK.text, buttons: LANG_PICK.buttons }];
   if (text.startsWith("/help") || text === m.menu.help) {
-    return [{ do: "send", chatId, text: m.help, buttons: [{ text: m.writeToUs, data: "h:write" }] }];
+    return [{ do: "send", chatId, text: m.help, buttons: [[{ text: m.writeToUs, data: "h:write" }]] }];
   }
   if (text.startsWith("/book") || text === m.menu.book) return startBooking(chatId, lang, student.lang === null);
   // /mytests is in the command menu, so it has to do something. It was
@@ -349,10 +364,8 @@ async function welcome(chatId: string, student: { lang: "UZ" | "EN" | null; firs
     return [{ do: "send", chatId, text: LANG_PICK.text, buttons: LANG_PICK.buttons }];
   }
   await clearState(chatId);
-  return [
-    { do: "photo", chatId, caption: BOT[lang].welcome(escapeHtml(student.firstName)) },
-    { do: "send", chatId, text: BOT[lang].menu.book, menu: menuOf(lang) },
-  ];
+  // One message, not two: the menu rides on the photo.
+  return [{ do: "photo", chatId, caption: BOT[lang].welcome(escapeHtml(student.firstName)), menu: menuOf(lang) }];
 }
 
 async function login(chatId: string, lang: BotLang, token: string, needsLang: boolean): Promise<Out[]> {
@@ -371,10 +384,10 @@ async function login(chatId: string, lang: BotLang, token: string, needsLang: bo
       do: "send",
       chatId,
       text: BOT[lang].loginAsk(where),
-      buttons: [
+      buttons: [[
         { text: BOT[lang].loginYes, data: YES + token },
         { text: BOT[lang].loginNo, data: NO + token },
-      ],
+      ]],
     },
   ];
 }
@@ -440,8 +453,8 @@ async function myTests(chatId: string, lang: BotLang, studentId: string): Promis
   // One button for the one thing most likely to be next.
   const open = rows.find((b) => b.status === "AWAITING_PAYMENT" || b.status === "REJECTED");
   const buttons: Buttons | undefined = open
-    ? [{ text: BOT[lang].menu.myTests, url: `${SITE}/profile` }, { text: BOT[lang].status.awaiting, url: `${SITE}/book?code=${open.code}` }]
-    : [{ text: BOT[lang].menu.myTests, url: `${SITE}/profile` }];
+    ? [[{ text: BOT[lang].menu.myTests, url: `${SITE}/profile` }], [{ text: BOT[lang].status.awaiting, url: `${SITE}/book?code=${open.code}` }]]
+    : [[{ text: BOT[lang].menu.myTests, url: `${SITE}/profile` }]];
 
   return [{ do: "send", chatId, text: `${BOT[lang].myTestsTitle}\n\n${lines.join("\n\n")}`, buttons }];
 }
