@@ -2,7 +2,9 @@ import type { Booking, Student } from "@/generated/prisma";
 import { BOT, type BotLang } from "@/bot/messages";
 import { longWhen } from "@/lib/i18n/dates";
 import { money } from "@/lib/i18n/dict";
+import type { Prisma } from "@/generated/prisma";
 import { escapeHtml, scrub, sendMessage, type Buttons } from "./api";
+import { say } from "./outbox";
 
 /**
  * Messages the website causes the bot to send.
@@ -42,15 +44,26 @@ async function quietly(what: () => Promise<unknown>): Promise<void> {
   }
 }
 
-/** One of the booking messages, in the student's language. */
-export async function tellStudent(
-  chatId: string,
-  kind: "gotScreenshot" | "confirmedOnline" | "confirmedCentre" | "rejected" | "retryGiven" | "expired" | "reminder",
+export type BookingMessage =
+  | "gotScreenshot"
+  | "confirmedOnline"
+  | "confirmedCentre"
+  | "rejected"
+  | "retryGiven"
+  | "expired"
+  | "reminder";
+
+/**
+ * Build one of the booking messages, in the student's language.
+ *
+ * Split out from sending it, so the outbox can store what to say and
+ * build it at the moment it goes.
+ */
+export function bookingMessage(
+  kind: BookingMessage,
   booking: WithStudent,
-  /** The rejection reason, or the centre's address — whichever the
-   *  message needs. Both come from the caller, which has them already. */
   extra?: string,
-): Promise<void> {
+): { text: string; buttons?: Buttons } {
   const lang = langOf(booking.student);
   const m = BOT[lang];
   const name = testName(booking, lang, booking.paper?.title);
@@ -89,7 +102,38 @@ export async function tellStudent(
       break;
   }
 
-  await quietly(() => sendMessage(chatId, text, buttons));
+  return { text, buttons };
+}
+
+/**
+ * Queue one of the booking messages.
+ *
+ * It used to be sent here and now, inside a `quietly()` that logged a
+ * failure and moved on — so one bad second on the network lost a ✅ and
+ * the student never heard. Now it goes in the outbox, which retries, and
+ * the admin can see when something did not get through.
+ *
+ * `key` is what makes it once: "confirm:<bookingId>" and so on. Without
+ * one, a second press would queue a second message.
+ */
+export async function tellStudent(
+  chatId: string,
+  kind: BookingMessage,
+  booking: WithStudent,
+  extra?: string,
+  options: { key?: string; tx?: Prisma.TransactionClient } = {},
+): Promise<void> {
+  const key = options.key ?? `${kind}:${booking.id}:${booking.decidedAt?.getTime() ?? booking.heldFrom.getTime()}`;
+  await say(
+    {
+      studentId: booking.studentId,
+      chatId,
+      kind,
+      payload: { bookingId: booking.id, extra: extra ?? null },
+      dedupeKey: key,
+    },
+    options.tx,
+  );
 }
 
 /**

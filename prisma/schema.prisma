@@ -363,6 +363,7 @@ model Student {
   tokens   LoginToken[]
   sessions StudentSession[]
   bookings Booking[]
+  outbox   Outbox[]
   teacher  TeacherRole?
   reviews  Review[]
 }
@@ -658,6 +659,55 @@ model TeacherRole {
 /// The booking is the thing that is sold, and an attempt belongs to one.
 /// `price` is a snapshot: changing the price list must not change what
 /// somebody already agreed to pay, and must not change the history either.
+/// Every message the bot owes a student.
+///
+/// Before this, each one was sent once inside a `quietly()` that logged
+/// the failure and moved on. A network blip and the message was gone:
+/// the rehearsal lost a ✅ on 26 Dec, and the student simply never heard
+/// that their payment had been confirmed. Results were the exception —
+/// they were stamped and retried — so this gives every other message the
+/// same promise.
+///
+/// The row is written in the same transaction as the change it
+/// announces, and `dedupeKey` means pressing Confirm twice cannot send
+/// two messages.
+model Outbox {
+  id String @id @default(cuid())
+
+  studentId String
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  /// Telegram chat id, copied at write time so a send needs no join.
+  chatId    String
+
+  /// Which message this is: confirmedOnline, rejected, reminder, result…
+  kind    String
+  /// What the message needs to build itself, in the student's language.
+  payload Json
+
+  /// One per thing that happened: "confirm:<bookingId>", "result:<sittingId>".
+  dedupeKey String @unique
+
+  status    OutboxStatus @default(PENDING)
+  attempts  Int          @default(0)
+  lastError String?
+  /// Not before this. Set on every failure, backing off as it goes.
+  nextTryAt DateTime     @default(now())
+  sentAt    DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([status, nextTryAt])
+  @@index([studentId])
+}
+
+enum OutboxStatus {
+  PENDING
+  SENT
+  FAILED
+  /// They blocked the bot. Nothing more is tried, and the owner is told once.
+  BLOCKED
+}
+
 model Booking {
   id   String @id @default(cuid())
   /// Six characters the student can read out over the phone. No letters

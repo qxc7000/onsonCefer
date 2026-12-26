@@ -24,7 +24,8 @@ import { PROFILE, type BotLang } from "@/bot/messages";
 import { expireRejected, expireStale, remindersDue } from "@/lib/booking/jobs";
 import { getSettings } from "@/lib/booking/settings";
 import { pendingResults, sendResult } from "@/lib/telegram/bot";
-import { tellStudent } from "@/lib/telegram/notify";
+import { bookingMessage, tellStudent, type BookingMessage } from "@/lib/telegram/notify";
+import { due, markFailed, markSent } from "@/lib/telegram/outbox";
 import { prisma } from "@/lib/db/client";
 
 /**
@@ -45,6 +46,8 @@ import { prisma } from "@/lib/db/client";
  */
 
 const RESULTS_EVERY_MS = 60_000;
+/** The outbox is what a student is waiting on, so it runs often. */
+const OUTBOX_EVERY_MS = 15_000;
 const BOOKING_JOBS_EVERY_MS = 5 * 60_000;
 /** Stops a broken Telegram account filling the operator's chat. */
 const ADMIN_QUIET_MS = 15 * 60_000;
@@ -150,6 +153,51 @@ async function poll(): Promise<void> {
       await tellAdmin("failed to handle a message. The exam side is unaffected.");
     }
   }
+}
+
+/**
+ * The outbox: everything the bot owes a student.
+ *
+ * Every message the website or the admin causes is a row here, written
+ * in the same transaction as the change it announces. Sending it is this
+ * loop's job, so a bad second on the network costs a retry rather than
+ * the message.
+ */
+async function outbox(): Promise<void> {
+  for (const row of await due()) {
+    try {
+      const built = await buildOutboxMessage(row);
+      if (!built) {
+        // The thing it was about is gone. Nothing to say.
+        await markSent(row.id);
+        continue;
+      }
+      await sendMessage(row.chatId, built.text, built.buttons);
+      await markSent(row.id);
+    } catch (error) {
+      const { blocked } = await markFailed(row.id, row.attempts, error);
+      if (blocked) {
+        await tellAdmin(`a student has blocked the bot, so they cannot be told anything (chat ${row.chatId}).`);
+      } else {
+        console.error("outbox:", scrub(error instanceof Error ? error.message : String(error)));
+      }
+    }
+  }
+}
+
+/** Turn a queued row back into the message it stands for. */
+async function buildOutboxMessage(row: {
+  kind: string;
+  payload: unknown;
+}): Promise<{ text: string; buttons?: Buttons } | null> {
+  const payload = (row.payload ?? {}) as { bookingId?: string; extra?: string | null };
+  if (!payload.bookingId) return null;
+  const booking = await prisma.booking.findUnique({
+    where: { id: payload.bookingId },
+    include: { student: true, paper: { select: { title: true } } },
+  });
+  if (!booking) return null;
+  return bookingMessage(row.kind as BookingMessage, booking, payload.extra ?? undefined);
 }
 
 /** Anything marked and not yet sent. */
@@ -274,10 +322,12 @@ async function main(): Promise<void> {
   }
   await tellAdmin("started.");
 
+  const outboxTimer = setInterval(() => void outbox().catch(() => {}), OUTBOX_EVERY_MS);
   const resultsTimer = setInterval(() => void results().catch(() => {}), RESULTS_EVERY_MS);
   const jobsTimer = setInterval(() => void bookingJobs(), BOOKING_JOBS_EVERY_MS);
   const stop = () => {
     stopping = true;
+    clearInterval(outboxTimer);
     clearInterval(resultsTimer);
     clearInterval(jobsTimer);
   };
@@ -285,6 +335,7 @@ async function main(): Promise<void> {
   process.on("SIGINT", stop);
 
   // Anything already waiting, before the first poll blocks.
+  await outbox().catch(() => {});
   await results().catch(() => {});
   await bookingJobs();
 
