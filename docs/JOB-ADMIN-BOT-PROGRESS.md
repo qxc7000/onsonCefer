@@ -27,10 +27,10 @@ there is repeated here.
 
 | # | Item | State |
 |---|---|---|
-| 1 | Bot buttons in rows (07 B1) | next |
-| 2 | Bot ground rules (02 §1) | — |
-| 3 | Escape everything a person typed (07 B13, 01 §C7) | — |
-| 4 | Server actions return `{ ok, error }` (05-admin-pages A1) | — |
+| 1 | Bot buttons in rows (07 B1) | **done** — rows, `grid()`, the shapes tested; B2 folded in (the welcome photo carries the menu) |
+| 2 | Bot ground rules (02 §1) | **done** — private chats only, presses checked against their step and message, `oldButton` toast, not-modified ignored, one message per problem |
+| 3 | Escape everything a person typed (07 B13, 01 §C7) | **done** — name, username, phone, reject reason, address, paper title; 7 tests |
+| 4 | Server actions return `{ ok, error }` (05-admin-pages A1) | next |
 | 5 | Uploads over 1 MB (03 §7.0) | — |
 | 6 | Candidate files behind `/api/work` (06 B1) | — |
 | 7 | The booking rules (01 §C, 07 §2) | — |
