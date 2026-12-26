@@ -21,7 +21,9 @@ export type Step =
   | "phone"
   | "summary"
   | "pay"
-  | "writing";
+  | "writing"
+  /** A photo arrived and more than one booking could take it. */
+  | "which";
 
 export type Draft = {
   testId?: string;
@@ -34,6 +36,8 @@ export type Draft = {
   code?: string;
   /** The message being edited as the steps move, so one message is reused. */
   messageId?: number;
+  /** A photo waiting for the student to say which booking it pays for. */
+  photo?: string;
 };
 
 export type State = { step: Step; draft: Draft };

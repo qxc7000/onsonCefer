@@ -9,9 +9,14 @@ import {
   normalisePhone,
   type Kind,
 } from "@/lib/booking/rules";
-import { isAllowedType, saveScreenshot } from "@/lib/booking/screenshots";
+import {
+  bookingsAwaitingScreenshot,
+  takeScreenshot,
+  whyNoBooking,
+  type IntakeRefusal,
+} from "@/lib/booking/intake";
 import { getSettings, paymentsOpen } from "@/lib/booking/settings";
-import { testLabel, type LabelKind } from "@/lib/booking/test-label";
+import { labelOfBooking, testLabel, type LabelKind } from "@/lib/booking/test-label";
 import {
   bookingByCode,
   createBooking,
@@ -306,15 +311,7 @@ async function onMessage(update: Update): Promise<Out[]> {
   const photo = message.photo?.[message.photo.length - 1]?.file_id;
   const asFile = message.document?.mime_type?.startsWith("image/") ? message.document.file_id : null;
   if (photo || asFile) {
-    // The draft holds a code while a booking is being made. Afterwards it
-    // is cleared — and a refused booking says "send a new screenshot
-    // here", which then landed on a conversation with no code and was
-    // answered "use the buttons". So ask the bookings instead.
-    const code = state.draft.code ?? (await waitingForScreenshot(student.id));
-    if (code) {
-      const draft = { ...state.draft, code };
-      return takeScreenshot(chatId, lang, { ...state, draft }, (photo ?? asFile)!);
-    }
+    return routePhoto(chatId, lang, student.id, (photo ?? asFile)!, state);
   }
 
   // A shared contact is only believed when it is the sender's own.
@@ -503,7 +500,7 @@ async function resumePayment(chatId: string, lang: BotLang, code: string, studen
     return [{ do: "send", chatId, text: BOT[lang].noBookingForPhoto, menu: menuOf(lang) }];
   }
   if (!acceptsScreenshot(booking.status)) {
-    return [{ do: "send", chatId, text: closedBookingText(lang, booking.status, booking.code), menu: menuOf(lang) }];
+    return [{ do: "send", chatId, text: refusalText(lang, booking.status === "CHECKING" ? "already_checking" : booking.status === "CONFIRMED" ? "already_confirmed" : "closed", booking.code), menu: menuOf(lang) }];
   }
   await writeState(chatId, { step: "pay", draft: { code } });
   const step = await stepPay(lang, code);
@@ -511,78 +508,101 @@ async function resumePayment(chatId: string, lang: BotLang, code: string, studen
 }
 
 /**
- * The booking a photo sent out of the blue belongs to.
+ * Where a photo goes.
  *
- * `acceptsScreenshot` is the rule: one waiting to be paid, or one that
- * was refused and is being sent again. Newest first, because that is the
- * one they are looking at.
+ * One booking is the usual answer. Two or more and the student is asked
+ * which — never picked silently, which is what the first version did
+ * with "the newest one". None, and the answer says which of the four
+ * reasons it is.
  */
-async function waitingForScreenshot(studentId: string): Promise<string | null> {
-  const rows = await prisma.booking.findMany({
-    where: { studentId },
-    orderBy: { createdAt: "desc" },
-    select: { code: true, status: true },
-    take: 10,
-  });
-  return rows.find((b) => acceptsScreenshot(b.status))?.code ?? null;
-}
-
-/** What a booking that cannot take a screenshot should say about itself. */
-function closedBookingText(lang: BotLang, status: string, code: string): string {
-  const m = BOT[lang];
-  if (status === "CHECKING") return m.alreadyChecking(code);
-  if (status === "CONFIRMED") return m.alreadyConfirmed(code);
-  return m.bookingClosed(code);
-}
-
-async function takeScreenshot(chatId: string, lang: BotLang, state: State, fileId: string): Promise<Out[]> {
-  const code = state.draft.code!;
-  const booking = await bookingByCode(code);
-  if (!booking) return [{ do: "send", chatId, text: BOT[lang].noBookingForPhoto, menu: menuOf(lang) }];
-  if (!acceptsScreenshot(booking.status)) {
-    return [{ do: "send", chatId, text: closedBookingText(lang, booking.status, booking.code), menu: menuOf(lang) }];
+async function routePhoto(
+  chatId: string,
+  lang: BotLang,
+  studentId: string,
+  fileId: string,
+  state: State,
+): Promise<Out[]> {
+  // A pending login keeps "login:<token>" in draft.code; it is not a
+  // booking code and must never be looked up as one.
+  const drafted = state.draft.code && !state.draft.code.startsWith("login:") ? state.draft.code : null;
+  if (drafted) {
+    const booking = await bookingByCode(drafted, studentId);
+    if (booking) return storeScreenshot(chatId, lang, booking.id, fileId, state);
   }
 
-  const file = await downloadFile(fileId);
-  // A file we cannot store is the student's to fix, not an error for the
-  // owner to read about. Before this, an unstorable file threw: the owner
-  // got "failed to handle a message" and the student got silence.
-  if (!isAllowedType(file.type)) {
-    return [{ do: "send", chatId, text: BOT[lang].notAPhoto }];
-  }
-  const saved = await saveScreenshot(file.bytes, file.type);
-  const moved = await move(booking.id, "CHECKING", "student", {
-    screenshotPath: saved.name,
-    screenshotVia: "BOT",
-    sentAt: new Date(),
-    // Sending the screenshot is how they accept it in the bot; the pay
-    // message says so right above the card number.
-    noRefundAt: booking.noRefundAt ?? new Date(),
-  });
-  // The rules refused the move — the booking changed under them between
-  // the two reads. Say what it is now, not "that code has expired".
-  if (!moved) {
-    const now = await bookingByCode(code);
+  const waiting = await bookingsAwaitingScreenshot(studentId);
+  if (waiting.length === 1) return storeScreenshot(chatId, lang, waiting[0].id, fileId, state);
+
+  if (waiting.length > 1) {
+    // Keep the picture while they choose.
+    await writeState(chatId, { step: "which", draft: { ...state.draft, photo: fileId } });
     return [
       {
         do: "send",
         chatId,
-        text: now ? closedBookingText(lang, now.status, now.code) : BOT[lang].noBookingForPhoto,
-        menu: menuOf(lang),
+        text: BOT[lang].whichBooking,
+        buttons: waiting.map((b: { id: string; code: string; kind: string; paper: { title: string; mockName: string | null } | null }) => [
+          {
+            text: `${labelOfBooking(lang, b)} · ${b.code}`,
+            data: `b:photo:${b.id}`,
+          },
+        ]),
+        stepMessage: true,
       },
     ];
   }
 
-  await record({
-    userId: null,
-    action: "booking.screenshot",
-    entity: "Booking",
-    entityId: booking.id,
-    after: { code: booking.code, via: "BOT" },
+  const why = await whyNoBooking(studentId);
+  return [{ do: "send", chatId, text: refusalText(lang, why.reason, why.code), menu: menuOf(lang) }];
+}
+
+/** Every refusal the intake can give, in the student's own language. */
+function refusalText(lang: BotLang, reason: IntakeRefusal, code?: string): string {
+  const m = BOT[lang];
+  switch (reason) {
+    case "already_checking":
+      return m.alreadyChecking(code ?? "");
+    case "already_confirmed":
+      return m.alreadyConfirmed(code ?? "");
+    case "closed":
+      return m.bookingClosed(code ?? "");
+    case "not_an_image":
+      return m.notAPhoto;
+    case "too_big":
+      return m.tooBig;
+    case "late":
+      return m.lateAfterExpiry;
+    default:
+      return m.noBookingForPhoto;
+  }
+}
+
+async function storeScreenshot(
+  chatId: string,
+  lang: BotLang,
+  bookingId: string,
+  fileId: string,
+  state: State,
+): Promise<Out[]> {
+  const file = await downloadFile(fileId);
+  const result = await takeScreenshot(bookingId, { bytes: file.bytes, declaredType: file.type }, "BOT");
+
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    include: { student: true, paper: { select: { title: true, mockName: true } } },
   });
+
+  if (!result.ok) {
+    // Paid after the booking ran out: the money is real, so the picture
+    // is kept and the owner is told. Before this the student got nothing
+    // at all, or the owner got "failed to handle a message".
+    if (result.reason === "late" && booking) await notifyAdmin(booking);
+    return [{ do: "send", chatId, text: refusalText(lang, result.reason, result.code), menu: menuOf(lang) }];
+  }
+
   const payMessage = state.draft.messageId;
   await clearState(chatId);
-  await notifyAdmin(booking);
+  if (booking) await notifyAdmin(booking);
 
   const out: Out[] = [];
   // Take Cancel off the payment message. The booking is being checked
@@ -590,7 +610,7 @@ async function takeScreenshot(chatId: string, lang: BotLang, state: State, fileI
   // the owner's decision is. The text stays: the code and the card are
   // worth keeping on screen.
   if (payMessage) {
-    const step = await stepPay(lang, code);
+    const step = await stepPay(lang, result.code);
     out.push({ do: "edit", chatId, messageId: payMessage, text: step.text });
   }
   out.push({ do: "send", chatId, text: BOT[lang].gotScreenshot, menu: menuOf(lang) });
@@ -623,6 +643,7 @@ const STEP_OF_VERB: Record<string, State["step"][]> = {
   drop: ["pay", "idle"],
   back: BOOKING_STEPS,
   cancel: BOOKING_STEPS,
+  photo: ["which"],
 };
 
 function belongsToStep(verb: string, step: State["step"]): boolean {
@@ -747,6 +768,12 @@ async function onPress(update: Update): Promise<Out[]> {
 
     case "confirm":
       return [...out, ...(await makeBooking(chatId, lang, draft, student.id, messageId))];
+
+    case "photo": {
+      const fileId = state.draft.photo;
+      if (!fileId) return [toast(query.id, m.oldButton)];
+      return [...out, ...(await storeScreenshot(chatId, lang, value, fileId, state))];
+    }
 
     case "drop": {
       const booking = await bookingByCode(value, student.id);

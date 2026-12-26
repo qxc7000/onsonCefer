@@ -3,15 +3,9 @@
 // lib/booking, so the two cannot drift into different rules.
 
 import { revalidatePath } from "next/cache";
-import { record } from "@/lib/admin/audit";
 import { currentStudentId } from "@/lib/auth/web-session";
-import { bookingByCode, createBooking, move } from "@/lib/booking/store";
-import {
-  MAX_BYTES,
-  isAllowedType,
-  removeScreenshot,
-  saveScreenshot,
-} from "@/lib/booking/screenshots";
+import { bookingByCode, createBooking } from "@/lib/booking/store";
+import { takeScreenshot, type IntakeRefusal } from "@/lib/booking/intake";
 import { notifyAdmin, tellStudent } from "@/lib/telegram/notify";
 import type { Place } from "@/lib/booking/rules";
 
@@ -62,7 +56,9 @@ export async function create(
  * never through /api/media, and never forwarded to the admin chat — the
  * notification says a payment arrived and links to the panel.
  */
-export async function sendScreenshot(form: FormData): Promise<{ ok: true } | { error: string }> {
+export async function sendScreenshot(
+  form: FormData,
+): Promise<{ ok: true } | { error: IntakeRefusal | "not_logged_in" | "no_file" | "no_refund_required" }> {
   const studentId = await currentStudentId();
   if (!studentId) return { error: "not_logged_in" };
 
@@ -70,37 +66,30 @@ export async function sendScreenshot(form: FormData): Promise<{ ok: true } | { e
   const file = form.get("file");
   if (String(form.get("noRefund")) !== "yes") return { error: "no_refund_required" };
   if (!(file instanceof File) || file.size === 0) return { error: "no_file" };
-  if (file.size > MAX_BYTES) return { error: "too_big" };
-  if (!isAllowedType(file.type)) return { error: "not_an_image" };
 
   const booking = await bookingByCode(code, studentId);
-  if (!booking) return { error: "no_such_booking" };
+  if (!booking) return { error: "no_booking" };
 
-  const saved = await saveScreenshot(new Uint8Array(await file.arrayBuffer()), file.type);
-  const previous = booking.screenshotPath;
-
-  const moved = await move(booking.id, "CHECKING", "student", {
-    screenshotPath: saved.name,
-    screenshotVia: "WEB",
-    sentAt: new Date(),
-    noRefundAt: booking.noRefundAt ?? new Date(),
-  });
-  if (!moved) {
-    await removeScreenshot(saved.name);
-    return { error: "wrong_state" };
+  // One intake for the site and the bot: the bytes decide the type, the
+  // hold is checked, the replaced file is deleted, and every refusal is
+  // a named reason the screen turns into a sentence.
+  const result = await takeScreenshot(
+    booking.id,
+    { bytes: new Uint8Array(await file.arrayBuffer()), declaredType: file.type },
+    "WEB",
+  );
+  if (!result.ok) {
+    if (result.reason === "late") {
+      // Their money is real. The picture is kept and the owner decides.
+      await notifyAdmin(booking);
+      revalidatePath("/profile");
+    }
+    return { error: result.reason };
   }
-  // Only once the new one is safely in place.
-  if (previous) await removeScreenshot(previous);
 
-  await record({
-    userId: null,
-    action: "booking.screenshot",
-    entity: "Booking",
-    entityId: booking.id,
-    after: { code: booking.code, via: "WEB" },
+  await tellStudent(booking.student.telegramId, "gotScreenshot", booking, undefined, {
+    key: `got:${booking.id}:${result.code}`,
   });
-
-  await tellStudent(booking.student.telegramId, "gotScreenshot", booking);
   await notifyAdmin(booking);
 
   revalidatePath("/profile");

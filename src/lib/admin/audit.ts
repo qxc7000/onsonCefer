@@ -41,6 +41,11 @@ export type AuditAction =
   /* ---- booking and payment ---- */
   | "booking.create"
   | "booking.screenshot"
+  /** A screenshot that arrived after the booking had run out. Kept; the
+      owner decides whether the seat can still be given. */
+  | "booking.screenshot.late"
+  /** The student called it off, before the screenshot. */
+  | "booking.cancel"
   | "booking.confirm"
   | "booking.reject"
   | "booking.cash"
