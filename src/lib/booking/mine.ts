@@ -1,6 +1,7 @@
 import type { MyTestRow } from "@/components/online/MyTests";
 import type { TestStatus } from "@/components/online/TestList";
 import type { OnlineSection } from "@/components/online/OnlineRunner";
+import { attemptsLeft } from "@/lib/booking/rules";
 import { limitSeconds, uploadWindowSeconds, type SectionProgress } from "@/lib/centre/progress";
 import { prisma } from "@/lib/db/client";
 import { mockNameOf } from "@/lib/exam/mock-name";
@@ -134,6 +135,7 @@ export async function stateOfTest(
         take: 1,
         select: { id: true, sections: { select: { state: true } } },
       },
+      _count: { select: { sittings: true } },
     },
   });
   if (!booking) return { kind: "none" };
@@ -149,12 +151,19 @@ export async function stateOfTest(
 
   const sitting = booking.sittings[0];
   if (sitting) {
-    if (sitting.sections.every((s) => s.state === "DONE")) {
-      // Straight to the result itself, not the account page it is listed on.
-      return { kind: "done", resultHref: `/results/${sitting.id}` };
-    }
     if (sitting.sections.some((s) => s.state === "IN_PROGRESS")) return { kind: "in_progress" };
-    return { kind: "marking" };
+    // A try the owner handed back is only a gift if the student can reach
+    // it. The attempt the server would allow has to be offered here too,
+    // or the Start screen turns them away and the 🎁 message leads to a
+    // page that says they have already sat it.
+    const spare = attemptsLeft(booking.extraTries, booking._count.sittings) > 0;
+    if (!spare) {
+      if (sitting.sections.every((s) => s.state === "DONE")) {
+        // Straight to the result itself, not the account page it is listed on.
+        return { kind: "done", resultHref: `/results/${sitting.id}` };
+      }
+      return { kind: "marking" };
+    }
   }
 
   // Confirmed and not yet sat. A centre seat is a time and a place; an

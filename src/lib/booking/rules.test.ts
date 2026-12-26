@@ -265,3 +265,33 @@ describe("the booking code", () => {
     expect(isCode("abc123")).toBe(false);
   });
 });
+
+/**
+ * A try the owner hands back has to be reachable.
+ *
+ * The server action that starts an attempt counts sittings against
+ * `attemptsAllowed`, but the screen that offers Start was reading only
+ * the last sitting: finished meant finished, whatever the owner had
+ * given. The 🎁 message then opened a page that said "see my result".
+ */
+describe("a second attempt", () => {
+  it("is not there until the owner gives one", () => {
+    expect(attemptsAllowed(0)).toBe(1);
+    expect(attemptsLeft(0, 1)).toBe(0);
+  });
+
+  it("appears the moment one is given, and lasts exactly one sitting", () => {
+    expect(attemptsAllowed(1)).toBe(2);
+    expect(attemptsLeft(1, 1)).toBe(1);
+    expect(attemptsLeft(1, 2)).toBe(0);
+  });
+
+  it("stacks, because the owner may give more than one", () => {
+    expect(attemptsLeft(3, 2)).toBe(2);
+  });
+
+  it("never goes below zero, whatever the counts say", () => {
+    expect(attemptsLeft(0, 5)).toBe(0);
+    expect(attemptsLeft(-2, 0)).toBe(1);
+  });
+});

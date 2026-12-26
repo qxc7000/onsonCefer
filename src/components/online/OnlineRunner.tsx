@@ -3,14 +3,15 @@
 // One online attempt, section by section, in exam order. The centre has
 // CentreFlow; this is its smaller cousin for a student at home — same
 // runners, same clocks, same saving, no QR screen and no next student.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { PaperRunner, type CentreFinish } from "@/components/PaperRunner";
 import { SpeakingCentre } from "@/components/centre/SpeakingCentre";
 import { HandingIn } from "@/components/exam/shell";
 import { MobileNotice } from "./MobileNotice";
 import { WritingAtHome } from "./WritingAtHome";
-import type { SectionProgress } from "@/lib/centre/progress";
+import { newest, type SectionProgress } from "@/lib/centre/progress";
+import { localSnapshot, noSubscribe, writeLocal } from "@/lib/centre/local-progress";
 import type { ReadingPaper } from "@/lib/exam/types";
 import type { SkillId } from "@/lib/exam/spec";
 import { sectionAfter, sectionToShow } from "@/lib/online/sequence";
@@ -73,12 +74,32 @@ export function OnlineRunner({
     void actions.beginSection(sittingId, skill).catch(() => {});
   }, [sittingId, skill, actions]);
 
-  // The browser's copy, written on every change, flushed every thirty
-  // seconds. A crash costs at most those thirty seconds.
+  /*
+   * Two copies, as at the centre.
+   *
+   * The server's is written every thirty seconds; this browser's is
+   * written on every change. Without the second one a reload costs
+   * everything since the last flush — which, early in a section, is every
+   * answer so far. A student at home reloads far more often than a centre
+   * PC does, so this is the surface that needed it most.
+   */
+  const local = useSyncExternalStore(
+    noSubscribe,
+    () => (skill ? localSnapshot(sittingId, skill) : null),
+    () => null,
+  );
+  const server = current?.progress ?? {};
+  const catchUp = local && newest(local, server) === local ? local : null;
+
   const pending = useRef<SectionProgress | null>(null);
-  const onProgress = useCallback((p: SectionProgress) => {
-    pending.current = { ...p, savedAt: Date.now() };
-  }, []);
+  const onProgress = useCallback(
+    (p: SectionProgress) => {
+      const stamped = { ...p, savedAt: Date.now() };
+      pending.current = stamped;
+      if (skill) writeLocal(sittingId, skill, stamped);
+    },
+    [sittingId, skill],
+  );
 
   useEffect(() => {
     if (!skill) return;
@@ -131,7 +152,11 @@ export function OnlineRunner({
             plays: current.progress.plays ?? {},
             partIndex: current.progress.partIndex ?? 0,
           }}
-          catchUp={null}
+          catchUp={
+            catchUp
+              ? { sheet: catchUp.sheet ?? {}, plays: catchUp.plays ?? {}, partIndex: catchUp.partIndex ?? 0 }
+              : null
+          }
           onProgress={onProgress}
           centre={{
             onExpired: async () => {

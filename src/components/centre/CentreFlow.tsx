@@ -14,6 +14,8 @@ import type { ReadingPaper } from "@/lib/exam/types";
 // From the pure module, never from resume.ts: that one talks to the
 // database, and importing a value from it drags Prisma into the browser.
 import { newest, type ResumeState, type SectionProgress } from "@/lib/centre/progress";
+// One copy of the browser-side store, shared with the online runner.
+import { localSnapshot, noSubscribe, writeLocal } from "@/lib/centre/local-progress";
 
 export type CentreStudent = { firstName: string; username: string | null };
 
@@ -50,52 +52,6 @@ type Stage =
   | { name: "exam"; sittingId: string; sections: CentreSkill[]; papers: Partial<Record<CentreSkill, ReadingPaper>>; at: number; resumed?: ResumeState }
   | { name: "finished"; tookWriting: boolean };
 
-
-/**
- * Where the browser's copy of an attempt lives.
- *
- * Two copies are kept because they fail differently: localStorage survives
- * a reload or a browser crash and is written on every keystroke, while the
- * server copy survives the whole machine dying but is only written every
- * thirty seconds. On resume the newer of the two wins.
- */
-const progressKey = (sittingId: string, skill: CentreSkill) => `cefermock:${sittingId}:${skill}`;
-
-/**
- * The browser's copy, read through useSyncExternalStore.
- *
- * It cannot simply be read during render: the server has no localStorage,
- * so the two would paint different things and React would throw away the
- * tree as a hydration failure. It cannot be read in an effect either,
- * because that is a setState during mount. This is the API meant for it —
- * one snapshot for the server (nothing) and one for the browser.
- *
- * The cache is module-level rather than a ref because getSnapshot must
- * return the same object until the stored value actually changes, or React
- * re-renders for ever.
- */
-let localCache: { key: string; raw: string | null; value: SectionProgress | null } | null = null;
-const noSubscribe = () => () => {};
-
-function localSnapshot(sittingId: string, skill: CentreSkill): SectionProgress | null {
-  const key = progressKey(sittingId, skill);
-  let raw: string | null = null;
-  try {
-    raw = window.localStorage.getItem(key);
-  } catch {
-    raw = null;
-  }
-  if (!localCache || localCache.key !== key || localCache.raw !== raw) {
-    let value: SectionProgress | null = null;
-    try {
-      value = raw ? (JSON.parse(raw) as SectionProgress) : null;
-    } catch {
-      value = null;
-    }
-    localCache = { key, raw, value };
-  }
-  return localCache.value;
-}
 
 export function CentreFlow({
   limits,
@@ -294,11 +250,7 @@ export function CentreFlow({
       if (!examSitting || !examSkill) return;
       const stamped = { ...p, savedAt: Date.now() };
       pending.current = stamped;
-      try {
-        window.localStorage.setItem(progressKey(examSitting, examSkill), JSON.stringify(stamped));
-      } catch {
-        // Out of space or disabled. The server copy still covers them.
-      }
+      writeLocal(examSitting, examSkill, stamped);
     },
     [examSitting, examSkill],
   );
