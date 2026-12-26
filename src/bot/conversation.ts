@@ -3,6 +3,7 @@ import { kindOf, markSeen, offerable } from "@/lib/auth/login";
 import { catalog, type CatalogTest } from "@/lib/booking/catalog";
 import { mockNameOf } from "@/lib/exam/mock-name";
 import {
+  acceptsScreenshot,
   cleanFullName,
   isFullName,
   normalisePhone,
@@ -259,8 +260,16 @@ async function onMessage(update: Update): Promise<Out[]> {
   // whatever step the conversation thinks it is on.
   const photo = message.photo?.[message.photo.length - 1]?.file_id;
   const asFile = message.document?.mime_type?.startsWith("image/") ? message.document.file_id : null;
-  if ((photo || asFile) && state.draft.code) {
-    return takeScreenshot(chatId, lang, state, (photo ?? asFile)!);
+  if (photo || asFile) {
+    // The draft holds a code while a booking is being made. Afterwards it
+    // is cleared — and a refused booking says "send a new screenshot
+    // here", which then landed on a conversation with no code and was
+    // answered "use the buttons". So ask the bookings instead.
+    const code = state.draft.code ?? (await waitingForScreenshot(student.id));
+    if (code) {
+      const draft = { ...state.draft, code };
+      return takeScreenshot(chatId, lang, { ...state, draft }, (photo ?? asFile)!);
+    }
   }
 
   // A shared contact is only believed when it is the sender's own.
@@ -445,6 +454,23 @@ async function resumePayment(chatId: string, lang: BotLang, code: string, studen
   await writeState(chatId, { step: "pay", draft: { code } });
   const step = await stepPay(lang, code);
   return [{ do: "send", chatId, text: step.text, buttons: step.buttons, menu: menuOf(lang) }];
+}
+
+/**
+ * The booking a photo sent out of the blue belongs to.
+ *
+ * `acceptsScreenshot` is the rule: one waiting to be paid, or one that
+ * was refused and is being sent again. Newest first, because that is the
+ * one they are looking at.
+ */
+async function waitingForScreenshot(studentId: string): Promise<string | null> {
+  const rows = await prisma.booking.findMany({
+    where: { studentId },
+    orderBy: { createdAt: "desc" },
+    select: { code: true, status: true },
+    take: 10,
+  });
+  return rows.find((b) => acceptsScreenshot(b.status))?.code ?? null;
 }
 
 async function takeScreenshot(chatId: string, lang: BotLang, state: State, fileId: string): Promise<Out[]> {
