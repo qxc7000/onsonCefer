@@ -71,7 +71,8 @@ const en = {
     `<code>${s.card}</code>\n` +
     `👤 ${s.holder}\n\n` +
     `2️⃣ Take a screenshot of the payment.\n` +
-    `3️⃣ Send the screenshot here, as a photo 📸\n\n` +
+    `3️⃣ <b>Send that screenshot into this chat, as a photo</b> 📸\n` +
+    `Use the 📎 button and choose the picture. Not as a file.\n\n` +
     `Booking code: <code>${s.code}</code>\n` +
     `❗ Payments are not refunded.`,
   copyCard: "📋 Copy card number",
@@ -202,7 +203,8 @@ const uz: BotDict = {
     `<code>${s.card}</code>\n` +
     `👤 ${s.holder}\n\n` +
     `2️⃣ Toʻlov skrinshotini oling.\n` +
-    `3️⃣ Skrinshotni shu yerga rasm qilib yuboring 📸\n\n` +
+    `3️⃣ <b>Oʻsha skrinshotni shu chatga rasm qilib yuboring</b> 📸\n` +
+    `📎 tugmasini bosib rasmni tanlang. Fayl sifatida emas.\n\n` +
     `Buyurtma kodi: <code>${s.code}</code>\n` +
     `❗ Toʻlov qaytarilmaydi.`,
   copyCard: "📋 Karta raqamini nusxalash",

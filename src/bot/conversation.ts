@@ -477,10 +477,21 @@ async function takeScreenshot(chatId: string, lang: BotLang, state: State, fileI
     entityId: booking.id,
     after: { code: booking.code, via: "BOT" },
   });
+  const payMessage = state.draft.messageId;
   await clearState(chatId);
   await notifyAdmin(booking);
 
-  return [{ do: "send", chatId, text: BOT[lang].gotScreenshot, menu: menuOf(lang) }];
+  const out: Out[] = [];
+  // Take Cancel off the payment message. The booking is being checked
+  // now, and a button that undoes it is no longer the student's move —
+  // the owner's decision is. The text stays: the code and the card are
+  // worth keeping on screen.
+  if (payMessage) {
+    const step = await stepPay(lang, code);
+    out.push({ do: "edit", chatId, messageId: payMessage, text: step.text });
+  }
+  out.push({ do: "send", chatId, text: BOT[lang].gotScreenshot, menu: menuOf(lang) });
+  return out;
 }
 
 /* ----------------------------------------------------------- presses -- */
@@ -640,7 +651,10 @@ async function makeBooking(
   }
 
   const code = result.booking.code;
-  await writeState(chatId, { step: "pay", draft: { code } });
+  // The id is kept so the Cancel button can be taken off this message once
+  // the screenshot arrives: cancelling a booking that is already being
+  // checked is not something the student should still be offered.
+  await writeState(chatId, { step: "pay", draft: { code, messageId } });
   const step = await stepPay(lang, code);
   return messageId
     ? [{ do: "edit", chatId, messageId, text: step.text, buttons: step.buttons }]
