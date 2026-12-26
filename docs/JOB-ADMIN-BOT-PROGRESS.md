@@ -30,15 +30,18 @@ there is repeated here.
 | 1 | Bot buttons in rows (07 B1) | **done** — rows, `grid()`, the shapes tested; B2 folded in (the welcome photo carries the menu) |
 | 2 | Bot ground rules (02 §1) | **done** — private chats only, presses checked against their step and message, `oldButton` toast, not-modified ignored, one message per problem |
 | 3 | Escape everything a person typed (07 B13, 01 §C7) | **done** — name, username, phone, reject reason, address, paper title; 7 tests |
-| 4 | Server actions return `{ ok, error }` (05-admin-pages A1) | next |
-| 5 | Uploads over 1 MB (03 §7.0) | — |
+| 4 | Server actions return `{ ok, error }` (05-admin-pages A1) | **done** — admin actions answer instead of throwing, and A2's honest toast with them. Proved on a production build: the owner reads "Seats must be between 1 and 50." |
+| 5 | Uploads over 1 MB (03 §7.0) | next |
 | 6 | Candidate files behind `/api/work` (06 B1) | — |
 | 7 | The booking rules (01 §C, 07 §2) | — |
 | 8 | The outbox (03 §5) | — |
 
 ## Found, not in this job
 
-Nothing yet.
+- **`/teach/*` server actions still throw their messages** (`teach/mark/[section]/actions.ts`,
+  `teach/review/actions.ts`). The same A1 bug: on live a teacher would read Next's generic
+  render error instead of "That work is no longer in the queue." The teacher round is the
+  next job, and `ActionResult` is ready for it.
 
 ## Owner moments
 

@@ -7,11 +7,12 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Section } from "@/components/admin/types";
 import { record } from "@/lib/admin/audit";
-import { NotAllowed, requireSuperAdmin } from "@/lib/admin/auth";
+import { requireSuperAdmin } from "@/lib/admin/auth";
 import { sessionCookie } from "@/lib/admin/session";
 import { SKILL_OF } from "@/lib/admin/sittings";
 import { prisma } from "@/lib/db/client";
 import { saveMedia, rememberName } from "@/lib/media";
+import { failed, ok, type ActionResult } from "@/lib/admin/result";
 
 function refresh(): void {
   revalidatePath("/admin");
@@ -29,27 +30,36 @@ export async function logout(): Promise<void> {
 
 /* ------------------------------------------------------------ sittings -- */
 
-/** The Writing section of a sitting, insisting it exists. */
+/** The Writing section of a sitting, or null. */
 async function writingSection(sittingId: string) {
   const section = await prisma.sittingSection.findFirst({
     where: { sittingId, skill: "WRITING" },
     select: { id: true, state: true },
   });
-  if (!section) throw new Error("This sitting has no Writing section.");
   return section;
 }
 
-/** Pages lock the moment they go to the teacher. */
-function assertUnlocked(state: string): void {
-  if (state !== "AWAITING_UPLOAD") {
-    throw new NotAllowed(403, "These pages have gone to the teacher already.");
+/**
+ * The Writing section, ready to be changed, or the sentence to show.
+ *
+ * Pages lock the moment they go to the teacher. This used to throw, and
+ * a thrown message is the one thing a production build will not show the
+ * owner.
+ */
+async function unlockedWriting(sittingId: string) {
+  const section = await writingSection(sittingId);
+  if (!section) return { ok: false as const, error: "This sitting has no Writing section." };
+  if (section.state !== "AWAITING_UPLOAD") {
+    return { ok: false as const, error: "These pages have gone to the teacher already." };
   }
+  return { ok: true as const, section };
 }
 
-export async function uploadPages(sittingId: string, files: File[]): Promise<void> {
+export async function uploadPages(sittingId: string, files: File[]): Promise<ActionResult> {
   const staff = await requireSuperAdmin();
-  const section = await writingSection(sittingId);
-  assertUnlocked(section.state);
+  const found = await unlockedWriting(sittingId);
+  if (!found.ok) return failed(found.error);
+  const { section } = found;
 
   const last = await prisma.writingPage.findFirst({
     where: { sectionId: section.id },
@@ -62,12 +72,12 @@ export async function uploadPages(sittingId: string, files: File[]): Promise<voi
     // HEIC is refused rather than silently mangled: a page nobody can read
     // is worse than an upload that failed loudly.
     if (/heic|heif/i.test(file.type) || /\.hei[cf]$/i.test(file.name)) {
-      throw new Error(
+      return failed(
         `${file.name} is a HEIC photo, which browsers cannot show. Export it as JPEG and upload that.`,
       );
     }
     if (!/^image\/(jpeg|png)$/i.test(file.type)) {
-      throw new Error(`${file.name} is not a JPEG or PNG.`);
+      return failed(`${file.name} is not a JPEG or PNG.`);
     }
 
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -87,18 +97,20 @@ export async function uploadPages(sittingId: string, files: File[]): Promise<voi
     order += 1;
   }
   refresh();
+  return ok();
 }
 
-export async function removePage(sittingId: string, pageId: string): Promise<void> {
+export async function removePage(sittingId: string, pageId: string): Promise<ActionResult> {
   const staff = await requireSuperAdmin();
-  const section = await writingSection(sittingId);
-  assertUnlocked(section.state);
+  const found = await unlockedWriting(sittingId);
+  if (!found.ok) return failed(found.error);
+  const { section } = found;
 
   const page = await prisma.writingPage.findFirst({
     where: { id: pageId, sectionId: section.id },
     select: { id: true, mediaId: true, order: true },
   });
-  if (!page) return;
+  if (!page) return failed("That page is already gone.");
 
   await prisma.writingPage.delete({ where: { id: page.id } });
   await record({
@@ -109,12 +121,14 @@ export async function removePage(sittingId: string, pageId: string): Promise<voi
     before: { sittingId, order: page.order, mediaId: page.mediaId },
   });
   refresh();
+  return ok();
 }
 
-export async function reorderPages(sittingId: string, pageIds: string[]): Promise<void> {
+export async function reorderPages(sittingId: string, pageIds: string[]): Promise<ActionResult> {
   const staff = await requireSuperAdmin();
-  const section = await writingSection(sittingId);
-  assertUnlocked(section.state);
+  const found = await unlockedWriting(sittingId);
+  if (!found.ok) return failed(found.error);
+  const { section } = found;
 
   const existing = await prisma.writingPage.findMany({
     where: { sectionId: section.id },
@@ -122,7 +136,7 @@ export async function reorderPages(sittingId: string, pageIds: string[]): Promis
   });
   const known = new Set(existing.map((p) => p.id));
   if (pageIds.length !== known.size || pageIds.some((id) => !known.has(id))) {
-    throw new Error("That page order does not match this script.");
+    return failed("That page order does not match this script.");
   }
 
   await prisma.$transaction(async (tx) => {
@@ -147,15 +161,17 @@ export async function reorderPages(sittingId: string, pageIds: string[]): Promis
     );
   });
   refresh();
+  return ok();
 }
 
-export async function sendWriting(sittingId: string): Promise<void> {
+export async function sendWriting(sittingId: string): Promise<ActionResult> {
   const staff = await requireSuperAdmin();
-  const section = await writingSection(sittingId);
-  assertUnlocked(section.state);
+  const found = await unlockedWriting(sittingId);
+  if (!found.ok) return failed(found.error);
+  const { section } = found;
 
   const pages = await prisma.writingPage.count({ where: { sectionId: section.id } });
-  if (pages === 0) throw new Error("Upload at least one page first.");
+  if (pages === 0) return failed("Upload at least one page first.");
 
   await prisma.$transaction(async (tx) => {
     await tx.sittingSection.update({
@@ -175,15 +191,17 @@ export async function sendWriting(sittingId: string): Promise<void> {
     );
   });
   refresh();
+  return ok();
 }
 
-export async function reopenSection(sittingId: string, section: Section): Promise<void> {
+export async function reopenSection(sittingId: string, section: Section): Promise<ActionResult> {
   const staff = await requireSuperAdmin();
   const row = await prisma.sittingSection.findFirst({
     where: { sittingId, skill: SKILL_OF[section] },
     select: { id: true, state: true, rawScore: true, score75: true, marks: true },
   });
-  if (!row || row.state !== "DONE") return;
+  if (!row) return failed("This sitting has no such section.");
+  if (row.state !== "DONE") return failed("That section is not marked yet, so there is nothing to reopen.");
 
   await prisma.$transaction(async (tx) => {
     await tx.sittingSection.update({
@@ -210,9 +228,10 @@ export async function reopenSection(sittingId: string, section: Section): Promis
     );
   });
   refresh();
+  return ok();
 }
 
-export async function resendResult(sittingId: string): Promise<void> {
+export async function resendResult(sittingId: string): Promise<ActionResult> {
   const staff = await requireSuperAdmin();
   // The bot is step 4 of docs/centre-build.md. Recording the attempt and
   // failing honestly beats pretending a message went out.
@@ -227,7 +246,7 @@ export async function resendResult(sittingId: string): Promise<void> {
     after: { ok: false, error: "Telegram is not configured.", sendId: send.id },
   });
   refresh();
-  throw new Error("Telegram is not configured, so nothing was sent.");
+  return failed("Telegram is not configured, so nothing was sent.");
 }
 
 

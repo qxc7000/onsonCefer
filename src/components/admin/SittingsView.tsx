@@ -16,16 +16,17 @@ import {
 } from "lucide-react";
 import { Avatar, Badge, Button, Card, Empty, Input, PageHeader, Select, Toast, cn, useToast } from "./ui";
 import { SECTION_NAME, SECTION_ORDER, type Section, type SectionState, type SittingRow } from "./types";
+import type { ActionResult } from "@/lib/admin/result";
 
 type Status = "all" | "upload" | "marking" | "sent";
 
 export type SittingsActions = {
-  uploadPages: (sittingId: string, files: File[]) => Promise<void>;
-  removePage: (sittingId: string, pageId: string) => Promise<void>;
-  reorderPages: (sittingId: string, pageIds: string[]) => Promise<void>;
-  sendWriting: (sittingId: string) => Promise<void>;
-  reopenSection: (sittingId: string, section: Section) => Promise<void>;
-  resendResult: (sittingId: string) => Promise<void>;
+  uploadPages: (sittingId: string, files: File[]) => Promise<ActionResult>;
+  removePage: (sittingId: string, pageId: string) => Promise<ActionResult>;
+  reorderPages: (sittingId: string, pageIds: string[]) => Promise<ActionResult>;
+  sendWriting: (sittingId: string) => Promise<ActionResult>;
+  reopenSection: (sittingId: string, section: Section) => Promise<ActionResult>;
+  resendResult: (sittingId: string) => Promise<ActionResult>;
 };
 
 const SECTION_ICON: Record<Section, typeof Headphones> = { L: Headphones, R: BookOpen, W: PenLine, S: Mic };
@@ -201,12 +202,20 @@ function Details({
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const run = async (fn: () => Promise<void>, ok?: string) => {
+  /**
+   * An action says whether it worked, and why not.
+   *
+   * It used to throw the sentence instead — which a production build
+   * strips, so on the live server the owner would have read "An error
+   * occurred in the Server Components render" for every refusal.
+   */
+  const run = async (fn: () => Promise<ActionResult>, ok?: string) => {
     setBusy(true);
     try {
-      await fn();
+      const result = await fn();
       router.refresh();
-      if (ok) say(ok);
+      if (!result.ok) say(result.error, "error");
+      else if (ok) say(ok);
     } catch (e) {
       say(e instanceof Error ? e.message : "Something went wrong", "error");
     } finally {
@@ -301,7 +310,7 @@ function WritingPages({
   s: SittingRow;
   x: SectionState;
   busy: boolean;
-  run: (fn: () => Promise<void>, ok?: string) => Promise<void>;
+  run: (fn: () => Promise<ActionResult>, ok?: string) => Promise<void>;
   actions: SittingsActions;
   teacher?: string;
 }) {

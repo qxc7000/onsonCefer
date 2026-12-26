@@ -3,6 +3,7 @@
 // /admin/users: everyone who has logged in with Telegram, and /admin/users/[id]:
 // one person, with their bookings and results. Super admin only.
 import Link from "next/link";
+import type { ActionResult } from "@/lib/admin/result";
 import { useMemo, useState } from "react";
 import { ChevronRight, Gift, Phone, Search, Send, Users } from "lucide-react";
 import { Avatar, Badge, Button, Card, Empty, Input, PageHeader, Segmented, Toast, cn, useToast } from "@/components/admin/ui";
@@ -142,7 +143,7 @@ const STATUS: Record<UserBooking["status"], [string, "action" | "done" | "danger
   done: ["Result ready", "solid"],
 };
 
-export function UserDetail({ user, giveRetry }: { user: UserDetailData; giveRetry: (bookingId: string) => Promise<void> }) {
+export function UserDetail({ user, giveRetry }: { user: UserDetailData; giveRetry: (bookingId: string) => Promise<ActionResult> }) {
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { msg, say } = useToast();
@@ -220,9 +221,13 @@ export function UserDetail({ user, giveRetry }: { user: UserDetailData; giveRetr
                         onClick={async () => {
                           setBusy(true);
                           try {
-                            await giveRetry(b.id);
-                            say("Done. The bot told the student.");
-                            setAsking(null);
+                            const result = await giveRetry(b.id);
+                            if (!result.ok) {
+                              say(result.error, "error");
+                            } else {
+                              say("Done. The bot told the student.");
+                              setAsking(null);
+                            }
                           } catch (e) {
                             say(e instanceof Error ? e.message : "That didn't work.", "error");
                           } finally {

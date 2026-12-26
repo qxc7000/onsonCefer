@@ -9,6 +9,7 @@ import { useMemo, useState } from "react";
 import { Banknote, Building2, Check, House, ImageOff, Phone, X } from "lucide-react";
 import { Badge, Button, Card, Empty, Field, Input, PageHeader, Segmented, Select, Toast, cn, useToast } from "@/components/admin/ui";
 import { useReveal } from "@/components/ui/reveal";
+import type { ActionResult } from "@/lib/admin/result";
 
 export type BookingRow = {
   id: string;
@@ -33,12 +34,12 @@ export type BookingRow = {
 };
 
 export type BookingActions = {
-  confirm: (id: string) => Promise<void>;
-  reject: (id: string, reason: string) => Promise<void>;
+  confirm: (id: string) => Promise<ActionResult>;
+  reject: (id: string, reason: string) => Promise<ActionResult>;
   /** Cash taken for a booking that's waiting for payment. */
-  paidInCash: (id: string) => Promise<void>;
+  paidInCash: (id: string) => Promise<ActionResult>;
   /** A walk-in who paid cash: make a confirmed centre booking for them. */
-  paidAtDesk: (studentId: string, testId: string) => Promise<void>;
+  paidAtDesk: (studentId: string, testId: string) => Promise<ActionResult>;
 };
 
 /** Everyone who has logged in with Telegram, and every test for sale. For "Paid at desk". */
@@ -78,10 +79,21 @@ export function BookingsView({ rows, actions, desk }: { rows: BookingRow[]; acti
   );
   const list = rows.filter((r) => r.status === tab);
 
-  async function run(id: string, fn: () => Promise<void>, ok: string): Promise<boolean> {
+  /**
+   * The toast says what actually happened.
+   *
+   * These actions used to return silently when the move was refused, and
+   * the screen said "Confirmed. The student was told." regardless — so a
+   * walk-in that made nothing still read "Booked and paid".
+   */
+  async function run(id: string, fn: () => Promise<ActionResult>, ok: string): Promise<boolean> {
     setBusy(id);
     try {
-      await fn();
+      const result = await fn();
+      if (!result.ok) {
+        say(result.error, "error");
+        return false;
+      }
       say(ok);
       setRejecting(null);
       setReason("");

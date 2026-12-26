@@ -5,6 +5,7 @@
 // The centre times are a weekly pattern; the server turns it into bookable
 // times for the next 14 days, minus closed days.
 import { useState } from "react";
+import type { ActionResult } from "@/lib/admin/result";
 import { Plus, Save, X } from "lucide-react";
 import { Button, Card, Field, Input, PageHeader, Toast, cn, useToast } from "@/components/admin/ui";
 
@@ -30,7 +31,7 @@ const KINDS: { id: TestKind; label: string; note?: string }[] = [
 ];
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-export function SettingsView({ initial, save }: { initial: Settings; save: (s: Settings) => Promise<void> }) {
+export function SettingsView({ initial, save }: { initial: Settings; save: (s: Settings) => Promise<ActionResult> }) {
   const [s, setS] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [newTime, setNewTime] = useState<string[]>(Array(7).fill(""));
@@ -56,8 +57,9 @@ export function SettingsView({ initial, save }: { initial: Settings; save: (s: S
           onClick={async () => {
             setBusy(true);
             try {
-              await save(s);
-              say("Saved.");
+              const result = await save(s);
+              if (!result.ok) say(result.error, "error");
+              else say("Saved.");
             } catch (e) {
               say(e instanceof Error ? e.message : "That didn't save.", "error");
             } finally {
