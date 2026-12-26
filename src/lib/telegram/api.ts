@@ -138,21 +138,41 @@ export async function getUpdates(offset: number, seconds = 30): Promise<Update[]
   );
 }
 
+/**
+ * Which keyboard a message carries, when more than one is asked for.
+ *
+ * Telegram allows exactly one `reply_markup` per message, and the three
+ * kinds are mutually exclusive. The order here is the order of how stuck a
+ * student gets without it:
+ *
+ * 1. **A contact request** — its own step, with nothing else to press.
+ * 2. **Inline buttons** — the step's only way forward. A booking summary
+ *    with no "Correct, go to payment" under it is a dead end, and that is
+ *    exactly what happened: the menu was winning, the buttons were dropped
+ *    on the floor, and the bot's booking flow could not be finished at all.
+ * 3. **The menu** — the standing three-button keyboard. It is sticky, so
+ *    the next message without inline buttons puts it back.
+ *
+ * Exported for the test: the precedence is the whole rule.
+ */
+export function markupFor(options: { buttons?: Buttons; menu?: Menu; requestContact?: string }) {
+  if (options.requestContact) {
+    return {
+      keyboard: [[{ text: options.requestContact, request_contact: true }]],
+      resize_keyboard: true,
+      one_time_keyboard: true,
+    };
+  }
+  return keyboard(options.buttons) ?? (options.menu ? replyKeyboard(options.menu) : undefined);
+}
+
 export async function sendMessage(
   chatId: string | number,
   text: string,
   buttons?: Buttons,
   options: { menu?: Menu; forceReply?: boolean; requestContact?: string } = {},
 ): Promise<number> {
-  const markup = options.requestContact
-    ? {
-        keyboard: [[{ text: options.requestContact, request_contact: true }]],
-        resize_keyboard: true,
-        one_time_keyboard: true,
-      }
-    : options.menu
-      ? replyKeyboard(options.menu)
-      : keyboard(buttons);
+  const markup = markupFor({ buttons, menu: options.menu, requestContact: options.requestContact });
 
   const sent = await call<{ message_id: number }>(
     "sendMessage",
@@ -204,7 +224,9 @@ export async function sendPhoto(
   if (typeof photo === "string") {
     result = await call<Sent>(
       "sendPhoto",
-      { chat_id: chatId, photo, caption, reply_markup: markup },
+      // The caption is HTML like every other message the bot sends.
+      // Without this the welcome arrives reading "<b>Welcome to CeferMock, S!</b>".
+      { chat_id: chatId, photo, caption, parse_mode: "HTML", reply_markup: markup },
       20_000,
     );
   } else {
@@ -212,6 +234,7 @@ export async function sendPhoto(
     const form = new FormData();
     form.set("chat_id", String(chatId));
     form.set("caption", caption);
+    form.set("parse_mode", "HTML");
     if (markup) form.set("reply_markup", JSON.stringify(markup));
     form.set("photo", new Blob([photo.bytes as BlobPart], { type: "image/png" }), photo.filename);
     result = await callForm<Sent>("sendPhoto", form, 60_000);
