@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   BOOKING_DAYS,
-  acceptsScreenshot,
   CODE_ALPHABET,
+  acceptsScreenshot,
   attemptsAllowed,
   attemptsLeft,
   canMove,
   cleanFullName,
+  closesAt,
   codeFromBytes,
   generateSlots,
+  holdEndsAt,
   holdsSeat,
   isCode,
   isDayKey,
@@ -17,8 +19,11 @@ import {
   isPhone,
   isTime,
   normalisePhone,
+  overlaps,
+  rejectionRanOut,
   seatsLeft,
   slotInstant,
+  stillBookable,
   tashkentDayKey,
   weekdayOf,
   type SeatHold,
@@ -113,10 +118,18 @@ describe("which centre times can be booked", () => {
 
 describe("seats left", () => {
   const now = new Date("2026-12-17T12:00:00.000Z");
-  const hold = (status: Status, ageMs = 0, decidedAgoMs: number | null = null): SeatHold => ({
+  const hold = (
+    status: Status,
+    ageMs = 0,
+    decidedAgoMs: number | null = null,
+    slotStart: Date | null = null,
+  ): SeatHold => ({
     status,
-    createdAt: new Date(now.getTime() - ageMs),
+    // heldFrom, not createdAt: a refused booking picked up again starts
+    // holding from then, or its two hours are already spent.
+    heldFrom: new Date(now.getTime() - ageMs),
     decidedAt: decidedAgoMs === null ? null : new Date(now.getTime() - decidedAgoMs),
+    slotStart,
   });
 
   it("counts a booking that is still being paid for, until its two hours are up", () => {
@@ -293,5 +306,110 @@ describe("a second attempt", () => {
   it("never goes below zero, whatever the counts say", () => {
     expect(attemptsLeft(0, 5)).toBe(0);
     expect(attemptsLeft(-2, 0)).toBe(1);
+  });
+});
+
+/**
+ * The rules a seat follows, after the rewrite in the admin-and-bot job.
+ *
+ * Each of these was a way the centre could end up with more people than
+ * chairs, or with a seat nobody could use.
+ */
+describe("a hold ends when the test starts", () => {
+  const now = new Date("2026-12-26T09:00:00.000Z");
+
+  it("still gives two hours when the test is far off", () => {
+    const b = { status: "AWAITING_PAYMENT" as Status, heldFrom: now, decidedAt: null, slotStart: new Date("2026-12-28T05:00:00.000Z") };
+    expect(holdEndsAt(b)).toBe(now.getTime() + 2 * 60 * 60_000);
+  });
+
+  it("ends at the test time when that comes first", () => {
+    // Booked at 13:30 for 14:00: the hold used to run to 15:30, an hour
+    // and a half after the exam it was for had started.
+    const slotStart = new Date(now.getTime() + 30 * 60_000);
+    const b = { status: "AWAITING_PAYMENT" as Status, heldFrom: now, decidedAt: null, slotStart };
+    expect(holdEndsAt(b)).toBe(slotStart.getTime());
+    expect(holdsSeat(b, new Date(slotStart.getTime() + 1))).toBe(false);
+  });
+
+  it("counts from heldFrom, so a booking picked up again gets its full time", () => {
+    const yesterday = new Date(now.getTime() - 24 * 60 * 60_000);
+    const old = { status: "AWAITING_PAYMENT" as Status, heldFrom: yesterday, decidedAt: null, slotStart: null };
+    const reused = { ...old, heldFrom: now };
+    expect(holdsSeat(old, now)).toBe(false);
+    expect(holdsSeat(reused, now)).toBe(true);
+  });
+});
+
+describe("a refused booking ends", () => {
+  const now = new Date("2026-12-26T09:00:00.000Z");
+
+  it("runs out a day after the refusal", () => {
+    const decidedAt = new Date(now.getTime() - 24 * 60 * 60_000);
+    expect(rejectionRanOut({ decidedAt, slotStart: null }, now)).toBe(true);
+    expect(rejectionRanOut({ decidedAt: new Date(now.getTime() - 60_000), slotStart: null }, now)).toBe(false);
+  });
+
+  it("runs out at the test time when that is sooner", () => {
+    const decidedAt = new Date(now.getTime() - 60_000);
+    const slotStart = new Date(now.getTime() - 1);
+    expect(rejectionRanOut({ decidedAt, slotStart }, now)).toBe(true);
+  });
+
+  it("says nothing about a booking nobody has decided", () => {
+    expect(rejectionRanOut({ decidedAt: null, slotStart: null }, now)).toBe(false);
+  });
+});
+
+describe("a seat is held for the whole test", () => {
+  const at = (hhmm: string) => new Date(`2026-12-28T${hhmm}:00.000Z`);
+
+  it("sees a three-hour mock across the times it runs through", () => {
+    const fullMock = { start: at("05:00"), minutes: 180 };
+    expect(overlaps(fullMock, { start: at("07:00"), minutes: 60 })).toBe(true);
+    expect(overlaps(fullMock, { start: at("08:00"), minutes: 60 })).toBe(false);
+  });
+
+  it("does not count a test that ends exactly as the next begins", () => {
+    expect(overlaps({ start: at("05:00"), minutes: 60 }, { start: at("06:00"), minutes: 60 })).toBe(false);
+  });
+
+  it("is the same answer whichever way round it is asked", () => {
+    const a = { start: at("05:00"), minutes: 180 };
+    const b = { start: at("06:00"), minutes: 60 };
+    expect(overlaps(a, b)).toBe(overlaps(b, a));
+  });
+});
+
+describe("booking closes before the time", () => {
+  const slot = new Date("2026-12-28T05:00:00.000Z");
+
+  it("shuts an hour before, by default", () => {
+    expect(closesAt(slot, 60)).toBe(slot.getTime() - 60 * 60_000);
+    expect(stillBookable(slot, 60, new Date(slot.getTime() - 61 * 60_000))).toBe(true);
+    expect(stillBookable(slot, 60, new Date(slot.getTime() - 59 * 60_000))).toBe(false);
+  });
+
+  it("with no notice set, closes as the time starts", () => {
+    expect(stillBookable(slot, 0, new Date(slot.getTime() - 1))).toBe(true);
+    expect(stillBookable(slot, 0, slot)).toBe(false);
+  });
+
+  it("keeps a time off the generated list once it has closed", () => {
+    const week: string[][] = [[], [], [], [], [], [], []];
+    // 2026-12-28 is a Monday.
+    week[0] = ["10:00"];
+    const justBefore = new Date("2026-12-28T04:30:00.000Z"); // 09:30 Tashkent
+    expect(generateSlots({ week, closed: [], now: justBefore, days: 2, closeBeforeMinutes: 60 })).toHaveLength(0);
+    expect(generateSlots({ week, closed: [], now: justBefore, days: 2, closeBeforeMinutes: 0 })).toHaveLength(1);
+  });
+});
+
+describe("who may cancel, and when", () => {
+  it("lets a student cancel only before the screenshot", () => {
+    expect(canMove("AWAITING_PAYMENT", "CANCELLED", "student")).toBe(true);
+    // Z3: once it is being checked, the decision is the owner's.
+    expect(canMove("CHECKING", "CANCELLED", "student")).toBe(false);
+    expect(canMove("CHECKING", "CANCELLED", "owner")).toBe(true);
   });
 });

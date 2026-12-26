@@ -86,6 +86,7 @@ export function generateSlots({
   closed,
   now,
   days = BOOKING_DAYS,
+  closeBeforeMinutes = 0,
 }: {
   /** Seven lists of "HH:MM", Monday first. */
   week: string[][];
@@ -93,6 +94,8 @@ export function generateSlots({
   closed: string[];
   now: Date;
   days?: number;
+  /** Booking closes this many minutes before a time (Z4). */
+  closeBeforeMinutes?: number;
 }): Date[] {
   const shut = new Set(closed);
   const out: Date[] = [];
@@ -105,7 +108,9 @@ export function generateSlots({
     for (const hhmm of week[weekdayOf(day)] ?? []) {
       if (!isTime(hhmm)) continue;
       const at = slotInstant(day, hhmm);
-      if (at.getTime() <= now.getTime()) continue;
+      // A seat sold a minute before the exam starts is a seat nobody can
+      // reach, so the list closes early by the notice in Settings.
+      if (!stillBookable(at, closeBeforeMinutes, now)) continue;
       out.push(at);
     }
   }
@@ -144,9 +149,26 @@ export function reminderDue(
 /** The part of a booking that decides whether it is still holding a seat. */
 export type SeatHold = {
   status: Status;
-  createdAt: Date;
+  /** When it started holding. Reusing a refused booking starts it again. */
+  heldFrom: Date;
   decidedAt: Date | null;
+  /** The centre time it is for, where it has one. */
+  slotStart?: Date | null;
 };
+
+/**
+ * When an unpaid booking stops holding its seat.
+ *
+ * Two hours, or the moment the test starts, whichever comes first. A
+ * booking made at 13:30 for 14:00 used to hold its seat until 15:30 —
+ * an hour and a half after the exam it was for had begun, with nobody
+ * able to take the seat and nobody in it.
+ */
+export function holdEndsAt(b: SeatHold): number {
+  const twoHours = b.heldFrom.getTime() + HOLD_MS;
+  if (!b.slotStart) return twoHours;
+  return Math.min(twoHours, b.slotStart.getTime());
+}
 
 /**
  * Whether this booking is still occupying its seat.
@@ -160,16 +182,69 @@ export type SeatHold = {
 export function holdsSeat(b: SeatHold, now: Date): boolean {
   switch (b.status) {
     case "AWAITING_PAYMENT":
-      return now.getTime() - b.createdAt.getTime() < HOLD_MS;
+      return now.getTime() < holdEndsAt(b);
     case "CHECKING":
     case "CONFIRMED":
       return true;
     case "REJECTED":
-      return b.decidedAt !== null && now.getTime() - b.decidedAt.getTime() < REJECTED_GRACE_MS;
+      return b.decidedAt !== null && now.getTime() < rejectedEndsAt(b.decidedAt, b.slotStart ?? null);
     case "EXPIRED":
     case "CANCELLED":
       return false;
   }
+}
+
+/**
+ * When a refused booking is finally over.
+ *
+ * A day to sort it out, or the test time, whichever comes first. It used
+ * to stay REJECTED for ever: the seat came free after a day but the
+ * booking itself never ended, so a student could still send a screenshot
+ * for a time that had already passed and the owner could still confirm
+ * it — putting more people on a time than the room holds.
+ */
+export function rejectedEndsAt(decidedAt: Date, slotStart: Date | null): number {
+  const grace = decidedAt.getTime() + REJECTED_GRACE_MS;
+  return slotStart ? Math.min(grace, slotStart.getTime()) : grace;
+}
+
+/** True once a refused booking has run out and should be expired. */
+export function rejectionRanOut(b: { decidedAt: Date | null; slotStart?: Date | null }, now: Date): boolean {
+  if (!b.decidedAt) return false;
+  return now.getTime() >= rejectedEndsAt(b.decidedAt, b.slotStart ?? null);
+}
+
+/* ------------------------------------------------- how long a seat lasts -- */
+
+/**
+ * The minutes a booking occupies the room for.
+ *
+ * Seats were counted per start time, so 10:00 and 12:00 could each sell
+ * six seats — twelve people in a six-seat room between 12:00 and 13:00,
+ * because a full mock runs three hours. A booking holds a seat for its
+ * whole length.
+ */
+export function overlaps(
+  a: { start: Date; minutes: number },
+  b: { start: Date; minutes: number },
+): boolean {
+  const aStart = a.start.getTime();
+  const bStart = b.start.getTime();
+  return aStart < bStart + b.minutes * 60_000 && bStart < aStart + a.minutes * 60_000;
+}
+
+/**
+ * When booking closes for a time.
+ *
+ * A seat sold a minute before the exam starts is a seat nobody can
+ * reach. The owner sets the notice in Settings; the default is an hour.
+ */
+export function closesAt(slotStart: Date, closeBeforeMinutes: number): number {
+  return slotStart.getTime() - Math.max(0, closeBeforeMinutes) * 60_000;
+}
+
+export function stillBookable(slotStart: Date, closeBeforeMinutes: number, now: Date): boolean {
+  return now.getTime() < closesAt(slotStart, closeBeforeMinutes);
 }
 
 export function seatsLeft(seatsPerTime: number, bookings: SeatHold[], now: Date): number {
@@ -199,7 +274,10 @@ const MOVES: Record<Status, Partial<Record<Status, Mover[]>>> = {
   CHECKING: {
     CONFIRMED: ["owner"],
     REJECTED: ["owner"],
-    CANCELLED: ["student"],
+    // Z3: once the screenshot is in, the decision is the owner's. The bot
+    // already hid its Cancel button by then; this is the rule saying so,
+    // so no surface can offer it.
+    CANCELLED: ["owner"],
   },
   // A refused booking is not dead: they send a better picture.
   REJECTED: {

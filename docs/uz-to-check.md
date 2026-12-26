@@ -43,6 +43,8 @@ deploy. The wording comes from `docs/blueprints/`; nothing here was invented.
 | `confirmedDesk` | ✅ Siz kassada roʻyxatga olindingiz. 📝 {test}. Markazdagi kompyuterga QR kod orqali kiring. | ✅ You're booked in at the desk. 📝 {test}. Log in at the centre computer with the QR code. |
 | `retryGivenCentre` | 🎁 Xushxabar: {test} uchun sizga yana bir imkoniyat berildi. Markazimizga keling va avvalgidek kompyuterda kiring. | 🎁 Good news: you have one more try at {test}. Come to our centre and log in at the computer as before. |
 
+| `oneAtATime` | 📅 Sizda bu vaqtda buyurtma bor. Iltimos, boshqa vaqtni tanlang. | 📅 You already have a booking at that time. Please pick another. |
+
 **Also changed:** `teacherMade` had an ASCII apostrophe in "CeferMock'da"; it is
 now "CeferMockʼda" (U+02BC).
 

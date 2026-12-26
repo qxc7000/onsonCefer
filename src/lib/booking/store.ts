@@ -2,8 +2,9 @@ import { randomBytes } from "node:crypto";
 import type { Booking, BookingStatus, Prisma } from "@/generated/prisma";
 import { record } from "@/lib/admin/audit";
 import { prisma } from "@/lib/db/client";
-import { catalogItem, paperIdOf, type CatalogTest } from "./catalog";
+import { catalog, catalogItem, fullMockMinutes, paperIdOf, type CatalogTest } from "./catalog";
 import {
+  overlaps,
   CODE_LENGTH,
   canMove,
   cleanFullName,
@@ -13,6 +14,7 @@ import {
   isFullName,
   normalisePhone,
   seatsLeft,
+  stillBookable,
   type Mover,
   type Place,
   type Status,
@@ -38,9 +40,21 @@ export type CreateInput = {
   phone: string;
 };
 
+export type CreateError =
+  | "invalid"
+  | "slot_full"
+  | "no_such_test"
+  | "payments_closed"
+  /** They already hold a seat at this time (C10). */
+  | "already_booked_at_time"
+  /** Booking has closed for this time (Z4). */
+  | "too_late"
+  /** They have already paid for this test and not sat it (03 §1.3). */
+  | "already_have";
+
 export type CreateResult =
   | { ok: true; booking: Booking; test: CatalogTest }
-  | { ok: false; error: "invalid" | "slot_full" | "no_such_test" | "payments_closed" };
+  | { ok: false; error: CreateError; code?: string };
 
 /** A code nobody has. Six characters collide rarely; retry if they do. */
 async function freeCode(tx: Prisma.TransactionClient): Promise<string> {
@@ -52,33 +66,94 @@ async function freeCode(tx: Prisma.TransactionClient): Promise<string> {
   throw new Error("Could not make a booking code.");
 }
 
-/** The centre times still open, with how many seats each has left. */
+/**
+ * The centre times on offer, with how many seats each has left.
+ *
+ * Three things changed here, and each was a bug a student could meet:
+ *
+ * - **A full time is still on the list**, with `seatsLeft: 0`. Dropping
+ *   it made a busy day disappear, and a student could not tell "full"
+ *   from "not open yet" (SC2).
+ * - **A seat is held for the whole test**, not just its start time. Six
+ *   seats at 10:00 and six at 12:00 put twelve people in a six-seat room
+ *   from 12:00, because a full mock runs three hours (SC3).
+ * - **Booking closes before the time**, by the notice in Settings (SC4).
+ *
+ * `minutes` is the length of the test being booked, so a Reading student
+ * sees 10:00–11:00 where a full mock sees 10:00–13:00.
+ */
 export async function openSlots(
   settings: Settings,
   now = new Date(),
-): Promise<{ start: Date; seatsLeft: number }[]> {
-  const times = generateSlots({ week: settings.week, closed: settings.closed, now });
+  minutes = fullMockMinutes(),
+): Promise<{ start: Date; seatsLeft: number; endsAt: Date }[]> {
+  const times = generateSlots({
+    week: settings.week,
+    closed: settings.closed,
+    now,
+    closeBeforeMinutes: settings.closeBeforeMinutes,
+  });
   if (times.length === 0) return [];
 
+  // Everything that could overlap, not just bookings that start here.
+  const first = times[0];
+  const last = times[times.length - 1];
   const held = await prisma.booking.findMany({
     where: {
       place: "CENTRE",
-      slotStart: { in: times },
+      slotStart: {
+        gte: new Date(first.getTime() - fullMockMinutes() * 60_000),
+        lte: new Date(last.getTime() + fullMockMinutes() * 60_000),
+      },
       status: { in: ["AWAITING_PAYMENT", "CHECKING", "CONFIRMED", "REJECTED"] },
     },
-    select: { slotStart: true, status: true, createdAt: true, decidedAt: true },
+    select: { slotStart: true, status: true, heldFrom: true, decidedAt: true, kind: true, paperId: true },
   });
+
+  const lengths = await testLengths(settings);
 
   return times
     .map((start) => {
-      const mine = held.filter((h) => h.slotStart?.getTime() === start.getTime());
+      const against = { start, minutes };
+      const clashing = held.filter(
+        (h) =>
+          h.slotStart !== null &&
+          overlaps(against, { start: h.slotStart, minutes: lengths.get(keyOf(h)) ?? minutes }),
+      );
       return {
         start,
-        seatsLeft: seatsLeft(settings.seatsPerTime, mine.map((m) => ({ ...m, status: m.status as Status })), now),
+        endsAt: new Date(start.getTime() + minutes * 60_000),
+        seatsLeft: seatsLeft(
+          settings.seatsPerTime,
+          clashing.map((m) => ({
+            status: m.status as Status,
+            heldFrom: m.heldFrom,
+            decidedAt: m.decidedAt,
+            slotStart: m.slotStart,
+          })),
+          now,
+        ),
       };
     })
-    .filter((s) => s.seatsLeft > 0);
+    // A day with no free seat at all is left out by the caller; a single
+    // full time stays, so the student sees "no seats" rather than nothing.
+    .filter((s) => s.seatsLeft >= 0);
 }
+
+/** The key a booking's length is stored under: its kind, or its paper. */
+function keyOf(b: { kind: string; paperId: string | null }): string {
+  return b.kind === "FULL" ? "FULL" : (b.paperId ?? b.kind);
+}
+
+/** How long each test on sale lasts, in minutes, from spec.ts through catalog. */
+async function testLengths(settings: Settings): Promise<Map<string, number>> {
+  const items = await catalog(settings);
+  const out = new Map<string, number>();
+  for (const item of items) out.set(item.kind === "FULL" ? "FULL" : item.id, item.minutes);
+  return out;
+}
+
+
 
 /**
  * Make a booking, or bring back the one they already have.
@@ -115,6 +190,18 @@ export async function createBooking(input: CreateInput, now = new Date()): Promi
 
   try {
     const booking = await prisma.$transaction(async (tx) => {
+      /*
+       * One booker at a time, per time.
+       *
+       * A transaction was not enough on its own: Postgres runs READ
+       * COMMITTED by default, so two of these at once both read "five of
+       * six taken" and both insert. The advisory lock is held until this
+       * transaction ends, so the second waits and then counts again.
+       */
+      if (slotStart) {
+        await tx.$executeRaw`select pg_advisory_xact_lock(hashtext(${`slot:${slotStart.toISOString()}`}))`;
+      }
+
       // The seat count is read and taken inside one transaction. Read it
       // outside and two people can both see the last seat.
       if (slotStart) {
@@ -123,13 +210,37 @@ export async function createBooking(input: CreateInput, now = new Date()): Promi
             place: "CENTRE",
             slotStart,
             status: { in: ["AWAITING_PAYMENT", "CHECKING", "CONFIRMED", "REJECTED"] },
-            NOT: { studentId: input.studentId },
           },
-          select: { status: true, createdAt: true, decidedAt: true },
+          select: { studentId: true, status: true, heldFrom: true, decidedAt: true, slotStart: true },
         });
-        const taken = held.filter((h) => holdsSeat({ ...h, status: h.status as Status }, now)).length;
-        if (taken >= settings.seatsPerTime) throw new SlotFull();
+        const live = held.filter((h) => holdsSeat({ ...h, status: h.status as Status }, now));
+
+        // One booking per student per time. The count used to exclude
+        // their own, so three bookings at 10:00 by one person counted as
+        // zero against themselves — and one body cannot sit three.
+        const already = live.find((h) => h.studentId === input.studentId);
+        if (already) throw new AlreadyBooked();
+
+        if (live.length >= settings.seatsPerTime) throw new SlotFull();
+
+        // A seat a minute before the exam starts is a seat nobody can
+        // reach. Checked again here, not only in the list the student saw.
+        if (!stillBookable(slotStart, settings.closeBeforeMinutes, now)) throw new TooLate();
       }
+
+      // Already paid for this test and not sat it? Selling it twice is
+      // taking money for something they already hold.
+      const paidFor = await tx.booking.findFirst({
+        where: {
+          studentId: input.studentId,
+          kind: test.kind,
+          paperId,
+          status: { in: ["CHECKING", "CONFIRMED"] },
+          sittings: { none: {} },
+        },
+        select: { id: true, code: true },
+      });
+      if (paidFor) throw new AlreadyHave(paidFor.code);
 
       const open = await tx.booking.findFirst({
         where: {
@@ -157,6 +268,11 @@ export async function createBooking(input: CreateInput, now = new Date()): Promi
             // Re-priced on reuse: they are agreeing to it again now.
             price: test.price,
             status: "AWAITING_PAYMENT",
+            // The hold starts again now. Counting from the original
+            // createdAt gave a student who came back the next day a
+            // booking that had already run out.
+            heldFrom: now,
+            cancelledAt: null,
             // The old decision no longer applies to this booking.
             reason: null,
             decidedAt: null,
@@ -179,6 +295,7 @@ export async function createBooking(input: CreateInput, now = new Date()): Promi
           fullName,
           phone,
           price: test.price,
+          heldFrom: now,
         },
       });
     });
@@ -193,11 +310,24 @@ export async function createBooking(input: CreateInput, now = new Date()): Promi
     return { ok: true, booking, test };
   } catch (e) {
     if (e instanceof SlotFull) return { ok: false, error: "slot_full" };
+    if (e instanceof AlreadyBooked) return { ok: false, error: "already_booked_at_time" };
+    if (e instanceof TooLate) return { ok: false, error: "too_late" };
+    if (e instanceof AlreadyHave) return { ok: false, error: "already_have", code: e.code };
     throw e;
   }
 }
 
 class SlotFull extends Error {}
+/** This student already holds a seat at this time. */
+class AlreadyBooked extends Error {}
+/** Booking has closed for this time. */
+class TooLate extends Error {}
+/** They have already paid for this test and not sat it. */
+class AlreadyHave extends Error {
+  constructor(readonly code: string) {
+    super("already_have");
+  }
+}
 
 /**
  * Move a booking, with the rules about who may do it applied here rather

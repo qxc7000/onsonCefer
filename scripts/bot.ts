@@ -21,7 +21,7 @@ import {
 import { handle, type Out } from "@/bot/conversation";
 import { rememberStepMessage } from "@/bot/state";
 import { PROFILE, type BotLang } from "@/bot/messages";
-import { expireStale, remindersDue } from "@/lib/booking/jobs";
+import { expireRejected, expireStale, remindersDue } from "@/lib/booking/jobs";
 import { getSettings } from "@/lib/booking/settings";
 import { pendingResults, sendResult } from "@/lib/telegram/bot";
 import { tellStudent } from "@/lib/telegram/notify";
@@ -176,6 +176,13 @@ async function bookingJobs(): Promise<void> {
   const settings = await getSettings();
   try {
     for (const notice of await expireStale()) {
+      const booking = await prisma.booking.findUnique({
+        where: { id: notice.bookingId },
+        include: { student: true, paper: { select: { title: true } } },
+      });
+      if (booking) await tellStudent(notice.chatId, "expired", booking);
+    }
+    for (const notice of await expireRejected()) {
       const booking = await prisma.booking.findUnique({
         where: { id: notice.bookingId },
         include: { student: true, paper: { select: { title: true } } },

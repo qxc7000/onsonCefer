@@ -1,6 +1,6 @@
 import { record } from "@/lib/admin/audit";
 import { prisma } from "@/lib/db/client";
-import { HOLD_MS, REMINDER_HOUR, tashkentDayKey, tashkentHour } from "./rules";
+import { HOLD_MS, REMINDER_HOUR, rejectionRanOut, tashkentDayKey, tashkentHour } from "./rules";
 
 /**
  * The two things that have to happen without anybody pressing anything.
@@ -51,10 +51,22 @@ const INCLUDE = {
  * race.
  */
 export async function expireStale(now = new Date()): Promise<Notice[]> {
-  const stale = await prisma.booking.findMany({
-    where: { status: "AWAITING_PAYMENT", createdAt: { lt: new Date(now.getTime() - HOLD_MS) } },
-    select: { id: true, code: true, slotStart: true, kind: true, ...INCLUDE },
+  // Two hours from when the hold started — which is not createdAt for a
+  // booking that was refused and picked up again — or the test time, if
+  // that comes first. A booking made at 13:30 for 14:00 used to hold its
+  // seat until 15:30, an hour and a half after the exam began.
+  const maybe = await prisma.booking.findMany({
+    where: { status: "AWAITING_PAYMENT", heldFrom: { lt: new Date(now.getTime() - HOLD_MS) } },
+    select: { id: true, code: true, slotStart: true, kind: true, heldFrom: true, ...INCLUDE },
   });
+  const soon = await prisma.booking.findMany({
+    where: {
+      status: "AWAITING_PAYMENT",
+      slotStart: { not: null, lte: now },
+    },
+    select: { id: true, code: true, slotStart: true, kind: true, heldFrom: true, ...INCLUDE },
+  });
+  const stale = [...maybe, ...soon.filter((s) => !maybe.some((m) => m.id === s.id))];
 
   const out: Notice[] = [];
   for (const row of stale) {
@@ -69,6 +81,41 @@ export async function expireStale(now = new Date()): Promise<Notice[]> {
       entity: "Booking",
       entityId: row.id,
       after: { code: row.code },
+    });
+    out.push(notice(row));
+  }
+  return out;
+}
+
+/**
+ * Refused bookings that have run out.
+ *
+ * A refusal used to last for ever: the seat came free after a day, but
+ * the booking stayed REJECTED, so a student could still send a new
+ * screenshot for a time that had already passed and the owner could
+ * still confirm it — putting more people on a time than the room holds.
+ * A day to sort it out, or the test time, whichever comes first.
+ */
+export async function expireRejected(now = new Date()): Promise<Notice[]> {
+  const rows = await prisma.booking.findMany({
+    where: { status: "REJECTED", decidedAt: { not: null } },
+    select: { id: true, code: true, slotStart: true, kind: true, decidedAt: true, ...INCLUDE },
+  });
+
+  const out: Notice[] = [];
+  for (const row of rows) {
+    if (!rejectionRanOut(row, now)) continue;
+    const done = await prisma.booking.updateMany({
+      where: { id: row.id, status: "REJECTED" },
+      data: { status: "EXPIRED" },
+    });
+    if (done.count === 0) continue;
+    await record({
+      userId: null,
+      action: "booking.expire",
+      entity: "Booking",
+      entityId: row.id,
+      after: { code: row.code, was: "REJECTED" },
     });
     out.push(notice(row));
   }

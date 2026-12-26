@@ -20,6 +20,8 @@ export type Settings = {
   week: string[][];
   /** "YYYY-MM-DD" */
   closed: string[];
+  /** Booking closes this many minutes before a time (Z4). */
+  closeBeforeMinutes: number;
 };
 
 const KINDS: { id: TestKind; label: string; note?: string }[] = [

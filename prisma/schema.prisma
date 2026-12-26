@@ -621,6 +621,10 @@ model Setting {
   /// Days the centre is shut, as "YYYY-MM-DD".
   closed Json
 
+  /// How many minutes before a time booking closes for it. A seat a
+  /// minute before the exam starts is a seat nobody can reach.
+  closeBeforeMinutes Int @default(60)
+
   /// The owner has set the bot's userpic and description picture in
   /// @BotFather. Neither can be read or written through the Telegram API,
   /// so the setup checklist cannot find out for itself and the owner
@@ -705,6 +709,17 @@ model Booking {
   /// When the evening-before reminder went out. Stamped so the job can run
   /// as often as it likes without anybody being reminded twice.
   reminderSentAt DateTime?
+
+  /// When this booking started holding its seat.
+  ///
+  /// Not createdAt: a refused booking that the student picks up again is
+  /// reused rather than remade, and counting its two hours from the
+  /// original creation gave them a booking that had already run out — a
+  /// student who came back the next day got five minutes.
+  heldFrom DateTime @default(now())
+
+  /// When it was cancelled, and by whom the audit log says.
+  cancelledAt DateTime?
 
   createdAt DateTime @default(now())
 

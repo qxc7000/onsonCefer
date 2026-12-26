@@ -28,6 +28,7 @@ export async function getSettings(): Promise<Settings> {
       seatsPerTime: DEFAULTS.seatsPerTime,
       week: DEFAULTS.week,
       closed: DEFAULTS.closed,
+      closeBeforeMinutes: DEFAULTS.closeBeforeMinutes,
     },
   });
   return parseSettings(row);
@@ -43,6 +44,7 @@ export async function saveSettings(input: Settings): Promise<Settings> {
       card: clean.card,
       cardHolder: clean.cardHolder,
       address: clean.address,
+      closeBeforeMinutes: clean.closeBeforeMinutes,
       seatsPerTime: clean.seatsPerTime,
       week: clean.week as Prisma.InputJsonValue,
       closed: clean.closed as Prisma.InputJsonValue,

@@ -1,0 +1,6 @@
+-- AlterTable
+ALTER TABLE "Booking" ADD COLUMN     "cancelledAt" TIMESTAMP(3),
+ADD COLUMN     "heldFrom" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
+
+-- AlterTable
+ALTER TABLE "Setting" ADD COLUMN     "closeBeforeMinutes" INTEGER NOT NULL DEFAULT 60;

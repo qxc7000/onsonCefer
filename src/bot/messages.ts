@@ -162,6 +162,7 @@ const en = {
   oldButton: "This message is out of date. Please use the latest one.",
   cantCancel: "This booking can't be cancelled any more.",
   slotFull: "😕 That time has just filled up. Please pick another.",
+  oneAtATime: "📅 You already have a booking at that time. Please pick another.",
   phoneSaved: "📱 Number saved.",
   openBookingExists: (test: string, code: string) =>
     `💳 You have a booking waiting for payment:\n<b>${test}</b> · <code>${code}</code>\n\nPay it and send the screenshot here, or cancel it.`,
@@ -331,6 +332,7 @@ const uz: BotDict = {
   oldButton: "Bu xabar eskirgan. Iltimos, eng oxirgisidan foydalaning.",
   cantCancel: "Bu buyurtmani endi bekor qilib boʻlmaydi.",
   slotFull: "😕 Bu vaqtda joy hozirgina tugadi. Iltimos, boshqasini tanlang.",
+  oneAtATime: "📅 Sizda bu vaqtda buyurtma bor. Iltimos, boshqa vaqtni tanlang.",
   phoneSaved: "📱 Raqam saqlandi.",
   openBookingExists: (test: string, code: string) =>
     `💳 Toʻlov kutayotgan buyurtmangiz bor:\n<b>${test}</b> · <code>${code}</code>\n\nToʻlab, skrinshotni shu yerga yuboring yoki uni bekor qiling.`,

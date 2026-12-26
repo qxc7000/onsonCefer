@@ -779,14 +779,30 @@ async function makeBooking(
   });
 
   if (!result.ok) {
-    // The seat went while they were typing. Back to the day list, which
-    // now shows what is actually free.
-    if (result.error === "slot_full") {
+    // The seat went while they were typing, or booking closed for it, or
+    // they already hold one at that time. All three mean: look at the
+    // day list again, which now shows what is really free.
+    if (result.error === "slot_full" || result.error === "too_late" || result.error === "already_booked_at_time") {
       await writeState(chatId, { step: "day", draft: { ...draft, slotStart: undefined } });
       const step = await stepDay(lang);
-      return messageId
-        ? [{ do: "edit", chatId, messageId, text: step.text, buttons: step.buttons }]
-        : [{ do: "send", chatId, text: step.text, buttons: step.buttons }];
+      const say = result.error === "already_booked_at_time" ? BOT[lang].oneAtATime : BOT[lang].slotFull;
+      const back: Out[] = messageId
+        ? [{ do: "edit", chatId, messageId, text: `${say}\n\n${step.text}`, buttons: step.buttons }]
+        : [{ do: "send", chatId, text: `${say}\n\n${step.text}`, buttons: step.buttons, stepMessage: true }];
+      return back;
+    }
+    // Already paid for this test and not sat it: selling it twice would
+    // be taking money for something they already hold.
+    if (result.error === "already_have") {
+      await clearState(chatId);
+      return [
+        {
+          do: "send",
+          chatId,
+          text: BOT[lang].alreadyConfirmed(result.code ?? ""),
+          menu: menuOf(lang),
+        },
+      ];
     }
     return [{ do: "send", chatId, text: BOT[lang].badName }];
   }

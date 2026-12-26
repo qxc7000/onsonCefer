@@ -22,6 +22,14 @@ export type Settings = {
   week: string[][];
   /** "YYYY-MM-DD" days the centre is shut. */
   closed: string[];
+  /**
+   * Booking closes this many minutes before a time (Z4).
+   *
+   * A seat sold a minute before the exam starts is a seat nobody can
+   * reach. The desk's Walk-in ignores this: somebody standing there can
+   * always be sat.
+   */
+  closeBeforeMinutes: number;
   /** The owner has done the two BotFather pictures. Checklist only. */
   botPicturesDone: boolean;
 };
@@ -35,6 +43,7 @@ export const DEFAULTS: Settings = {
   // Seeded empty on purpose: the centre's hours are not ours to invent.
   week: [[], [], [], [], [], [], []],
   closed: [],
+  closeBeforeMinutes: 60,
   botPicturesDone: false,
 };
 
@@ -51,6 +60,7 @@ export function parseSettings(row: {
   cardHolder: string;
   address: string;
   seatsPerTime: number;
+  closeBeforeMinutes?: number;
   botPicturesDone?: boolean;
 }): Settings {
   const stored = (row.prices ?? {}) as Record<string, unknown>;
@@ -82,6 +92,10 @@ export function parseSettings(row: {
     seatsPerTime: row.seatsPerTime,
     week,
     closed,
+    closeBeforeMinutes:
+      typeof row.closeBeforeMinutes === "number" && row.closeBeforeMinutes >= 0
+        ? row.closeBeforeMinutes
+        : DEFAULTS.closeBeforeMinutes,
     botPicturesDone: row.botPicturesDone === true,
   };
 }
@@ -103,6 +117,10 @@ export function validateSettings(input: Settings): Settings {
   }
   if (!Number.isInteger(input.seatsPerTime) || input.seatsPerTime < 1 || input.seatsPerTime > 50) {
     throw new SettingsInvalid("Seats must be between 1 and 50.");
+  }
+  const closeBeforeMinutes = input.closeBeforeMinutes ?? DEFAULTS.closeBeforeMinutes;
+  if (!Number.isInteger(closeBeforeMinutes) || closeBeforeMinutes < 0 || closeBeforeMinutes > 24 * 60) {
+    throw new SettingsInvalid("Booking must close between 0 minutes and 24 hours before a time.");
   }
 
   const week: string[][] = [[], [], [], [], [], [], []];
@@ -129,6 +147,7 @@ export function validateSettings(input: Settings): Settings {
     seatsPerTime: input.seatsPerTime,
     week,
     closed,
+    closeBeforeMinutes,
     botPicturesDone: input.botPicturesDone === true,
   };
 }
