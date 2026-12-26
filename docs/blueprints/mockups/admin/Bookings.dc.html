@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bookings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fafafa}
+a{color:#2563eb;text-decoration:none}a:hover{color:#1d4ed8}
+td{padding:14px 16px;border-top:1px solid rgb(9 9 11/.06);vertical-align:top}
+</style>
+</helmet>
+<div style="font-family: Geist, Inter, system-ui, sans-serif; color: #18181b; background: #fafafa; min-height: 920px; display: flex; flex-wrap: wrap; padding: 8px; box-sizing: border-box; gap: 8px">
+  <div style="flex: 0 0 232px"><dc-import name="Sidebar" active="bookings" hint-size="232px,900px"></dc-import></div>
+
+  <main style="flex: 999 1 560px; min-width: 0; background: #fff; border-radius: 12px; box-shadow: 0 1px 2px rgb(15 23 42/.04), 0 0 0 1px rgb(9 9 11/.06); padding: 28px 32px">
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 20px">
+      <div style="flex: 1; min-width: 260px">
+        <h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.02em; color: #09090b">Bookings</h1>
+        <p style="margin: 4px 0 0; font-size: 14px; color: #71717a">Payments from the website and the bot.</p>
+      </div>
+      <a href="Walkin.dc.html" style="display: inline-flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 8px; color: #18181b; font-size: 14px; font-weight: 500; box-shadow: 0 0 0 1px rgb(9 9 11/.12)">Walk-in</a>
+      <a href="Booking.dc.html" style="display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 8px; background: #2563eb; color: #fff; font-size: 14px; font-weight: 500">Check payments · 3</a>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px">
+      <div role="tablist" style="display: flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 8px; background: #f4f4f5">
+        <button type="button" role="tab" aria-selected="true" style="height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42/.08); font: 500 13px Geist, system-ui; color: #09090b">To check · 3</button>
+        <button type="button" role="tab" style="height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; font: 500 13px Geist, system-ui; color: #52525b">Waiting for payment · 2</button>
+        <button type="button" role="tab" style="height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; font: 500 13px Geist, system-ui; color: #52525b">Confirmed · 14</button>
+        <button type="button" role="tab" style="height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; font: 500 13px Geist, system-ui; color: #52525b">Rejected · 1</button>
+        <button type="button" role="tab" style="height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; font: 500 13px Geist, system-ui; color: #52525b">All</button>
+      </div>
+      <span style="flex: 1"></span>
+      <label style="position: relative; display: block; width: 300px; max-width: 100%">
+        <span style="position: absolute; left: -9999px">Search bookings</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#71717a" stroke-width="2" aria-hidden="true" style="position: absolute; left: 11px; top: 10px"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+        <input type="search" placeholder="Code, name, phone or @username" style="box-sizing: border-box; width: 100%; height: 36px; padding: 0 12px 0 34px; border: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px rgb(9 9 11/.12); font: 14px Geist, system-ui; color: #18181b">
+      </label>
+    </div>
+
+    <section style="border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42/.04), 0 0 0 1px rgb(9 9 11/.08); overflow-x: auto">
+      <table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px">
+        <thead>
+          <tr style="background: #fafafa; text-align: left; font-size: 12px; color: #71717a">
+            <th style="padding: 10px 16px; font-weight: 500">Student</th>
+            <th style="padding: 10px 16px; font-weight: 500">Test</th>
+            <th style="padding: 10px 16px; font-weight: 500">Where and when</th>
+            <th style="padding: 10px 16px; font-weight: 500">Amount</th>
+            <th style="padding: 10px 16px; font-weight: 500">Status</th>
+            <th style="padding: 10px 16px; font-weight: 500">Code</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><a href="Booking.dc.html" style="font-weight: 600; color: #09090b">Shahzod Tursunov</a><div style="font-size: 13px; color: #71717a">@shahzod_t</div></td>
+            <td>Full mock · Mock 1</td>
+            <td>Centre<div style="font-size: 13px; color: #71717a">Today, 14:00</div></td>
+            <td style="font-variant-numeric: tabular-nums">80 000 so'm</td>
+            <td><span style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; background: #fffbeb; color: #92400e; font-size: 12px; font-weight: 500; box-shadow: inset 0 0 0 1px rgb(217 119 6/.2)"><span style="width: 6px; height: 6px; border-radius: 3px; background: #f59e0b"></span>To check</span><div style="font-size: 13px; color: #92400e; margin-top: 2px">Sent 25 min ago</div></td>
+            <td style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 13px">KCT7K2</td>
+          </tr>
+          <tr>
+            <td><a href="Booking.dc.html" style="font-weight: 600; color: #09090b">Nilufar Saidova</a><div style="font-size: 13px; color: #71717a">@nilu_s</div></td>
+            <td>Reading · Mock 1</td>
+            <td>Online</td>
+            <td style="font-variant-numeric: tabular-nums">20 000 so'm</td>
+            <td><span style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; background: #fffbeb; color: #92400e; font-size: 12px; font-weight: 500; box-shadow: inset 0 0 0 1px rgb(217 119 6/.2)"><span style="width: 6px; height: 6px; border-radius: 3px; background: #f59e0b"></span>To check</span><div style="font-size: 13px; color: #71717a; margin-top: 2px">Sent 12 min ago · after the hold ended</div></td>
+            <td style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 13px">R7PQ2M</td>
+          </tr>
+          <tr>
+            <td><a href="Booking.dc.html" style="font-weight: 600; color: #09090b">Javlon Rahimov</a><div style="font-size: 13px; color: #71717a">no username</div></td>
+            <td>Speaking · Mock 1</td>
+            <td>Centre<div style="font-size: 13px; color: #71717a">Mon 28 Dec, 10:00</div></td>
+            <td style="font-variant-numeric: tabular-nums">50 000 so'm</td>
+            <td><span style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; background: #fffbeb; color: #92400e; font-size: 12px; font-weight: 500; box-shadow: inset 0 0 0 1px rgb(217 119 6/.2)"><span style="width: 6px; height: 6px; border-radius: 3px; background: #f59e0b"></span>To check</span><div style="font-size: 13px; color: #71717a; margin-top: 2px">Sent 3 min ago</div></td>
+            <td style="font-family: 'Geist Mono', ui-monospace, monospace; font-size: 13px">W9DK4T</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+    <p style="margin: 12px 0 0; font-size: 13px; color: #71717a">Oldest first. New screenshots appear here by themselves and in the admin chat in Telegram.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":920}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

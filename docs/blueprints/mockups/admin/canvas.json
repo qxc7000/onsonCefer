@@ -1,0 +1,30 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-12-26T09:20:00Z" },
+  "title": "CeferMock admin",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1280, "h": 1080, "title": "1 · Today", "expand": "fill" },
+    "Bookings.dc.html": { "x": 1360, "y": 0, "w": 1280, "h": 920, "title": "2 · Bookings", "expand": "fill" },
+    "Booking.dc.html": { "x": 2720, "y": 0, "w": 1280, "h": 1080, "title": "3 · One booking: check the payment", "expand": "fill", "is_interactive": true },
+    "Walkin.dc.html": { "x": 0, "y": 1500, "w": 1280, "h": 860, "title": "4 · Walk-in (dialog)" },
+    "Results.dc.html": { "x": 1360, "y": 1500, "w": 1280, "h": 920, "title": "5 · Results", "expand": "fill" },
+    "Result.dc.html": { "x": 2720, "y": 1500, "w": 1280, "h": 1300, "title": "6 · One result: upload Writing photos", "expand": "fill" },
+    "Student.dc.html": { "x": 0, "y": 3220, "w": 1280, "h": 960, "title": "7 · One student", "expand": "fill" },
+    "Teachers.dc.html": { "x": 1360, "y": 3220, "w": 1280, "h": 880, "title": "8 · Teachers", "expand": "fill" },
+    "Mocks.dc.html": { "x": 2720, "y": 3220, "w": 1280, "h": 1150, "title": "9 · Mocks", "expand": "fill" },
+    "Settings.dc.html": { "x": 0, "y": 4790, "w": 1280, "h": 1340, "title": "10 · Settings", "expand": "fill" },
+    "Phone-today.dc.html": { "x": 1360, "y": 4790, "w": 390, "h": 844, "title": "11 · Today on a phone" },
+    "Phone-booking.dc.html": { "x": 1830, "y": 4790, "w": 390, "h": 844, "title": "12 · Check a payment on a phone" },
+    "Sidebar.dc.html": { "x": 2300, "y": 4790, "w": 232, "h": 900, "title": "Menu (shared by every page)" }
+  },
+  "order": ["Main.dc.html", "Bookings.dc.html", "Booking.dc.html", "Walkin.dc.html", "Results.dc.html", "Result.dc.html", "Student.dc.html", "Teachers.dc.html", "Mocks.dc.html", "Settings.dc.html", "Phone-today.dc.html", "Phone-booking.dc.html", "Sidebar.dc.html"],
+  "notes": {
+    "t1": { "x": 0, "y": -300, "text": "Today and bookings", "kind": "title1", "maxW": 4000 },
+    "t2": { "x": 0, "y": 1200, "text": "Walk-in and results", "kind": "title1", "maxW": 4000 },
+    "t3": { "x": 0, "y": 2920, "text": "Students, teachers, mocks", "kind": "title1", "maxW": 4000 },
+    "t4": { "x": 0, "y": 4490, "text": "Settings, phone, the shared menu", "kind": "title1", "maxW": 2540 }
+  },
+  "designSystems": []
+}

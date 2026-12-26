@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Today on a phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2563eb;text-decoration:none}
+.tab{flex:0 0 auto;display:flex;align-items:center;gap:6px;height:36px;padding:0 10px;border-radius:8px;color:#52525b;font-size:14px;font-weight:500}
+.bd{min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#fef3c7;color:#92400e;font-size:11px;font-weight:600;display:grid;place-items:center}
+.line{display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid rgb(9 9 11/.06);font-size:14px;color:#18181b}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; overflow: hidden; background: #fff; font-family: Geist, Inter, system-ui, sans-serif; color: #18181b">
+  <div style="display: flex; align-items: center; gap: 6px; height: 56px; padding: 0 10px; border-bottom: 1px solid #e4e4e7; background: #fafafa; overflow: hidden">
+    <span style="flex: 0 0 32px; height: 32px; border-radius: 8px; background: #09090b; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center">CM</span>
+    <a href="Phone-today.dc.html" class="tab" style="background: #fff; color: #09090b; box-shadow: 0 0 0 1px rgb(9 9 11/.08)">Today</a>
+    <a href="Phone-booking.dc.html" class="tab">Bookings <span class="bd">3</span></a>
+    <a href="#" class="tab">Results <span class="bd">4</span></a>
+    <a href="#" class="tab">Students</a>
+  </div>
+  <div style="padding: 16px">
+    <h1 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.02em">Today</h1>
+    <p style="margin: 2px 0 12px; font-size: 14px; color: #71717a">Saturday 26 December</p>
+
+    <a href="#" style="display: flex; gap: 10px; padding: 10px 12px; margin-bottom: 12px; border-radius: 10px; background: #fffbeb; box-shadow: inset 0 0 0 1px rgb(217 119 6/.25); font-size: 13px; color: #78350f">
+      <span style="flex: 1">Sun 27 Dec, 14:00 still has 2 bookings, but you removed that time.</span><b style="font-weight: 600; color: #92400e">Fix</b>
+    </a>
+
+    <section style="border-radius: 12px; box-shadow: 0 0 0 1px rgb(9 9 11/.08); margin-bottom: 12px">
+      <div style="padding: 12px 14px; font-size: 15px; font-weight: 600">Needs you</div>
+      <div style="padding: 12px 14px; border-top: 1px solid rgb(9 9 11/.06)">
+        <div style="font-size: 14px; font-weight: 600">Payments to check · 3</div>
+        <div style="font-size: 13px; color: #71717a">Oldest sent 25 min ago</div>
+        <a href="Phone-booking.dc.html" style="display: flex; justify-content: center; align-items: center; height: 44px; margin-top: 10px; border-radius: 8px; background: #2563eb; color: #fff; font-size: 15px; font-weight: 500">Check</a>
+      </div>
+      <a href="#" class="line"><span style="flex: 1">Writing photos to upload · 1</span><span style="color: #2563eb; font-weight: 500">Upload</span></a>
+      <a href="#" class="line"><span style="flex: 1">Sent back by a teacher · 1</span><span style="color: #2563eb; font-weight: 500">Open</span></a>
+      <a href="#" class="line"><span style="flex: 1">Not delivered · 1</span><span style="color: #2563eb; font-weight: 500">Open</span></a>
+    </section>
+
+    <section style="border-radius: 12px; box-shadow: 0 0 0 1px rgb(9 9 11/.08)">
+      <div style="display: flex; align-items: center; padding: 10px 14px">
+        <span style="flex: 1; font-size: 15px; font-weight: 600">At the centre today</span>
+        <a href="#" style="height: 36px; padding: 0 12px; border-radius: 8px; box-shadow: 0 0 0 1px rgb(9 9 11/.12); color: #18181b; font-size: 13px; font-weight: 500; display: flex; align-items: center">Walk-in</a>
+      </div>
+      <a href="#" class="line"><span style="width: 48px; font-weight: 600">10:00</span><span style="flex: 1; color: #52525b">3 people · 1 sitting now</span><span style="color: #71717a">›</span></a>
+      <a href="#" class="line"><span style="width: 48px; font-weight: 600">14:00</span><span style="flex: 1; color: #52525b">3 people · <span style="color: #92400e">1 not checked</span></span><span style="color: #71717a">›</span></a>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

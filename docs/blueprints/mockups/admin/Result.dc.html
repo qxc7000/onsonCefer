@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One result</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fafafa}
+a{color:#2563eb;text-decoration:none}a:hover{color:#1d4ed8}
+.card{border-radius:12px;background:#fff;box-shadow:0 1px 2px rgb(15 23 42/.04),0 0 0 1px rgb(9 9 11/.08)}
+.ib{width:30px;height:30px;border:0;border-radius:6px;background:rgb(9 9 11/.7);color:#fff;font-size:13px}
+</style>
+</helmet>
+<div style="font-family: Geist, Inter, system-ui, sans-serif; color: #18181b; background: #fafafa; min-height: 1300px; display: flex; flex-wrap: wrap; padding: 8px; box-sizing: border-box; gap: 8px">
+  <div style="flex: 0 0 232px"><dc-import name="Sidebar" active="results" hint-size="232px,900px"></dc-import></div>
+
+  <main style="flex: 999 1 560px; min-width: 0; background: #fff; border-radius: 12px; box-shadow: 0 1px 2px rgb(15 23 42/.04), 0 0 0 1px rgb(9 9 11/.06); padding: 24px 32px">
+    <a href="Results.dc.html" style="font-size: 13px; font-weight: 500; color: #71717a">← Results / Needs you</a>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0 20px">
+      <h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.02em; color: #09090b">#0019 · Full mock · Mock 1</h1>
+      <span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; background: #fffbeb; color: #92400e; font-size: 12px; font-weight: 500; box-shadow: inset 0 0 0 1px rgb(217 119 6/.2)">Photos needed</span>
+      <span style="font-size: 14px; color: #52525b">Today 10:00 · Centre</span>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+        <section class="card" style="display: flex; align-items: center; gap: 12px; padding: 14px 16px">
+          <span style="flex: 1; font-size: 15px; font-weight: 600">Listening</span>
+          <span style="font-size: 13px; color: #71717a">approximate</span>
+          <span style="font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums">41<span style="font-size: 14px; font-weight: 400; color: #71717a"> / 75</span></span>
+        </section>
+        <section class="card" style="display: flex; align-items: center; gap: 12px; padding: 14px 16px">
+          <span style="flex: 1; font-size: 15px; font-weight: 600">Reading</span>
+          <span style="font-size: 13px; color: #71717a">approximate</span>
+          <span style="font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums">38<span style="font-size: 14px; font-weight: 400; color: #71717a"> / 75</span></span>
+        </section>
+
+        <section class="card" style="padding: 14px 16px; box-shadow: 0 0 0 2px #f59e0b">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <span style="flex: 1; font-size: 15px; font-weight: 600">Writing</span>
+            <span style="display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: #fffbeb; color: #92400e; font-size: 12px; font-weight: 500">Photos needed</span>
+          </div>
+          <label style="display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 12px; padding: 22px 16px; border-radius: 12px; border: 1.5px dashed #a1a1aa; background: #fafafa; text-align: center; cursor: pointer">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3f3f46" stroke-width="1.8" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"></path></svg>
+            <span style="font-size: 15px; font-weight: 500">Take or choose photos of each page</span>
+            <span style="font-size: 13px; color: #71717a">Phone photos are fine, we shrink them. JPG or PNG.</span>
+            <input type="file" multiple accept="image/jpeg,image/png" style="position: absolute; left: -9999px">
+          </label>
+          <div style="display: flex; gap: 10px; margin-top: 12px">
+            <div style="position: relative; width: 108px; aspect-ratio: 3 / 4; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px rgb(9 9 11/.12); overflow: hidden">
+              <div style="margin: 10px; height: 2px; background: #d4d4d8"></div><div style="margin: 10px; height: 2px; background: #d4d4d8"></div><div style="margin: 10px; height: 2px; width: 60%; background: #d4d4d8"></div>
+              <span style="position: absolute; left: 6px; top: 6px; padding: 1px 6px; border-radius: 4px; background: rgb(9 9 11/.7); color: #fff; font-size: 11px; font-weight: 600">1</span>
+              <div style="position: absolute; left: 4px; right: 4px; bottom: 4px; display: flex; justify-content: space-between">
+                <button type="button" class="ib" aria-label="Move page 1 left" disabled>←</button>
+                <button type="button" class="ib" aria-label="Move page 1 right">→</button>
+                <button type="button" class="ib" aria-label="Remove page 1">✕</button>
+              </div>
+            </div>
+            <div style="position: relative; width: 108px; aspect-ratio: 3 / 4; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px rgb(9 9 11/.12); overflow: hidden">
+              <div style="margin: 10px; height: 2px; background: #d4d4d8"></div><div style="margin: 10px; height: 2px; width: 80%; background: #d4d4d8"></div>
+              <span style="position: absolute; left: 6px; top: 6px; padding: 1px 6px; border-radius: 4px; background: rgb(9 9 11/.7); color: #fff; font-size: 11px; font-weight: 600">2</span>
+              <div style="position: absolute; left: 4px; right: 4px; bottom: 4px; display: flex; justify-content: space-between">
+                <button type="button" class="ib" aria-label="Move page 2 left">←</button>
+                <button type="button" class="ib" aria-label="Move page 2 right" disabled>→</button>
+                <button type="button" class="ib" aria-label="Remove page 2">✕</button>
+              </div>
+            </div>
+          </div>
+          <p style="margin: 10px 0 0; font-size: 13px; color: #3f3f46">Tap a page to see it full size. Check each page shows <b>0019</b>.</p>
+        </section>
+
+        <section class="card" style="padding: 14px 16px">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <span style="flex: 1; font-size: 15px; font-weight: 600">Speaking</span>
+            <span style="font-size: 13px; color: #52525b">With Sardor Qodirov since 11:20</span>
+          </div>
+          <details style="margin-top: 8px"><summary style="cursor: pointer; font-size: 13px; color: #52525b">8 recordings, Part 1.1 to Part 3</summary><p style="font-size: 13px; color: #71717a">Players grouped by part, the same as the marking screen.</p></details>
+        </section>
+      </div>
+
+      <div style="flex: 1 1 320px; max-width: 380px; display: flex; flex-direction: column; gap: 14px">
+        <section class="card" style="padding: 14px 16px; font-size: 14px; line-height: 1.6">
+          <div style="font-size: 15px; font-weight: 600">Aziz Karimov</div>
+          <div><a href="#">@aziz_k</a> · <a href="#" style="color: #18181b">+998 97 220 41 18</a> · UZ</div>
+          <div style="color: #71717a">Booking <a href="Booking.dc.html" style="font-family: 'Geist Mono', ui-monospace, monospace">B4NX8Q</a> · <a href="Student.dc.html">Student page</a></div>
+        </section>
+
+        <section class="card" style="padding: 16px">
+          <a href="#" style="display: flex; justify-content: center; align-items: center; height: 44px; border-radius: 8px; background: #2563eb; color: #fff; font-size: 15px; font-weight: 500">Send 2 pages to the Writing teacher</a>
+          <p style="margin: 8px 0 0; font-size: 13px; color: #71717a">After this the pages lock. Sardor Qodirov marks Writing.</p>
+        </section>
+
+        <section class="card" style="padding: 14px 16px">
+          <div style="font-size: 13px; font-weight: 600; color: #3f3f46">Result</div>
+          <p style="margin: 6px 0 0; font-size: 14px; color: #3f3f46">Goes to Aziz in Telegram, in Uzbek, once every section is marked.</p>
+          <p style="margin: 8px 0 0; font-size: 13px; color: #71717a">The level counts Listening, Reading and Speaking. Writing shows raw marks and is not counted until there's an official conversion.</p>
+        </section>
+
+        <section class="card" style="padding: 14px 16px">
+          <div style="font-size: 13px; font-weight: 600; color: #3f3f46">Something went wrong?</div>
+          <p style="margin: 6px 0 10px; font-size: 13px; color: #71717a">A PC that died or a section that didn't record. Students aren't told this exists.</p>
+          <a href="#" style="display: flex; justify-content: center; align-items: center; height: 40px; border-radius: 8px; color: #18181b; font-size: 14px; font-weight: 500; box-shadow: 0 0 0 1px rgb(9 9 11/.12)">Give one more free try…</a>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

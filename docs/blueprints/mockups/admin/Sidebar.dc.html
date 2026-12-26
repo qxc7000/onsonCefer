@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin menu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<nav aria-label="Admin" style="width: 232px; min-height: 900px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; padding: 8px 4px; background: #fafafa; font-family: Geist, Inter, system-ui, sans-serif; color: #18181b">
+  <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 18px">
+    <span style="width: 32px; height: 32px; border-radius: 8px; background: #09090b; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center">CM</span>
+    <div><div style="font-size: 14px; font-weight: 600">CeferMock</div><div style="font-size: 12px; color: #71717a">Owner</div></div>
+  </div>
+  <sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
+    <div style="font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: #71717a; padding: 12px 10px 6px">{{ g.title }}</div>
+    <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="5">
+      <a href="{{ it.href }}" style="{{ it.style }}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ it.d }}"></path></svg>
+        <span style="flex: 1">{{ it.label }}</span>
+        <sc-if value="{{ it.hasBadge }}" hint-placeholder-val="{{ false }}"><span style="min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 600; display: grid; place-items: center">{{ it.badge }}</span></sc-if>
+        <sc-if value="{{ it.dot }}" hint-placeholder-val="{{ false }}"><span style="width: 8px; height: 8px; border-radius: 4px; background: #dc2626"></span></sc-if>
+      </a>
+    </sc-for>
+  </sc-for>
+  <div style="flex: 1; min-height: 24px"></div>
+  <div style="display: flex; align-items: center; gap: 10px; padding: 8px">
+    <span style="width: 32px; height: 32px; border-radius: 16px; background: #f4f4f5; color: #52525b; font-size: 12px; font-weight: 600; display: grid; place-items: center">A</span>
+    <div style="flex: 1"><div style="font-size: 14px; font-weight: 500">Administrator</div><div style="font-size: 12px; color: #71717a">Owner · Log out</div></div>
+  </div>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["today","bookings","results","students","teachers","mocks","settings"],"default":"today"},"$preview":{"width":232,"height":900}}'>
+const ITEMS = [
+  { id: 'today', label: 'Today', href: 'Main.dc.html', d: 'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10' },
+  { id: 'bookings', label: 'Bookings', href: 'Bookings.dc.html', badge: '3', d: 'M3 6h18v12H3zM3 10h18' },
+  { id: 'results', label: 'Results', href: 'Results.dc.html', badge: '4', d: 'M4 20V10M10 20V4M16 20v-8M22 20H2' },
+  { id: 'students', label: 'Students', href: 'Student.dc.html', d: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' },
+  { id: 'teachers', label: 'Teachers', href: 'Teachers.dc.html', d: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6' },
+  { id: 'mocks', label: 'Mocks', href: 'Mocks.dc.html', badge: '2', d: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7' },
+  { id: 'settings', label: 'Settings', href: 'Settings.dc.html', d: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12h2M3 12h2M12 3v2M12 19v2M17 7l1.5-1.5M5.5 18.5 7 17M17 17l1.5 1.5M5.5 5.5 7 7' },
+];
+const TEACH = [
+  { id: 'marking', label: 'Marking', href: '#', badge: '4', d: 'M4 20h4l11-11-4-4L4 16zM14 6l4 4' },
+  { id: 'reviewing', label: 'Reviewing', href: '#', badge: '2', d: 'M9 11l3 3 8-8M20 12v7H4V5h11' },
+];
+const BASE = 'display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px; font-size: 14px; font-weight: 500; text-decoration: none; ';
+const ON = BASE + 'background: #fff; color: #09090b; box-shadow: 0 1px 2px rgb(15 23 42/.06), 0 0 0 1px rgb(9 9 11/.08);';
+const OFF = BASE + 'color: #52525b;';
+class Component extends DCLogic {
+  renderVals() {
+    const active = this.props.active ?? 'today';
+    const map = (xs) => xs.map((x) => ({ ...x, hasBadge: !!x.badge, dot: false, style: x.id === active ? ON : OFF }));
+    return { groups: [ { title: 'Work', items: map(ITEMS) }, { title: 'Teaching', items: map(TEACH) } ] };
+  }
+}
+</script>
+</body>
+</html>

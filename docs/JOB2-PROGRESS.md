@@ -82,9 +82,9 @@ Decisions:
 |---|---|---|
 | 1 | Visitor → sample | **PASS** — after fixing bugs 1 and 3. Landing → sample list → Reading sample → sat it → scored "6 tadan 1 tasi toʻgʻri, Below B1" → Book a test → `/login?next=%2Fbook`. All Uzbek. |
 | 2 | Online student, website | **PASS** — after bugs 4–8 and 10. Booked → paid → confirmed → sat all four → marked blind → result sent and correct, reload included. |
-| 3 | Centre student, bot only | — |
+| 3 | Centre student, bot only | **in progress** — booked in the bot and confirmed; the reminder and the centre PC are left |
 | 4 | Cash walk-in | — |
-| 5 | Rejected payment | — |
+| 5 | Rejected payment | **in progress** — rejected with a reason; the second screenshot needed bug 14 fixing first |
 | 6 | Mistakes | **PASS** — after bugs 9 and 10. Red warning at 3 of 35, extra try given and used, unpaid booking expired and the seat came back. |
 | 7 | Teacher | **PASS** — role given (🧑‍🏫 sent), two parts reviewed, both on the Feedback page, role removed and `/teach` closed. |
 | 8 | Owner's day | — |
@@ -270,6 +270,38 @@ has no buttons). 5 tests.
 *Cancel booking*, with the real next move — send a photo — having no button
 of its own. He asked whether Cancel should appear only after the screenshot
 arrives. His call; nothing invented here.
+
+**13. Every payment screenshot sent through the bot was refused. FIXED.**
+Telegram's file server answers `application/octet-stream` for photos, and
+`downloadFile` believed the header; `saveScreenshot` then refused the file as
+"not an image we can store" and **threw**. The owner got "CeferMock bot: failed
+to handle a message" and the student got silence. The type now comes from the
+file's own first bytes, which is exact for the three kinds we store, and a file
+that genuinely cannot be stored answers the student with `notAPhoto` — a
+message that existed in both languages and was sent by nothing. 5 tests.
+
+**14. "Send a new screenshot here" did nothing after a rejection. FIXED.**
+The refusal message says to send another one. The bot only accepted a photo
+while `state.draft.code` was set, and that state is cleared the moment the
+first screenshot is taken — so the second photo landed on an empty
+conversation and was answered "use the buttons". Journey 5 cannot work without
+this. `acceptsScreenshot()` had been in `rules.ts`, tested, since the rules
+were written, and nothing ever called it; a photo with no booking in hand now
+asks the bookings.
+
+**Asked for by the owner, after watching the step on his phone:** the payment
+message now says to send the screenshot *into this chat, as a photo, with the
+📎 button, not as a file*, in both languages; and the Cancel button is taken
+off that message once the screenshot arrives, since undoing a booking the
+owner is already checking is not the student's move any more.
+
+**Worth a decision, not changed: booking messages are fire-and-forget.**
+During the rehearsal the Mac briefly lost api.telegram.org (9 failed polls,
+and `telegram notify: fetch failed` in the server log), and at least one of a
+✅ or ❌ never arrived. `quietly()` logs and moves on, so the student simply
+never hears. Results do not work this way — they are stamped `resultSentAt`
+and retried by the bot's own loop until they land. Confirmations, rejections,
+reminders and the expiry notice have no such stamp.
 
 **2. Mine, while setting up:** the first settings pass picked the seats field
 by nearby text, hit the address input instead and wrote `6` over

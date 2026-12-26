@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mark Writing — one candidate</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fafafa}
+a{color:#2563eb;text-decoration:none}a:hover{color:#1d4ed8}
+button{font-family:Geist,Inter,system-ui,sans-serif;cursor:pointer}
+.ln{height:2px;margin:15px 0 0;background:#d4d4d8}
+</style>
+</helmet>
+<div style="font-family: Geist, Inter, system-ui, sans-serif; color: #18181b; background: #fafafa; min-height: 1280px; display: flex; flex-wrap: wrap; padding: 8px; box-sizing: border-box; gap: 8px">
+
+  <aside style="flex: 0 0 232px; display: flex; flex-direction: column; gap: 2px; padding: 8px 4px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 18px">
+      <span style="width: 32px; height: 32px; border-radius: 8px; background: #09090b; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center">CM</span>
+      <div><div style="font-size: 14px; font-weight: 600">CeferMock</div><div style="font-size: 12px; color: #71717a">Writing teacher</div></div>
+    </div>
+    <div style="font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: #71717a; padding: 0 10px 6px">Your work</div>
+    <a href="Main.dc.html" style="display: flex; align-items: center; height: 36px; padding: 0 10px; border-radius: 8px; color: #52525b; font-size: 14px; font-weight: 500">Your work</a>
+    <a href="Mark-writing.dc.html" style="display: flex; align-items: center; height: 36px; padding: 0 10px; border-radius: 8px; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42/.06), 0 0 0 1px rgb(9 9 11/.08); color: #09090b; font-size: 14px; font-weight: 500">Mark Writing<span style="margin-left: auto; min-width: 20px; height: 20px; border-radius: 10px; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 600; display: grid; place-items: center">1</span></a>
+    <a href="Review-list.dc.html" style="display: flex; align-items: center; height: 36px; padding: 0 10px; border-radius: 8px; color: #52525b; font-size: 14px; font-weight: 500">Review tests</a>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0; background: #fff; border-radius: 12px; box-shadow: 0 1px 2px rgb(15 23 42/.04), 0 0 0 1px rgb(9 9 11/.06); padding: 24px 32px">
+    <a href="Mark-queue.dc.html" style="font-size: 13px; font-weight: 500; color: #71717a">← Mark Writing</a>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 18px">
+      <h1 style="margin: 0 6px 0 0; font-size: 24px; font-weight: 600; letter-spacing: -.02em; color: #09090b">Candidate #0018</h1>
+      <span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; background: #f4f4f5; color: #52525b; font-size: 12px; font-weight: 500">Sat 26 Dec</span>
+      <span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; background: #eff6ff; color: #1d4ed8; font-size: 12px; font-weight: 500">Online</span>
+      <span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; background: #fffbeb; color: #92400e; font-size: 12px; font-weight: 500; box-shadow: inset 0 0 0 1px rgb(217 119 6/.2)">Photos came in late</span>
+    </div>
+
+    <div role="tablist" aria-label="Tasks" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px">
+      <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+        <button type="button" role="tab" onClick="{{ t.pick }}" style="{{ t.style }}">
+          <span style="display: block; font-size: 14px; font-weight: 600">Task {{ t.key }}</span>
+          <span style="display: block; margin-top: 2px; font-size: 12px; color: #71717a">{{ t.kind }} · mark {{ t.mark }}</span>
+        </button>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <div style="flex: 999 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+        <details open style="border-radius: 12px; background: #fafafa; box-shadow: inset 0 0 0 1px rgb(9 9 11/.06); padding: 12px 16px">
+          <summary style="cursor: pointer; font-size: 13px; font-weight: 600; color: #3f3f46">The task — {{ title }} · {{ words }}</summary>
+          <p style="margin: 8px 0 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; line-height: 1.6; color: #27272a; white-space: pre-line">{{ task }}</p>
+        </details>
+
+        <div style="position: relative; border-radius: 12px; background: #f4f4f5; box-shadow: inset 0 0 0 1px rgb(9 9 11/.06); padding: 24px; display: grid; place-items: center">
+          <div style="position: absolute; top: 12px; right: 12px; display: flex; align-items: center; gap: 6px; padding: 2px 4px 2px 10px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px rgb(9 9 11/.1); font-size: 12px; color: #52525b">Page {{ page }} of 3
+            <button type="button" aria-label="Zoom in" style="width: 30px; height: 30px; border: 0; border-radius: 6px; background: transparent; display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3f3f46" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"></path></svg></button>
+            <button type="button" aria-label="Turn the page" style="width: 30px; height: 30px; border: 0; border-radius: 6px; background: transparent; display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3f3f46" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"></path></svg></button>
+          </div>
+          <div style="width: 100%; max-width: 460px; aspect-ratio: 210 / 297; background: #fff; box-shadow: 0 8px 24px rgb(15 23 42/.14); padding: 22px 26px; box-sizing: border-box">
+            <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; border-bottom: 1px solid #a1a1aa; font-size: 10px; color: #3f3f46"><span>CeferMock · Writing · Task {{ key }}</span><span style="padding: 2px 6px; box-shadow: inset 0 0 0 1px #71717a">No. 0018</span></div>
+            <div class="ln" style="width: 92%"></div><div class="ln" style="width: 85%"></div><div class="ln" style="width: 95%"></div><div class="ln" style="width: 78%"></div><div class="ln" style="width: 90%"></div><div class="ln" style="width: 88%"></div><div class="ln" style="width: 60%"></div><div class="ln" style="width: 93%"></div><div class="ln" style="width: 82%"></div><div class="ln" style="width: 70%"></div>
+            <p style="margin: 18px 0 0; font-size: 10px; color: #71717a">Drawn stand-in for the photo of the candidate's page.</p>
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px">
+          <sc-for list="{{ thumbs }}" as="th" hint-placeholder-count="3">
+            <button type="button" onClick="{{ th.pick }}" aria-label="Page {{ th.n }}" style="{{ th.style }}">{{ th.n }}</button>
+          </sc-for>
+        </div>
+        <p style="margin: 0; font-size: 12px; color: #71717a">The answer sheet has a box for the candidate number and no line for a name (decision T2). Rotate and zoom work on a phone too.</p>
+      </div>
+
+      <div style="flex: 1 1 320px; max-width: 390px; display: flex; flex-direction: column; gap: 14px">
+        <section style="border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42/.04), 0 0 0 1px rgb(9 9 11/.08)">
+          <div style="padding: 12px 16px; border-bottom: 1px solid rgb(9 9 11/.06)">
+            <div style="font-size: 14px; font-weight: 600; color: #09090b">Task {{ key }} · {{ kind }}</div>
+            <div style="font-size: 12px; color: #71717a">{{ words }}. Half marks allowed.</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px">
+            <span style="flex: 1; font-size: 14px; color: #3f3f46">Mark for this task</span>
+            <div style="display: flex; align-items: center; border-radius: 8px; box-shadow: inset 0 0 0 1px rgb(9 9 11/.12)">
+              <button type="button" onClick="{{ down }}" aria-label="Lower the mark" style="width: 40px; height: 40px; border: 0; background: transparent; font-size: 18px; color: #3f3f46">−</button>
+              <span style="width: 44px; text-align: center; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums">{{ markText }}</span>
+              <button type="button" onClick="{{ up }}" aria-label="Raise the mark" style="width: 40px; height: 40px; border: 0; background: transparent; font-size: 18px; color: #3f3f46">+</button>
+            </div>
+            <span style="font-size: 13px; color: #71717a">/ ?</span>
+          </div>
+          <div style="margin: 0 12px 12px; padding: 12px; border-radius: 10px; background: #fffbeb; box-shadow: inset 0 0 0 1px rgb(217 119 6/.2)">
+            <div style="font-size: 12px; font-weight: 600; color: #92400e">Writing criteria not loaded yet</div>
+            <p style="margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: #78350f">The UZBMB Writing criteria (decision O1) will sit here, point by point, like Speaking. Until then the maximum per task is unknown and the result says the conversion to 75 isn't set.</p>
+          </div>
+        </section>
+
+        <section style="border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42/.04), 0 0 0 1px rgb(9 9 11/.08)">
+          <sc-for list="{{ rows }}" as="row" hint-placeholder-count="3">
+            <div style="display: flex; justify-content: space-between; padding: 9px 16px; border-bottom: 1px solid rgb(9 9 11/.05); font-size: 14px"><span style="color: #52525b">Task {{ row.key }}</span><span style="font-weight: 600; font-variant-numeric: tabular-nums">{{ row.val }}</span></div>
+          </sc-for>
+          <div style="padding: 12px 16px; background: #fafafa; border-radius: 0 0 12px 12px">
+            <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 14px; color: #71717a">Total</span><span style="font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums">{{ total }}<span style="font-size: 15px; font-weight: 400; color: #71717a"> raw</span></span></div>
+            <button type="button" style="{{ submitStyle }}">{{ submitLabel }}</button>
+            <p style="margin: 8px 0 0; font-size: 12px; color: #71717a">Kept on this computer until you submit.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1280}}'>
+const TASKS = [
+  { key: '1.1', kind: 'Note to a friend', words: 'About 50 words', title: 'A note to a friend', page: 1,
+    task: 'A friend lent you a book two weeks ago and you have not given it back yet. Write a short note to your friend.\n\nIn your note:\n– say why you have not returned the book\n– say what you thought of it\n– say when and where you will give it back' },
+  { key: '1.2', kind: 'Letter to an office', words: '120–150 words', title: 'A letter to the college office', page: 2,
+    task: 'You signed up for an evening English course at a college. The course was moved to a different day and nobody told you, so you arrived to an empty room.\n\nWrite a letter to the college office.\n\nIn your letter:\n– explain which course you signed up for and what happened\n– say how this has affected you\n– say what you would like the office to do' },
+  { key: '2', kind: 'Forum post', words: '180–200 words', title: 'A forum post', page: 3,
+    task: 'You read this message on a forum for students in your city.\n\n"Our college is going to ban phones in every classroom. I think this is right: nobody can concentrate with a phone on the desk. Others say phones are useful for looking things up and that we are old enough to decide for ourselves. What do you think?"\n\nWrite a reply to the forum.\n\nIn your reply:\n– say whether you agree with the ban and why\n– give one reason that the other side might give, and answer it\n– say what you think the college should do instead, if anything' },
+];
+const TAB = 'text-align: left; padding: 10px 12px; border: 0; border-radius: 10px; color: #18181b; ';
+const TH = 'width: 52px; height: 68px; border: 0; border-radius: 8px; background: #fff; font-size: 12px; font-weight: 600; color: #3f3f46; ';
+const BTN = 'display: block; width: 100%; margin-top: 12px; height: 44px; border: 0; border-radius: 8px; font-size: 15px; font-weight: 500; ';
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { at: 0, page: 1, marks: { '1.1': 4 } };
+  }
+  setMark(key, v) { this.setState({ marks: { ...this.state.marks, [key]: Math.max(0, v) } }); }
+  renderVals() {
+    const s = this.state;
+    const t = TASKS[s.at];
+    const cur = s.marks[t.key];
+    const fmt = (v) => (v === undefined ? '—' : String(v));
+    const given = TASKS.map((x) => s.marks[x.key]);
+    const complete = given.every((v) => v !== undefined);
+    return {
+      tabs: TASKS.map((x, i) => ({ key: x.key, kind: x.kind, mark: fmt(s.marks[x.key]), style: TAB + (i === s.at ? 'background: #fff; box-shadow: 0 0 0 2px #2563eb;' : 'background: #fafafa; box-shadow: inset 0 0 0 1px rgb(9 9 11/.08);'), pick: () => this.setState({ at: i, page: x.page }) })),
+      key: t.key, kind: t.kind, words: t.words, title: t.title, task: t.task, page: String(s.page),
+      thumbs: [1, 2, 3].map((n) => ({ n: String(n), style: TH + (n === s.page ? 'box-shadow: 0 0 0 2px #2563eb;' : 'box-shadow: inset 0 0 0 1px rgb(9 9 11/.12);'), pick: () => this.setState({ page: n }) })),
+      markText: fmt(cur),
+      up: () => this.setMark(t.key, cur === undefined ? 0 : cur + 0.5),
+      down: () => { if (cur !== undefined) this.setMark(t.key, cur - 0.5); },
+      rows: TASKS.map((x) => ({ key: x.key, val: fmt(s.marks[x.key]) })),
+      total: String(given.reduce((a, v) => a + (v || 0), 0)),
+      submitLabel: complete ? 'Submit marks' : 'Mark all three tasks to submit',
+      submitStyle: BTN + (complete ? 'background: #2563eb; color: #fff;' : 'background: #f4f4f5; color: #71717a;'),
+    };
+  }
+}
+</script>
+</body>
+</html>

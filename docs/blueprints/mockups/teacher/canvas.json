@@ -1,0 +1,22 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-12-26T12:00:00Z" },
+  "title": "CeferMock teacher pages",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1280, "h": 820, "title": "1 · Your work", "expand": "fill" },
+    "Review-list.dc.html": { "x": 1360, "y": 0, "w": 1280, "h": 900, "title": "2 · Review tests", "expand": "fill" },
+    "Review-paper.dc.html": { "x": 2720, "y": 0, "w": 1280, "h": 1120, "title": "3 · Review one paper", "expand": "fill" },
+    "Mark-queue.dc.html": { "x": 0, "y": 1500, "w": 1280, "h": 800, "title": "4 · Marking queue (Speaking)", "expand": "fill" },
+    "Mark-speaking.dc.html": { "x": 1360, "y": 1500, "w": 1280, "h": 1240, "title": "5 · Mark Speaking — descriptors beside the recordings", "expand": "fill", "is_interactive": true },
+    "Mark-writing.dc.html": { "x": 2720, "y": 1500, "w": 1280, "h": 1280, "title": "6 · Mark Writing", "expand": "fill", "is_interactive": true },
+    "Phone-speaking.dc.html": { "x": 4080, "y": 1500, "w": 390, "h": 844, "title": "7 · Mark Speaking on a phone" }
+  },
+  "order": ["Main.dc.html", "Review-list.dc.html", "Review-paper.dc.html", "Mark-queue.dc.html", "Mark-speaking.dc.html", "Mark-writing.dc.html", "Phone-speaking.dc.html"],
+  "notes": {
+    "t1": { "x": 0, "y": -300, "text": "Teacher area — your work and review", "kind": "title1", "maxW": 4000 },
+    "t2": { "x": 0, "y": 1200, "text": "Marking — blind, by candidate number", "kind": "title1", "maxW": 4470 }
+  },
+  "designSystems": []
+}

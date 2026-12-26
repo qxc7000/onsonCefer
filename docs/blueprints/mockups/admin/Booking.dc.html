@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One booking</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fafafa}
+a{color:#2563eb;text-decoration:none}a:hover{color:#1d4ed8}
+button{font-family:Geist,Inter,system-ui,sans-serif;cursor:pointer}
+</style>
+</helmet>
+<div style="font-family: Geist, Inter, system-ui, sans-serif; color: #18181b; background: #fafafa; min-height: 1080px; display: flex; flex-wrap: wrap; padding: 8px; box-sizing: border-box; gap: 8px">
+  <div style="flex: 0 0 232px"><dc-import name="Sidebar" active="bookings" hint-size="232px,900px"></dc-import></div>
+
+  <main style="flex: 999 1 560px; min-width: 0; background: #fff; border-radius: 12px; box-shadow: 0 1px 2px rgb(15 23 42/.04), 0 0 0 1px rgb(9 9 11/.06); padding: 24px 32px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 20px">
+      <a href="Bookings.dc.html" style="font-size: 13px; font-weight: 500; color: #71717a">← Bookings / To check</a>
+      <span style="flex: 1"></span>
+      <span style="font-size: 13px; color: #52525b">1 of 3 to check</span>
+      <button type="button" aria-label="Previous" disabled style="width: 32px; height: 32px; border: 0; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px rgb(9 9 11/.12); color: #a1a1aa">‹</button>
+      <a href="Booking.dc.html" aria-label="Next" style="width: 32px; height: 32px; border-radius: 8px; box-shadow: 0 0 0 1px rgb(9 9 11/.12); color: #18181b; display: grid; place-items: center">›</a>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 20px">
+      <h1 style="margin: 0; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 24px; font-weight: 500; color: #09090b">KCT7K2</h1>
+      <span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 6px; background: #fffbeb; color: #92400e; font-size: 12px; font-weight: 500; box-shadow: inset 0 0 0 1px rgb(217 119 6/.2)"><span style="width: 6px; height: 6px; border-radius: 3px; background: #f59e0b"></span>To check</span>
+      <span style="font-size: 14px; color: #52525b">Full mock · Mock 1 · Centre, today 14:00</span>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <div style="flex: 999 1 380px; min-width: 0">
+        <div style="position: relative; border-radius: 12px; background: #f4f4f5; box-shadow: inset 0 0 0 1px rgb(9 9 11/.06); padding: 20px; display: grid; place-items: center">
+          <div style="position: absolute; top: 12px; right: 12px; display: flex; gap: 4px">
+            <button type="button" aria-label="Zoom in" style="width: 34px; height: 34px; border: 0; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px rgb(9 9 11/.1); display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3f3f46" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"></path></svg></button>
+            <button type="button" aria-label="Rotate" style="width: 34px; height: 34px; border: 0; border-radius: 8px; background: #fff; box-shadow: 0 0 0 1px rgb(9 9 11/.1); display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3f3f46" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"></path></svg></button>
+          </div>
+          <div style="width: 240px; height: 430px; border-radius: 22px; background: #fff; box-shadow: 0 8px 24px rgb(15 23 42/.14); padding: 26px 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+            <div style="height: 10px; width: 50%; border-radius: 5px; background: #e4e4e7"></div>
+            <div style="height: 26px; width: 70%; border-radius: 6px; background: #d4d4d8; margin-top: 18px"></div>
+            <div style="height: 10px; width: 85%; border-radius: 5px; background: #e4e4e7"></div>
+            <div style="height: 10px; width: 60%; border-radius: 5px; background: #e4e4e7"></div>
+            <div style="height: 10px; width: 75%; border-radius: 5px; background: #e4e4e7"></div>
+            <div style="flex: 1"></div>
+            <p style="margin: 0; text-align: center; font-size: 12px; color: #71717a">The student's bank screenshot</p>
+          </div>
+        </div>
+        <div style="margin-top: 10px; padding: 12px 14px; border-radius: 10px; background: #eff6ff; box-shadow: inset 0 0 0 1px rgb(37 99 235/.15); font-size: 14px; color: #1e3a8a">Should be <b>80 000 so'm</b> to <b>8600 •••• [last 4]</b> · <b>[name on card]</b>. Card from Settings.</div>
+      </div>
+
+      <div style="flex: 1 1 320px; max-width: 380px; display: flex; flex-direction: column; gap: 14px">
+        <section style="border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42/.04), 0 0 0 1px rgb(9 9 11/.08); padding: 14px 16px; font-size: 14px; line-height: 1.6">
+          <div style="font-size: 15px; font-weight: 600; color: #09090b">Shahzod Tursunov</div>
+          <div><a href="#">@shahzod_t</a> · <a href="#" style="color: #18181b">+998 90 123 45 67</a> · UZ</div>
+          <div style="color: #71717a">Booked 09:38 by the bot · screenshot 09:41 · <a href="Student.dc.html">2 bookings before</a></div>
+        </section>
+
+        <section style="border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42/.04), 0 0 0 1px rgb(9 9 11/.08); padding: 16px">
+          <sc-if value="{{ deciding }}" hint-placeholder-val="{{ true }}">
+            <button type="button" onClick="{{ confirm }}" style="display: block; width: 100%; height: 44px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font-size: 15px; font-weight: 500">Confirm payment</button>
+            <button type="button" onClick="{{ openReject }}" style="display: block; width: 100%; height: 44px; margin-top: 8px; border: 0; border-radius: 8px; background: #fff; color: #18181b; font-size: 15px; font-weight: 500; box-shadow: inset 0 0 0 1px rgb(9 9 11/.12)">Reject…</button>
+            <p style="margin: 10px 0 0; font-size: 13px; color: #71717a">Confirm sends Shahzod the time and address in Uzbek, then opens the next payment.</p>
+          </sc-if>
+          <sc-if value="{{ rejecting }}" hint-placeholder-val="{{ false }}">
+            <div style="font-size: 14px; font-weight: 600">Why are you rejecting it?</div>
+            <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 10px">
+              <sc-for list="{{ reasons }}" as="r" hint-placeholder-count="5">
+                <button type="button" onClick="{{ r.pick }}" style="{{ r.style }}">{{ r.label }}</button>
+              </sc-for>
+            </div>
+            <div style="margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #fafafa; box-shadow: inset 0 0 0 1px rgb(9 9 11/.06); font-size: 13px; line-height: 1.5; color: #3f3f46">
+              <div style="font-size: 12px; font-weight: 600; color: #52525b; margin-bottom: 4px">Shahzod gets this in Uzbek:</div>
+              Payment for KCT7K2 not accepted. Reason: {{ reasonText }}. Send a new screenshot by 09:41 tomorrow.
+            </div>
+            <div style="display: flex; gap: 8px; margin-top: 12px">
+              <button type="button" onClick="{{ back }}" style="flex: 1; height: 44px; border: 0; border-radius: 8px; background: #fff; color: #18181b; font-size: 14px; font-weight: 500; box-shadow: inset 0 0 0 1px rgb(9 9 11/.12)">Back</button>
+              <button type="button" onClick="{{ reject }}" style="flex: 2; height: 44px; border: 0; border-radius: 8px; background: #dc2626; color: #fff; font-size: 14px; font-weight: 500">Reject and tell him</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 10px 12px; border-radius: 10px; background: #eff6ff; color: #1e3a8a; font-size: 14px">{{ doneText }}</div>
+            <a href="Booking.dc.html" style="display: flex; justify-content: center; align-items: center; height: 44px; margin-top: 10px; border-radius: 8px; background: #2563eb; color: #fff; font-size: 15px; font-weight: 500">Next payment</a>
+          </sc-if>
+          <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgb(9 9 11/.06); display: flex; gap: 14px; font-size: 13px">
+            <a href="#" style="color: #3f3f46">Move to another time</a>
+            <a href="#" style="color: #b91c1c">Cancel booking</a>
+          </div>
+        </section>
+
+        <section style="border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42/.04), 0 0 0 1px rgb(9 9 11/.08); padding: 14px 16px">
+          <div style="font-size: 13px; font-weight: 600; color: #3f3f46; margin-bottom: 8px">History</div>
+          <div style="display: grid; grid-template-columns: 52px 1fr; gap: 6px 10px; font-size: 13px; color: #3f3f46">
+            <span style="color: #71717a">09:38</span><span>Booked by the bot · seat held until 11:38</span>
+            <span style="color: #71717a">09:38</span><span>Pay message delivered ✓</span>
+            <span style="color: #71717a">09:41</span><span>Screenshot sent</span>
+            <span style="color: #71717a">09:41</span><span>Admin chat told ✓</span>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1080}}'>
+const REASONS = ["The amount doesn't match", "We can't find this payment", "The screenshot isn't clear", "Wrong card", "Other — type the reason"];
+const R = 'text-align: left; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 8px; font-size: 14px; ';
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { mode: 'decide', reason: 0 }; }
+  renderVals() {
+    const s = this.state;
+    return {
+      deciding: s.mode === 'decide', rejecting: s.mode === 'reject', done: s.mode === 'done',
+      doneText: s.mode === 'done' ? (s.rejected ? 'Rejected. Shahzod was told why.' : 'Confirmed. Shahzod got the time and address.') : '',
+      reasons: REASONS.map((label, i) => ({ label, style: R + (i === s.reason ? 'background: #eff6ff; color: #1d4ed8; box-shadow: inset 0 0 0 2px #2563eb;' : 'background: #fff; color: #3f3f46; box-shadow: inset 0 0 0 1px rgb(9 9 11/.12);'), pick: () => this.setState({ reason: i }) })),
+      reasonText: s.reason === 4 ? '[what you type]' : REASONS[s.reason].toLowerCase(),
+      confirm: () => this.setState({ mode: 'done', rejected: false }),
+      openReject: () => this.setState({ mode: 'reject' }),
+      back: () => this.setState({ mode: 'decide' }),
+      reject: () => this.setState({ mode: 'done', rejected: true }),
+    };
+  }
+}
+</script>
+</body>
+</html>

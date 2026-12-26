@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Marking queue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fafafa}
+a{color:#2563eb;text-decoration:none}a:hover{color:#1d4ed8}
+</style>
+</helmet>
+<div style="font-family: Geist, Inter, system-ui, sans-serif; color: #18181b; background: #fafafa; min-height: 800px; display: flex; flex-wrap: wrap; padding: 8px; box-sizing: border-box; gap: 8px">
+
+  <aside style="flex: 0 0 232px; display: flex; flex-direction: column; gap: 2px; padding: 8px 4px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 18px">
+      <span style="width: 32px; height: 32px; border-radius: 8px; background: #09090b; color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center">CM</span>
+      <div><div style="font-size: 14px; font-weight: 600">CeferMock</div><div style="font-size: 12px; color: #71717a">Speaking teacher</div></div>
+    </div>
+    <div style="font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: #71717a; padding: 0 10px 6px">Your work</div>
+    <a href="Main.dc.html" style="display: flex; align-items: center; height: 36px; padding: 0 10px; border-radius: 8px; color: #52525b; font-size: 14px; font-weight: 500">Your work</a>
+    <a href="Mark-queue.dc.html" style="display: flex; align-items: center; height: 36px; padding: 0 10px; border-radius: 8px; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42/.06), 0 0 0 1px rgb(9 9 11/.08); color: #09090b; font-size: 14px; font-weight: 500">Mark Speaking<span style="margin-left: auto; min-width: 20px; height: 20px; border-radius: 10px; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 600; display: grid; place-items: center">3</span></a>
+    <a href="Review-list.dc.html" style="display: flex; align-items: center; height: 36px; padding: 0 10px; border-radius: 8px; color: #52525b; font-size: 14px; font-weight: 500">Review tests<span style="margin-left: auto; min-width: 20px; height: 20px; border-radius: 10px; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 600; display: grid; place-items: center">2</span></a>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0; background: #fff; border-radius: 12px; box-shadow: 0 1px 2px rgb(15 23 42/.04), 0 0 0 1px rgb(9 9 11/.06); padding: 28px 32px">
+    <div style="max-width: 920px">
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 20px">
+        <div style="flex: 1; min-width: 280px">
+          <h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.02em; color: #09090b">Mark Speaking</h1>
+          <p style="margin: 4px 0 0; font-size: 14px; color: #71717a">Oldest first. By candidate number — names never reach this screen.</p>
+        </div>
+        <a href="Mark-speaking.dc.html" style="display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 8px; background: #2563eb; color: #fff; font-size: 14px; font-weight: 500">Start with #0016</a>
+      </div>
+
+      <div style="display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: #f4f4f5; width: fit-content; margin-bottom: 12px">
+        <button type="button" style="height: 30px; padding: 0 12px; border: 0; border-radius: 6px; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42/.08); font: 500 13px Geist, system-ui; color: #09090b">To mark · 3</button>
+        <button type="button" style="height: 30px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; font: 500 13px Geist, system-ui; color: #52525b">Marked by you</button>
+      </div>
+
+      <section style="border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42/.04), 0 0 0 1px rgb(9 9 11/.08); overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 620px">
+          <thead>
+            <tr style="background: #fafafa; text-align: left; font-size: 12px; color: #71717a">
+              <th style="height: 40px; padding: 0 16px; font-weight: 500">Candidate</th>
+              <th style="padding: 0 16px; font-weight: 500">Sat</th>
+              <th style="padding: 0 16px; font-weight: 500">Where</th>
+              <th style="padding: 0 16px; font-weight: 500">Recordings</th>
+              <th style="padding: 0 16px; font-weight: 500">Waiting</th>
+              <th style="padding: 0 16px; font-weight: 500; text-align: right"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-top: 1px solid rgb(9 9 11/.06)">
+              <td style="padding: 14px 16px; font-weight: 600; color: #09090b">#0016</td>
+              <td style="padding: 14px 16px; color: #52525b">Thu 24 Dec</td>
+              <td style="padding: 14px 16px"><span style="display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: #f4f4f5; color: #52525b; font-size: 12px; font-weight: 500">Centre</span></td>
+              <td style="padding: 14px 16px; color: #52525b">8 of 8</td>
+              <td style="padding: 14px 16px"><span style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; background: #fffbeb; color: #92400e; font-size: 12px; font-weight: 500; box-shadow: inset 0 0 0 1px rgb(217 119 6/.2)">2 days</span></td>
+              <td style="padding: 14px 16px; text-align: right"><a href="Mark-speaking.dc.html" style="font-size: 13px; font-weight: 500">Mark</a></td>
+            </tr>
+            <tr style="border-top: 1px solid rgb(9 9 11/.06)">
+              <td style="padding: 14px 16px; font-weight: 600; color: #09090b">#0017</td>
+              <td style="padding: 14px 16px; color: #52525b">Fri 25 Dec</td>
+              <td style="padding: 14px 16px"><span style="display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: #eff6ff; color: #1d4ed8; font-size: 12px; font-weight: 500">Online</span></td>
+              <td style="padding: 14px 16px; color: #52525b">7 of 8 <span style="color: #92400e">· part 6 missing</span></td>
+              <td style="padding: 14px 16px; color: #52525b">1 day</td>
+              <td style="padding: 14px 16px; text-align: right"><a href="Mark-speaking.dc.html" style="font-size: 13px; font-weight: 500">Mark</a></td>
+            </tr>
+            <tr style="border-top: 1px solid rgb(9 9 11/.06); background: #fafafa">
+              <td style="padding: 14px 16px; font-weight: 600; color: #71717a">#0019</td>
+              <td style="padding: 14px 16px; color: #71717a">Today</td>
+              <td style="padding: 14px 16px"><span style="display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: #f4f4f5; color: #52525b; font-size: 12px; font-weight: 500">Centre</span></td>
+              <td style="padding: 14px 16px; color: #71717a">8 of 8</td>
+              <td style="padding: 14px 16px; color: #71717a">2 h</td>
+              <td style="padding: 14px 16px; text-align: right; font-size: 13px; color: #52525b">The owner opened it at 10:32</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <div style="margin-top: 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <div style="padding: 14px 16px; border-radius: 10px; background: #fafafa; box-shadow: inset 0 0 0 1px rgb(9 9 11/.06); font-size: 13px; color: #52525b; line-height: 1.5"><b style="color: #18181b; font-weight: 600">Two people, one script.</b> Opening a script holds it for 20 minutes. Someone else sees who has it open and can still mark it, but if both submit, only the first is kept and the second is told.</div>
+        <div style="padding: 14px 16px; border-radius: 10px; background: #fafafa; box-shadow: inset 0 0 0 1px rgb(9 9 11/.06); font-size: 13px; color: #52525b; line-height: 1.5"><b style="color: #18181b; font-weight: 600">Missing recording.</b> A part that did not upload is shown before you start, not discovered at question 6. You can send it back to the centre with a note instead of marking it.</div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

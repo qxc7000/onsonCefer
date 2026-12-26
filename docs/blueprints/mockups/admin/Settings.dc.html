@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fafafa}
+a{color:#2563eb;text-decoration:none}
+.card{border-radius:12px;background:#fff;box-shadow:0 1px 2px rgb(15 23 42/.04),0 0 0 1px rgb(9 9 11/.08);padding:18px 20px}
+.in{box-sizing:border-box;width:100%;height:40px;padding:0 12px;border:0;border-radius:8px;box-shadow:inset 0 0 0 1px rgb(9 9 11/.12);font:14px Geist,system-ui;color:#18181b;background:#fff}
+.lb{display:block;font-size:13px;font-weight:500;margin:0 0 6px}
+.t{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 4px 0 9px;border-radius:6px;background:#eff6ff;color:#1e40af;font-size:13px;font-weight:500}
+.x{width:22px;height:22px;border:0;border-radius:4px;background:transparent;color:#1e40af;font-size:13px}
+.day{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-top:1px solid rgb(9 9 11/.06);font-size:14px}
+.add{height:28px;padding:0 10px;border:0;border-radius:6px;background:#fff;box-shadow:inset 0 0 0 1px rgb(9 9 11/.12);font:500 13px Geist,system-ui;color:#3f3f46}
+</style>
+</helmet>
+<div style="font-family: Geist, Inter, system-ui, sans-serif; color: #18181b; background: #fafafa; min-height: 1340px; display: flex; flex-wrap: wrap; padding: 8px; box-sizing: border-box; gap: 8px">
+  <div style="flex: 0 0 232px"><dc-import name="Sidebar" active="settings" hint-size="232px,900px"></dc-import></div>
+
+  <main style="flex: 999 1 560px; min-width: 0; background: #fff; border-radius: 12px; box-shadow: 0 1px 2px rgb(15 23 42/.04), 0 0 0 1px rgb(9 9 11/.06); padding: 28px 32px">
+    <div style="max-width: 900px; display: flex; flex-direction: column; gap: 16px">
+      <div>
+        <h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.02em; color: #09090b">Settings</h1>
+        <p style="margin: 4px 0 0; font-size: 14px; color: #71717a">Prices, the card students pay to, and the centre. Students see changes straight away.</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+        <section class="card">
+          <h2 style="margin: 0 0 12px; font-size: 15px; font-weight: 600">Prices</h2>
+          <div style="display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 8px 12px; align-items: center; font-size: 14px">
+            <label for="p1">Full mock</label><input id="p1" class="in" value="80 000 so'm" style="text-align: right">
+            <label for="p2">Listening</label><input id="p2" class="in" value="20 000 so'm" style="text-align: right">
+            <label for="p3">Reading</label><input id="p3" class="in" value="20 000 so'm" style="text-align: right">
+            <label for="p4">Writing</label><input id="p4" class="in" value="50 000 so'm" style="text-align: right">
+            <label for="p5">Speaking</label><input id="p5" class="in" value="50 000 so'm" style="text-align: right">
+          </div>
+        </section>
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <section class="card">
+            <h2 style="margin: 0 0 12px; font-size: 15px; font-weight: 600">Payment card</h2>
+            <label class="lb" for="cn">Card number</label><input id="cn" class="in" value="8600 •••• •••• ••••" style="font-variant-numeric: tabular-nums; letter-spacing: .04em">
+            <label class="lb" for="ch" style="margin-top: 12px">Name on card</label><input id="ch" class="in" value="[as the bank app shows it]">
+          </section>
+          <section class="card">
+            <h2 style="margin: 0 0 12px; font-size: 15px; font-weight: 600">Centre</h2>
+            <label class="lb" for="ad">Address students see</label><input id="ad" class="in" value="[your centre address]">
+            <label class="lb" for="se" style="margin-top: 12px">Seats per time</label><input id="se" class="in" value="6" style="width: 100px">
+          </section>
+        </div>
+      </div>
+
+      <section class="card">
+        <h2 style="margin: 0; font-size: 15px; font-weight: 600">Weekly times</h2>
+        <p style="margin: 2px 0 8px; font-size: 13px; color: #71717a">Bookings open for the next 14 days. A full mock takes 3 h (the four sections, no breaks), so leave at least 3 h between times.</p>
+        <div class="day"><span style="width: 100px; color: #71717a">Monday</span><span style="color: #71717a">Closed</span><span style="flex: 1"></span><button type="button" class="add">+ time</button></div>
+        <div class="day"><span style="width: 100px">Tuesday</span><span class="t">10:00<button type="button" class="x" aria-label="Remove 10:00">✕</button></span><span class="t">14:00<button type="button" class="x" aria-label="Remove 14:00">✕</button></span><span style="flex: 1"></span><button type="button" class="add">+ time</button></div>
+        <div class="day"><span style="width: 100px">Wednesday</span><span class="t">10:00<button type="button" class="x" aria-label="Remove 10:00">✕</button></span><span class="t">14:00<button type="button" class="x" aria-label="Remove 14:00">✕</button></span><span style="flex: 1"></span><button type="button" class="add">+ time</button></div>
+        <div class="day"><span style="width: 100px">Thursday</span><span class="t">10:00<button type="button" class="x" aria-label="Remove 10:00">✕</button></span><span class="t">14:00<button type="button" class="x" aria-label="Remove 14:00">✕</button></span><span style="flex: 1"></span><button type="button" class="add">+ time</button></div>
+        <div class="day"><span style="width: 100px">Friday</span><span class="t">10:00<button type="button" class="x" aria-label="Remove 10:00">✕</button></span><span class="t">14:00<button type="button" class="x" aria-label="Remove 14:00">✕</button></span><span style="flex: 1"></span><button type="button" class="add">+ time</button></div>
+        <div class="day"><span style="width: 100px">Saturday</span><span class="t">10:00<button type="button" class="x" aria-label="Remove 10:00">✕</button></span><span class="t">14:00<button type="button" class="x" aria-label="Remove 14:00">✕</button></span><span style="flex: 1"></span><button type="button" class="add">+ time</button></div>
+        <div class="day"><span style="width: 100px; color: #b45309">Sunday</span><span style="color: #92400e">Closed — you just removed 14:00</span><span style="flex: 1"></span><button type="button" class="add">+ time</button></div>
+      </section>
+
+      <section class="card">
+        <h2 style="margin: 0 0 8px; font-size: 15px; font-weight: 600">Closed days</h2>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+          <span class="t" style="background: #f4f4f5; color: #3f3f46">Thu 31 Dec<button type="button" class="x" style="color: #3f3f46" aria-label="Open Thu 31 Dec again">✕</button></span>
+          <span class="t" style="background: #f4f4f5; color: #3f3f46">Fri 1 Jan<button type="button" class="x" style="color: #3f3f46" aria-label="Open Fri 1 Jan again">✕</button></span>
+          <button type="button" class="add">+ Close a day</button>
+        </div>
+      </section>
+
+      <section style="border-radius: 12px; padding: 16px 20px; background: #fffbeb; box-shadow: inset 0 0 0 1px rgb(217 119 6/.25)">
+        <div style="font-size: 14px; font-weight: 600; color: #78350f">Before saving: 2 confirmed bookings are on Sun 27 Dec at 14:00</div>
+        <p style="margin: 4px 0 12px; font-size: 13px; color: #78350f">Sevara Qosimova · Full mock, and Jasur Mirzayev · Reading.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button type="button" style="height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1px rgb(9 9 11/.12); font: 500 14px Geist, system-ui; color: #18181b">Keep those bookings</button>
+          <button type="button" style="height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1px rgb(9 9 11/.12); font: 500 14px Geist, system-ui; color: #18181b">Save and move them</button>
+        </div>
+      </section>
+
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; background: #18181b; color: #fff">
+        <span style="flex: 1; font-size: 14px">Unsaved changes</span>
+        <button type="button" style="height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; font: 500 14px Geist, system-ui; color: #e4e4e7">Discard</button>
+        <button type="button" style="height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: #2563eb; font: 500 14px Geist, system-ui; color: #fff">Save changes</button>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1340}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
