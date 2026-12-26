@@ -10,6 +10,7 @@
 //
 // The page is only reachable logged in (the server redirects to /login?next=).
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { BookingStatusReport } from "@/app/book/actions";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -54,7 +55,7 @@ export type BookingActions = {
   /** FormData: code, file, noRefund="yes". Moves the booking to "checking". */
   sendScreenshot: (form: FormData) => Promise<{ ok: true } | { error: string }>;
   /** Polled on the payment step, so a screenshot sent in the bot moves this page on too. */
-  status: (code: string) => Promise<"awaiting" | "checking" | "confirmed" | "rejected">;
+  status: (code: string) => Promise<BookingStatusReport>;
 };
 
 const card = "rounded-xl bg-white shadow-[0_1px_2px_rgb(15_23_42/0.04)] ring-1 ring-zinc-950/[0.08]";
@@ -121,7 +122,7 @@ export function BookingFlow({
     if (step !== 4 || !code || sent) return;
     const id = setInterval(async () => {
       const s = await actions.status(code).catch(() => null);
-      if (s === "checking" || s === "confirmed") setSent(true);
+      if (s && (s.state === "checking" || s.state === "confirmed")) setSent(true);
     }, 5000);
     return () => clearInterval(id);
   }, [step, code, sent, actions]);

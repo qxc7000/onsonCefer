@@ -4,7 +4,8 @@
 
 import { revalidatePath } from "next/cache";
 import { currentStudentId } from "@/lib/auth/web-session";
-import { bookingByCode, createBooking } from "@/lib/booking/store";
+import { record } from "@/lib/admin/audit";
+import { bookingByCode, createBooking, move } from "@/lib/booking/store";
 import { takeScreenshot, type IntakeRefusal } from "@/lib/booking/intake";
 import { notifyAdmin, tellStudent } from "@/lib/telegram/notify";
 import type { Place } from "@/lib/booking/rules";
@@ -98,21 +99,69 @@ export async function sendScreenshot(
 
 /** Where a booking stands. Polled on the payment step, so a screenshot sent
  *  in the bot moves this page on too. Their own bookings only. */
-export async function status(
-  code: string,
-): Promise<"awaiting" | "checking" | "confirmed" | "rejected"> {
+export type BookingStatusReport = {
+  state: "awaiting" | "checking" | "confirmed" | "rejected" | "expired" | "cancelled" | "unknown";
+  /** The owner's words, when it was refused. */
+  reason?: string;
+  /** Where to go next once it is confirmed. */
+  href?: string;
+};
+
+/**
+ * Where a booking stands, for every page that waits on one.
+ *
+ * It used to answer with four states and map EXPIRED and CANCELLED to
+ * "awaiting" — so the payment step went on saying "waiting for payment"
+ * about a booking that had ended two hours before, and an upload then
+ * failed with a raw `wrong_state`. A refusal reached the student in
+ * Telegram but never on the screen they were looking at.
+ */
+export async function status(code: string): Promise<BookingStatusReport> {
   const studentId = await currentStudentId();
-  if (!studentId) return "awaiting";
+  if (!studentId) return { state: "unknown" };
   const booking = await bookingByCode(code, studentId);
-  if (!booking) return "awaiting";
+  if (!booking) return { state: "unknown" };
+
   switch (booking.status) {
     case "CHECKING":
-      return "checking";
+      return { state: "checking" };
     case "CONFIRMED":
-      return "confirmed";
+      return { state: "confirmed", href: `/tests/${booking.paperId ?? "full"}` };
     case "REJECTED":
-      return "rejected";
+      return { state: "rejected", reason: booking.reason ?? "" };
+    case "EXPIRED":
+      return { state: "expired" };
+    case "CANCELLED":
+      return { state: "cancelled" };
     default:
-      return "awaiting";
+      return { state: "awaiting" };
   }
+}
+
+/**
+ * Call off a booking that has not been paid for (Z3).
+ *
+ * The bot has had this since it was written; the site had no cancel at
+ * all, so a student who changed their mind left a seat held for two
+ * hours. After the screenshot it is the owner's decision, which is the
+ * rule in `MOVES`, not a check here.
+ */
+export async function cancelBooking(code: string): Promise<{ ok: true } | { error: string }> {
+  const studentId = await currentStudentId();
+  if (!studentId) return { error: "not_logged_in" };
+  const booking = await bookingByCode(code, studentId);
+  if (!booking) return { error: "no_booking" };
+
+  const moved = await move(booking.id, "CANCELLED", "student", { cancelledAt: new Date() });
+  if (!moved) return { error: "cant_cancel" };
+
+  await record({
+    userId: null,
+    action: "booking.cancel",
+    entity: "Booking",
+    entityId: booking.id,
+    after: { code: booking.code, by: "student", via: "web" },
+  });
+  revalidatePath("/profile");
+  return { ok: true };
 }
