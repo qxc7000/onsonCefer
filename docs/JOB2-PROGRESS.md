@@ -248,6 +248,29 @@ Proved by the journey: before, a reload turned 4 answers into 0 and sent the
 candidate back to part 1; after, the section, the part, the answers and the
 running clock all survive.
 
+**11. The bot's welcome arrived as raw HTML. FIXED.** `sendPhoto` never set
+`parse_mode`, so the one message every student sees first read
+`<b>Welcome to CeferMock, S!</b>`. `sendMessage` and `editMessageText` both
+set it; only the photo caption was missed. Live had this too.
+
+**12. Nobody could finish a booking in the bot. FIXED, and this one was
+blocking a sale.** The summary step asked Telegram for two keyboards at once
+— the step's inline buttons (*✅ Correct, go to payment*) and the standing
+menu. Telegram allows exactly one `reply_markup` per message, and
+`sendMessage` preferred the menu, so the buttons were dropped and the message
+arrived with nothing to press. The flow ended there, on dev and on live.
+
+The owner hit it twice on his own phone before we understood it was not him.
+`markupFor()` now decides, and the order is written down with the reason: a
+contact request first (it is the whole step), then inline buttons (the only
+way forward), then the menu (sticky, so it returns with the next message that
+has no buttons). 5 tests.
+
+**Raised by the owner, not changed:** at the payment step the only button is
+*Cancel booking*, with the real next move — send a photo — having no button
+of its own. He asked whether Cancel should appear only after the screenshot
+arrives. His call; nothing invented here.
+
 **2. Mine, while setting up:** the first settings pass picked the seats field
 by nearby text, hit the address input instead and wrote `6` over
 "Tashkent, Chilonzor". Found by reading the saved row back; restored by
