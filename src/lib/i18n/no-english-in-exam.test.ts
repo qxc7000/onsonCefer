@@ -28,6 +28,7 @@ const FILES = [
   "src/components/exam/shell.tsx",
   "src/components/exam/SpeakerTest.tsx",
   "src/components/centre/SpeakingCentre.tsx",
+  "src/components/centre/WritingOnPaper.tsx",
   "src/components/online/OnlineRunner.tsx",
   "src/components/online/WritingAtHome.tsx",
 ];

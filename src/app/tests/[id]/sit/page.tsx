@@ -3,6 +3,7 @@ import { OnlineRunner } from "@/components/online/OnlineRunner";
 import { currentStudentId } from "@/lib/auth/web-session";
 import { catalogItem } from "@/lib/booking/catalog";
 import { onlineSections } from "@/lib/booking/mine";
+import { uploadWindowSeconds } from "@/lib/centre/progress";
 import { getSettings } from "@/lib/booking/settings";
 import {
   beginSection,
@@ -41,6 +42,7 @@ export default async function SitPage({ params }: { params: Promise<{ id: string
       sittingId={attempt.sittingId}
       sections={attempt.sections}
       candidate={attempt.candidate}
+      uploadSeconds={uploadWindowSeconds()}
       actions={{
         beginSection,
         saveProgress,

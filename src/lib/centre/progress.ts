@@ -58,6 +58,33 @@ export function limitSeconds(skill: SkillId): number {
 }
 
 
+/**
+ * How long after the writing clock a student has to send their photos.
+ *
+ * Writing is the one section whose clock does not end the section: the
+ * pages still have to be photographed and sent. Pages that arrive after
+ * this window are still taken — refusing them would lose the work — and
+ * flagged late for the teacher.
+ */
+export const UPLOAD_WINDOW_SECONDS = 20 * 60;
+
+/**
+ * The photo window, shortened by DEV_TIME_SCALE like every other clock.
+ *
+ * It has to be: the deadline that decides "late" is measured from the same
+ * `startedAt` as the section clock, so if one is scaled and the other is
+ * not, a rehearsal can never reach the late case and the countdown on
+ * screen disagrees with the server that judges it.
+ */
+export function uploadWindowSeconds(): number {
+  return scaled(UPLOAD_WINDOW_SECONDS);
+}
+
+/** When the photos stop being on time, in milliseconds since the epoch. */
+export function uploadDeadline(startedAt: Date): number {
+  return startedAt.getTime() + (limitSeconds("writing") + uploadWindowSeconds()) * 1000;
+}
+
 export type ResumeState = {
   sittingId: string;
   skill: SkillId;

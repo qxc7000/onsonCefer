@@ -7,14 +7,12 @@ import { revalidatePath } from "next/cache";
 import type { Prisma } from "@/generated/prisma";
 import { record } from "@/lib/admin/audit";
 import { currentStudentId } from "@/lib/auth/web-session";
-import { shouldReplace, type SectionProgress } from "@/lib/centre/progress";
+import { shouldReplace, uploadDeadline, type SectionProgress } from "@/lib/centre/progress";
 import { prisma } from "@/lib/db/client";
 import { SKILL_TO_DB } from "@/lib/db/map";
 import { gradePaper } from "@/lib/exam/grade";
 import { MULTILEVEL, listeningReadingScore75, shapeOf, type SkillId } from "@/lib/exam/spec";
 
-/** How long after the writing clock a student has to send their photos. */
-const UPLOAD_WINDOW_SECONDS = 20 * 60;
 import { getPaper } from "@/lib/db/papers";
 import { rememberName, saveMedia } from "@/lib/media";
 
@@ -172,10 +170,9 @@ export async function uploadWriting(form: FormData): Promise<void> {
     where: { id: row.id },
     select: { startedAt: true },
   });
-  const writingSeconds = MULTILEVEL.sections.find((s) => s.id === "writing")?.seconds ?? 0;
-  const deadline = section?.startedAt
-    ? section.startedAt.getTime() + (writingSeconds + UPLOAD_WINDOW_SECONDS) * 1000
-    : null;
+  // The same clock the student was watching: both halves scaled, or
+  // neither, so a rehearsal can reach this case and live cannot be fooled.
+  const deadline = section?.startedAt ? uploadDeadline(section.startedAt) : null;
   const late = deadline !== null && Date.now() > deadline;
 
   let order = await prisma.writingPage.count({ where: { sectionId: row.id } });

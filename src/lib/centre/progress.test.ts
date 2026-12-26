@@ -1,6 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { MULTILEVEL } from "@/lib/exam/spec";
-import { limitSeconds, newest, shouldReplace, weight } from "./progress";
+import {
+  UPLOAD_WINDOW_SECONDS,
+  limitSeconds,
+  newest,
+  shouldReplace,
+  uploadDeadline,
+  uploadWindowSeconds,
+  weight,
+} from "./progress";
 
 /**
  * The rules that stop a reload costing a candidate their attempt. Pure
@@ -90,5 +98,52 @@ describe("newest", () => {
   it("treats a copy with no timestamp as the oldest", () => {
     const stamped = { sheet: { "1": "a" }, savedAt: 1 };
     expect(newest({ sheet: {} }, stamped)).toBe(stamped);
+  });
+});
+
+/**
+ * The photo window after Writing.
+ *
+ * Writing is the only section whose clock does not end it: the pages still
+ * have to be photographed and sent. The deadline that decides "late" is
+ * measured from the same `startedAt` as the section clock, so both halves
+ * must be scaled or neither — otherwise a rehearsal can never reach the
+ * late case, and the countdown on screen disagrees with the server.
+ */
+describe("the photo window", () => {
+  const NODE_ENV = process.env.NODE_ENV;
+  const SCALE = process.env.DEV_TIME_SCALE;
+  const env = (nodeEnv: string | undefined, devScale: string | undefined) => {
+    const e = process.env as Record<string, string | undefined>;
+    if (nodeEnv === undefined) delete e.NODE_ENV;
+    else e.NODE_ENV = nodeEnv;
+    if (devScale === undefined) delete e.DEV_TIME_SCALE;
+    else e.DEV_TIME_SCALE = devScale;
+  };
+  afterEach(() => env(NODE_ENV, SCALE));
+
+  it("is twenty minutes when nothing is scaled", () => {
+    env("development", undefined);
+    expect(uploadWindowSeconds()).toBe(UPLOAD_WINDOW_SECONDS);
+    expect(UPLOAD_WINDOW_SECONDS).toBe(20 * 60);
+  });
+
+  it("is shortened by DEV_TIME_SCALE, like the section clock", () => {
+    env("development", "30");
+    expect(uploadWindowSeconds()).toBe(40);
+    expect(limitSeconds("writing")).toBe(120);
+  });
+
+  it("is never shortened in production", () => {
+    env("production", "30");
+    expect(uploadWindowSeconds()).toBe(20 * 60);
+    expect(uploadDeadline(new Date(0))).toBe((3600 + 1200) * 1000);
+  });
+
+  it("measures the deadline from the same start as the section clock", () => {
+    env("development", "30");
+    const startedAt = new Date(1_000_000);
+    // 120s of writing, then 40s to send the photos.
+    expect(uploadDeadline(startedAt)).toBe(1_000_000 + (120 + 40) * 1000);
   });
 });

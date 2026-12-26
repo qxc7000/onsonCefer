@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, Check, ImagePlus, Trash2 } from "lucide-react";
 import { cn } from "@/components/admin/ui";
+import { UPLOAD_WINDOW_SECONDS } from "@/lib/centre/progress";
 import { useT } from "@/lib/i18n/client";
 import { buttonClass } from "@/components/ui/button-styles";
 import { ExamBar, HandingIn, formatClock } from "@/components/exam/shell";
@@ -21,7 +22,7 @@ export function WritingAtHome({
   paper,
   candidate,
   resume,
-  uploadMinutes = 20,
+  uploadSeconds = UPLOAD_WINDOW_SECONDS,
   onTimeUp,
   onUpload,
 }: {
@@ -32,8 +33,13 @@ export function WritingAtHome({
    * writing is over and only the photos are missing (with the upload time left).
    */
   resume?: { stage: "write"; secondsLeft: number } | { stage: "upload"; secondsLeft: number };
-  /** How long they have to upload after writing ends. Later uploads are still taken but flagged late for the teacher. */
-  uploadMinutes?: number;
+  /**
+   * How long they have to upload after writing ends, as the server
+   * reckons it. Later uploads are still taken but flagged late for the
+   * teacher. Passed in rather than assumed, so this countdown and the
+   * server's deadline are the same clock.
+   */
+  uploadSeconds?: number;
   /** Writing time is over (or handed in early). Record it on the server. */
   onTimeUp: () => Promise<void>;
   /** The photographed pages, in order. Throw to show the error and let them retry. */
@@ -43,7 +49,7 @@ export function WritingAtHome({
   const [stage, setStage] = useState<Stage>(resume?.stage === "upload" ? "upload" : "write");
   const [pages, setPages] = useState<{ file: File; url: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [left, setLeft] = useState(resume?.stage === "upload" ? resume.secondsLeft : uploadMinutes * 60);
+  const [left, setLeft] = useState(resume?.stage === "upload" ? resume.secondsLeft : uploadSeconds);
   const input = useRef<HTMLInputElement>(null);
 
   // The upload window counts down; at zero we keep accepting, the server flags it as late.

@@ -1,7 +1,7 @@
 import type { MyTestRow } from "@/components/online/MyTests";
 import type { TestStatus } from "@/components/online/TestList";
 import type { OnlineSection } from "@/components/online/OnlineRunner";
-import { limitSeconds, type SectionProgress } from "@/lib/centre/progress";
+import { limitSeconds, uploadWindowSeconds, type SectionProgress } from "@/lib/centre/progress";
 import { prisma } from "@/lib/db/client";
 import { mockNameOf } from "@/lib/exam/mock-name";
 import { SKILL_FROM_DB } from "@/lib/db/map";
@@ -230,7 +230,12 @@ export async function onlineSections(
 
     const total = limitSeconds(skill);
     const gone = row.startedAt ? Math.floor((now - row.startedAt.getTime()) / 1000) : 0;
-    const left = Math.max(0, total - gone);
+    // Writing waiting for its photos is past its own clock but still
+    // inside the photo window, and that window is what is left to show.
+    // Reporting 0 here made a reload say "Late" on a page the server would
+    // have accepted as on time for another twenty minutes.
+    const budget = row.state === "AWAITING_UPLOAD" ? total + uploadWindowSeconds() : total;
+    const left = Math.max(0, budget - gone);
     sections.push({
       skill,
       paper,

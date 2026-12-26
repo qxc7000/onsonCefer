@@ -107,8 +107,8 @@ export function WritingOnPaper({
         ]}
         blurb={
           <>
-            The tasks are shown on this screen. Write your answers by hand on the paper you were given, with your{" "}
-            <b className="font-semibold text-zinc-900">full name at the top of every page</b>.
+            {t.runner.writingBlurbLead}{" "}
+            <b className="font-semibold text-zinc-900">{t.runner.writingBlurbBold}</b>.
           </>
         }
         startLabel={t.runner.startWriting}
@@ -117,9 +117,7 @@ export function WritingOnPaper({
           setPhase("running");
         }}
         note={
-          atHome
-            ? "The clock starts now. When time runs out, stop writing and photograph your pages."
-            : "The clock starts now. When time runs out, stop writing and hand your paper to the desk."
+          atHome ? t.runner.writingNoteHome : t.runner.writingNoteCentre
         }
       />
     );
@@ -138,12 +136,12 @@ export function WritingOnPaper({
     <div className="flex min-h-dvh flex-col bg-zinc-50/60 font-sans text-zinc-900 antialiased">
       <ExamBar
         section="Writing"
-        detail="On paper"
+        detail={t.runner.onPaper}
         candidate={candidate}
         remaining={remaining}
         action={
           <button type="button" onClick={() => setConfirming(true)} className={submitButton}>
-            I&apos;ve finished
+            {t.runner.iveFinished}
           </button>
         }
       />
@@ -173,7 +171,7 @@ export function WritingOnPaper({
                   >
                     {shape?.task ?? part.part}
                   </span>
-                  <span className="hidden truncate sm:inline">{shape?.name ?? part.passage.title ?? `Task ${part.part}`}</span>
+                  <span className="hidden truncate sm:inline">{shape?.name ?? part.passage.title ?? t.runner.taskN(part.part)}</span>
                 </button>
               );
             })}
@@ -181,7 +179,7 @@ export function WritingOnPaper({
           <div className="mt-4 hidden items-start gap-2.5 rounded-xl bg-amber-50 px-3.5 py-3 text-[13px] leading-snug text-amber-900 ring-1 ring-inset ring-amber-600/20 lg:flex">
             <PenLine className="mt-0.5 size-4 shrink-0" />
             <p>
-              Write on paper. Put your <b className="font-semibold">full name on every page</b>.
+              {t.runner.writeOnPaperShort} <b className="font-semibold">{t.runner.writeOnPaperBold}</b>.
             </p>
           </div>
         </aside>
@@ -190,7 +188,7 @@ export function WritingOnPaper({
           <div className="flex items-start gap-3 rounded-xl bg-amber-50 px-4 py-3 text-[14px] text-amber-900 ring-1 ring-inset ring-amber-600/20 lg:hidden">
             <PenLine className="mt-0.5 size-4 shrink-0" />
             <p>
-              Write on the paper you were given. Nothing is typed here. Put your <b className="font-semibold">full name on every page</b>.
+              {t.runner.writeOnPaperLong} <b className="font-semibold">{t.runner.writeOnPaperBold}</b>.
             </p>
           </div>
 
@@ -223,7 +221,7 @@ export function WritingOnPaper({
                     // eslint-disable-next-line @next/next/no-img-element -- a served file id, not a build-time asset
                     <img
                       src={`/api/media/${part.writing.imageId}`}
-                      alt="The picture this task refers to"
+                      alt={t.runner.taskPicture}
                       className="mb-4 w-full rounded-lg ring-1 ring-zinc-950/10"
                     />
                   ) : null}

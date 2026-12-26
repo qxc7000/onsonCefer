@@ -42,12 +42,15 @@ export function OnlineRunner({
   sittingId,
   sections,
   candidate,
+  uploadSeconds,
   actions,
 }: {
   sittingId: string;
   /** Only the sections still to do, in exam order. */
   sections: OnlineSection[];
   candidate?: string;
+  /** The photo window after Writing, as the server reckons it. */
+  uploadSeconds: number;
   actions: OnlineActions;
 }) {
   const router = useRouter();
@@ -151,6 +154,7 @@ export function OnlineRunner({
         <MobileNotice />
         <WritingAtHome
           {...common}
+          uploadSeconds={uploadSeconds}
           resume={{ stage: current.state === "AWAITING_UPLOAD" ? "upload" : "write", secondsLeft: current.secondsLeft }}
           onTimeUp={async () => {
             await actions.finishWriting(sittingId);
