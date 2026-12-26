@@ -5,6 +5,7 @@ import { money } from "@/lib/i18n/dict";
 import type { Prisma } from "@/generated/prisma";
 import { escapeHtml, scrub, sendMessage, type Buttons } from "./api";
 import { say } from "./outbox";
+import { labelOfBooking } from "@/lib/booking/test-label";
 
 /**
  * Messages the website causes the bot to send.
@@ -26,11 +27,20 @@ export function langOf(student: { lang: "UZ" | "EN" | null }): BotLang {
 }
 
 /** The name of what was booked, in their language. */
-export function testName(booking: { kind: string }, lang: BotLang, paperTitle?: string | null): string {
-  if (booking.kind === "FULL") return BOT[lang].kind.full;
-  // The title is typed by the owner in the paper editor and goes into an
-  // HTML message, so it is escaped like anything else a person wrote.
-  return paperTitle ? escapeHtml(paperTitle) : BOT[lang].kind[booking.kind.toLowerCase() as "listening"];
+/**
+ * What this booking is called, in the student's language.
+ *
+ * One naming for every surface (B5). It used to print the owner's paper
+ * title — "Mock 1 — Listening" — in the ✅ and the 🎁, and a bare "Full
+ * mock" with no mock name at all.
+ */
+export function testName(
+  booking: { kind: string; paper?: { mockName?: string | null; title: string } | null },
+  lang: BotLang,
+): string {
+  // The mock name comes from the owner's editor, so it is escaped like
+  // anything else a person typed before it goes into an HTML message.
+  return escapeHtml(labelOfBooking(lang, booking));
 }
 
 type WithStudent = Booking & { student: Student; paper?: { title: string } | null };
@@ -66,7 +76,7 @@ export function bookingMessage(
 ): { text: string; buttons?: Buttons } {
   const lang = langOf(booking.student);
   const m = BOT[lang];
-  const name = testName(booking, lang, booking.paper?.title);
+  const name = testName(booking, lang);
   const when = booking.slotStart ? longWhen(booking.slotStart.toISOString(), lang) : "";
 
   let text: string;
@@ -146,8 +156,8 @@ export async function tellStudent(
 export async function notifyAdmin(booking: WithStudent): Promise<void> {
   const chat = process.env.ADMIN_CHAT_ID;
   if (!chat) return;
-  const lang = langOf(booking.student);
-  const name = testName(booking, lang, booking.paper?.title);
+  // The owner is reading, not a student: English, whatever the student chose.
+  const name = escapeHtml(labelOfBooking("en", booking));
   await quietly(() =>
     sendMessage(
       chat,

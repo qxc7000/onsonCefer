@@ -1,9 +1,11 @@
 import type { Skill } from "@/generated/prisma";
 import { prisma } from "@/lib/db/client";
+import { dayKeyOf, shortDate } from "@/lib/i18n/dates";
 import { workUrl } from "@/lib/media-id";
 import {
   MULTILEVEL,
   type Section as SpecSection,
+  levelFor75,
   listeningReadingScore75,
   shapeOf,
   speakingScore75,
@@ -46,10 +48,15 @@ const SECTION_OF: Record<Skill, Section> = {
   SPEAKING: "S",
 };
 
-/** The local date, as the YYYY-MM-DD the filters compare against. */
+/**
+ * The day a sitting belongs to, in Tashkent.
+ *
+ * This used to read the server's own clock, so on a UTC box a sitting at
+ * 01:00 Tashkent was filed under the day before — and the admin filters
+ * and the teachers' queue followed it.
+ */
 function isoDate(at: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+  return dayKeyOf(at);
 }
 
 /** Sittings still waiting on their Writing photos — the sidebar's count. */
@@ -104,8 +111,9 @@ const STATE_OF = {
 
 /** Every sitting in the last `days`, newest first. */
 export async function recentSittings(days = 60): Promise<SittingRow[]> {
-  const since = new Date();
-  since.setDate(since.getDate() - days);
+  // Plain arithmetic on the instant, not on the machine's calendar:
+  // setDate() walks the server's own days and drifts across a time zone.
+  const since = new Date(Date.now() - days * 24 * 60 * 60_000);
 
   const rows = await prisma.sitting.findMany({
     where: { date: { gte: since } },
@@ -188,8 +196,9 @@ export function overall(
     .filter((v): v is number => v !== null && v !== undefined);
   if (scored.length === 0) return null;
   const average = Math.round((scored.reduce((a, b) => a + b, 0) / scored.length) * 10) / 10;
-  const level = average >= 65 ? "C1" : average >= 51 ? "B2" : average >= 38 ? "B1" : "Below B1";
-  return { average, level };
+  // The cut-offs live in spec.ts and nowhere else. They were typed out
+  // again here, which is the one thing CLAUDE.md says a number may not do.
+  return { average, level: levelFor75(average) };
 }
 
 /**
@@ -207,10 +216,9 @@ export function resultMessage(
     return `${SECTION_NAMES[k]}: ${s.score75 === null ? `${s.raw} raw` : `${s.score75} / 75`}`;
   });
 
-  const head = `CeferMock · mock result\n${row.date.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-  })} · ${row.kind === "FULL" ? "Full mock" : `${SECTION_NAMES[taken[0]]} only`}`;
+  const head = `CeferMock · mock result\n${shortDate(row.date)} · ${
+    row.kind === "FULL" ? "Full mock" : `${SECTION_NAMES[taken[0]]} only`
+  }`;
 
   const total = overall(sections);
   if (!total) return `${head}\n\n${lines.join("\n")}`;

@@ -11,6 +11,7 @@ import {
 } from "@/lib/booking/rules";
 import { isAllowedType, saveScreenshot } from "@/lib/booking/screenshots";
 import { getSettings, paymentsOpen } from "@/lib/booking/settings";
+import { testLabel, type LabelKind } from "@/lib/booking/test-label";
 import {
   bookingByCode,
   createBooking,
@@ -112,7 +113,9 @@ function kindLabel(lang: BotLang, kind: Kind): string {
  * being printed next to it.
  */
 function nameOfTest(lang: BotLang, test: CatalogTest): string {
-  return `${kindLabel(lang, test.kind)} · ${test.title}`;
+  // One naming for every surface — the bot, the site, the admin chat and
+  // the result — so a student reads one name for what they paid for.
+  return testLabel(lang, test.kind as LabelKind, test.title);
 }
 
 /** Back and Cancel, together on the last row of every booking step. */

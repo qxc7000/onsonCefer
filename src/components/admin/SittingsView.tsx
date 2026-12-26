@@ -1,6 +1,7 @@
 "use client";
 // Sittings: toolbar filters, table, and the details panel with Writing photo upload.
 import { useMemo, useState } from "react";
+import { dayKeyOf, shortDate } from "@/lib/i18n/dates";
 import { useRouter } from "next/navigation";
 import {
   BookOpen,
@@ -33,9 +34,9 @@ const SECTION_ICON: Record<Section, typeof Headphones> = { L: Headphones, R: Boo
 
 const todayISO = () => {
   const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return dayKeyOf(d);
 };
-const fmtDate = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const fmtDate = (iso: string) => shortDate(`${iso}T12:00:00.000Z`);
 const mockName = (s: SittingRow) => {
   const ks = SECTION_ORDER.filter((k) => s.sections[k]);
   return ks.length === 4 ? "Full mock" : `${SECTION_NAME[ks[0]]} only`;

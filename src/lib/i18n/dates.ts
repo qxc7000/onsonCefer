@@ -80,3 +80,21 @@ export function fullDate(at: string | Date, lang: Lang) {
 export function timeOf(iso: string) {
   return tashkent(iso).time;
 }
+
+/**
+ * "26 Dec" / "26-dek" — a day where the year is obvious.
+ *
+ * The admin screens built this with `toLocaleDateString("en-GB")`, which
+ * follows the browser's or the server's time zone: on a UTC server a
+ * sitting at 01:00 Tashkent showed as the day before.
+ */
+export function shortDate(at: string | Date, lang: Lang = "en") {
+  const t = tashkent(typeof at === "string" ? at : at.toISOString());
+  const n = NAMES[lang];
+  return lang === "uz" ? `${t.d}-${n.moShort[t.m]}` : `${t.d} ${n.moShort[t.m]}`;
+}
+
+/** "2026-12-26" in Tashkent, for a Date as well as an iso string. */
+export function dayKeyOf(at: string | Date) {
+  return dayKey(typeof at === "string" ? at : at.toISOString());
+}

@@ -5,6 +5,7 @@
 // Teachers never see names. Everything here is by candidate number, and
 // the data this is given never carried one — see markingItem.
 import { useMemo, useState } from "react";
+import { shortDate } from "@/lib/i18n/dates";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Inbox, Minus, Plus, ZoomIn, ZoomOut } from "lucide-react";
@@ -36,7 +37,9 @@ function Tags({ tags }: { tags: AttemptTag[] }) {
   );
 }
 
-const fmtDate = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+// Tashkent, through dates.ts: the browser's own zone put a sitting
+// an hour after midnight on the day before.
+const fmtDate = (iso: string) => shortDate(`${iso}T12:00:00.000Z`);
 
 export function MarkingView({
   section,
