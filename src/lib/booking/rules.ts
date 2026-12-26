@@ -112,6 +112,33 @@ export function generateSlots({
   return out.sort((a, b) => a.getTime() - b.getTime());
 }
 
+/** The hour the evening-before reminder goes out, on a Tashkent clock. */
+export const REMINDER_HOUR = 18;
+
+/** The hour in Tashkent, as a clock there would read it. */
+export function tashkentHour(at: Date): number {
+  return new Date(at.getTime() + TASHKENT_OFFSET_MINUTES * 60_000).getUTCHours();
+}
+
+/**
+ * Whether a centre booking should be reminded at this moment.
+ *
+ * Three things have to be true, and the third is what keeps it to one
+ * message: the clock in Tashkent reads six in the evening, the seat is
+ * tomorrow, and nothing has been sent yet. The job runs every five
+ * minutes, so without that stamp one evening would send twelve.
+ */
+export function reminderDue(
+  booking: { slotStart: Date | null; reminderSentAt: Date | null },
+  now: Date,
+): boolean {
+  if (tashkentHour(now) !== REMINDER_HOUR) return false;
+  if (booking.reminderSentAt !== null) return false;
+  if (!booking.slotStart) return false;
+  const tomorrow = tashkentDayKey(new Date(now.getTime() + 24 * 60 * 60_000));
+  return tashkentDayKey(booking.slotStart) === tomorrow;
+}
+
 /* --------------------------------------------------------------- seats -- */
 
 /** The part of a booking that decides whether it is still holding a seat. */

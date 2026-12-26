@@ -1,5 +1,6 @@
 import { overall, scoreOfSection } from "@/lib/admin/sittings";
 import { prisma } from "@/lib/db/client";
+import { marked } from "@/lib/exam/marked";
 import { mockNameOf } from "@/lib/exam/mock-name";
 import { fullDate } from "@/lib/i18n/dates";
 import type { Lang, TestKind } from "@/lib/i18n/dict";
@@ -88,8 +89,7 @@ export async function resultFor(
       : ((row.sections[0]?.skill.toLowerCase() as TestKind) ?? "full");
   const when = fullDate(row.date, lang);
 
-  const done = row.sections.length > 0 && row.sections.every((s) => s.state === "DONE");
-  if (!done) return { status: "waiting", title, kind, when };
+  if (!marked(row.sections)) return { status: "waiting", title, kind, when };
 
   const scored = scoreOfSection(row.sections);
   const total = overall(scored);

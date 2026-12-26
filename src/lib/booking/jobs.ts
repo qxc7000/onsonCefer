@@ -1,6 +1,6 @@
 import { record } from "@/lib/admin/audit";
 import { prisma } from "@/lib/db/client";
-import { HOLD_MS, TASHKENT_OFFSET_MINUTES, tashkentDayKey } from "./rules";
+import { HOLD_MS, REMINDER_HOUR, tashkentDayKey, tashkentHour } from "./rules";
 
 /**
  * The two things that have to happen without anybody pressing anything.
@@ -75,11 +75,6 @@ export async function expireStale(now = new Date()): Promise<Notice[]> {
   return out;
 }
 
-/** The hour in Tashkent, as a clock there would read it. */
-function tashkentHour(at: Date): number {
-  return new Date(at.getTime() + TASHKENT_OFFSET_MINUTES * 60_000).getUTCHours();
-}
-
 /** "YYYY-MM-DD" for tomorrow in Tashkent. */
 function tomorrowKey(now: Date): string {
   return tashkentDayKey(new Date(now.getTime() + 24 * 60 * 60_000));
@@ -94,7 +89,7 @@ function tomorrowKey(now: Date): string {
  * for them to turn up to.
  */
 export async function remindersDue(now = new Date()): Promise<Notice[]> {
-  if (tashkentHour(now) !== 18) return [];
+  if (tashkentHour(now) !== REMINDER_HOUR) return [];
 
   const tomorrow = tomorrowKey(now);
   const rows = await prisma.booking.findMany({
