@@ -6,6 +6,8 @@
  * `scrub` exists so a thrown error can be printed safely.
  */
 
+import { sniffImageType } from "@/lib/booking/screenshots";
+
 const API = "https://api.telegram.org";
 
 export class TelegramNotConfigured extends Error {
@@ -287,8 +289,13 @@ export async function downloadFile(fileId: string): Promise<{ bytes: Uint8Array;
   const file = await call<{ file_path: string }>("getFile", { file_id: fileId }, 15_000);
   const response = await fetch(`${API}/file/bot${token()}/${file.file_path}`);
   if (!response.ok) throw new Error(`could not fetch the file (${response.status})`);
-  const type = response.headers.get("content-type") ?? "image/jpeg";
-  return { bytes: new Uint8Array(await response.arrayBuffer()), type: type.split(";")[0] };
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  // The file itself first. Telegram's file server sends photos as
+  // application/octet-stream, so the header alone refused every
+  // screenshot a student ever sent through the bot.
+  const header = (response.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  const type = sniffImageType(bytes) ?? (header.startsWith("image/") ? header : "application/octet-stream");
+  return { bytes, type };
 }
 
 /* ------------------------------------------- what the bot says it is -- */

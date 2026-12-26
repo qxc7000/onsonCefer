@@ -27,6 +27,30 @@ const TYPES: Record<string, string> = {
   "image/webp": "webp",
 };
 
+/**
+ * The image type, read from the file itself.
+ *
+ * Telegram's file server answers `application/octet-stream` for photos,
+ * so the header is no use: trusting it made the bot refuse every payment
+ * screenshot a student sent, and tell the owner "failed to handle a
+ * message" instead of telling the student anything.
+ *
+ * The three magic numbers are the three types we store. Anything else —
+ * a PDF, a heic, a video — returns null and is refused properly.
+ */
+export function sniffImageType(bytes: Uint8Array): string | null {
+  const is = (...signature: (number | null)[]) =>
+    signature.every((b, i) => b === null || bytes[i] === b);
+
+  if (is(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return "image/png";
+  if (is(0xff, 0xd8, 0xff)) return "image/jpeg";
+  // "RIFF" .... "WEBP"
+  if (is(0x52, 0x49, 0x46, 0x46) && is(...Array(8).fill(null), 0x57, 0x45, 0x42, 0x50)) {
+    return "image/webp";
+  }
+  return null;
+}
+
 export function isAllowedType(type: string): boolean {
   return type.split(";")[0].trim().toLowerCase() in TYPES;
 }

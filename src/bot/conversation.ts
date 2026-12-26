@@ -8,7 +8,7 @@ import {
   normalisePhone,
   type Kind,
 } from "@/lib/booking/rules";
-import { saveScreenshot } from "@/lib/booking/screenshots";
+import { isAllowedType, saveScreenshot } from "@/lib/booking/screenshots";
 import { getSettings, paymentsOpen } from "@/lib/booking/settings";
 import {
   bookingByCode,
@@ -453,6 +453,12 @@ async function takeScreenshot(chatId: string, lang: BotLang, state: State, fileI
   if (!booking) return [{ do: "send", chatId, text: BOT[lang].loginExpired }];
 
   const file = await downloadFile(fileId);
+  // A file we cannot store is the student's to fix, not an error for the
+  // owner to read about. Before this, an unstorable file threw: the owner
+  // got "failed to handle a message" and the student got silence.
+  if (!isAllowedType(file.type)) {
+    return [{ do: "send", chatId, text: BOT[lang].notAPhoto }];
+  }
   const saved = await saveScreenshot(file.bytes, file.type);
   const moved = await move(booking.id, "CHECKING", "student", {
     screenshotPath: saved.name,
