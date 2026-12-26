@@ -55,3 +55,15 @@ export function extensionFor(type: string): string | null {
 export function mediaUrl(id: string): string {
   return `/api/media/${id}`;
 }
+
+/**
+ * Where a candidate's own work is served from.
+ *
+ * Writing photos and Speaking recordings go through `/api/work`, which
+ * asks who is there and answers `private, no-store`. `/api/media` is for
+ * the exam itself — paper audio, Speaking pictures — which is the same
+ * for everybody and worth caching hard.
+ */
+export function workUrl(id: string): string {
+  return `/api/work/${id}`;
+}

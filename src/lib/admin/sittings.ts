@@ -1,5 +1,6 @@
 import type { Skill } from "@/generated/prisma";
 import { prisma } from "@/lib/db/client";
+import { workUrl } from "@/lib/media-id";
 import {
   MULTILEVEL,
   type Section as SpecSection,
@@ -140,7 +141,7 @@ export async function recentSittings(days = 60): Promise<SittingRow[]> {
       sections,
       writingPages: (writing?.pages ?? []).map((p) => ({
         id: p.id,
-        url: `/api/media/${p.mediaId}`,
+        url: workUrl(p.mediaId),
       })),
       result: {
         status: row.resultSentAt ? "sent" : last && !last.ok ? "failed" : "waiting",
@@ -341,7 +342,7 @@ export async function markingItem(
     date: isoDate(row.sitting.date),
     tags: tagsOf(row),
     ...(section === "W"
-      ? { pages: row.pages.map((p) => ({ id: p.id, url: `/api/media/${p.mediaId}` })) }
+      ? { pages: row.pages.map((p) => ({ id: p.id, url: workUrl(p.mediaId) })) }
       : {
           recordings: row.recordings.map((r) => ({
             // Which official stage this part belongs to is spec.ts's business.
@@ -350,7 +351,7 @@ export async function markingItem(
             question:
               row.paper?.parts.find((p) => p.number === r.part)?.title ||
               `Question ${r.part}`,
-            url: `/api/media/${r.mediaId}`,
+            url: workUrl(r.mediaId),
             seconds: r.seconds,
           })),
         }),

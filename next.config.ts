@@ -14,6 +14,23 @@ const nextConfig: NextConfig = {
    * fresh reads matter more than the prerendering it buys.
    */
   cacheComponents: false,
+  experimental: {
+    /*
+     * Every upload in this app is a Server Action: the payment
+     * screenshot, the Writing pages, the Speaking recordings. Next caps
+     * a Server Action body at 1 MB unless this says otherwise, and nginx
+     * allowing 64 MB makes no difference — Next refuses it first.
+     *
+     * A phone camera photo of a Writing page is 2–5 MB and an iPhone
+     * screenshot is often 1–3 MB, so the real exam would have failed on
+     * the first page a student sent. The rehearsal never saw it: the
+     * test images were small, and DEV_TIME_SCALE turned a two-minute
+     * Speaking answer into four seconds of audio.
+     *
+     * In 16.4 this key lives under `experimental` (config-schema.js).
+     */
+    serverActions: { bodySizeLimit: "25mb" },
+  },
   // partialPrefetching requires cacheComponents, so it goes with it.
   turbopack: {
     rules: {
