@@ -36,7 +36,8 @@ export type Update = {
   message?: {
     message_id: number;
     text?: string;
-    chat: { id: number };
+    /** "private", "group", "supergroup" or "channel". We answer private only. */
+    chat: { id: number; type?: string };
     from?: From;
     /** Telegram sends several sizes; the last is the largest. */
     photo?: { file_id: string; file_size?: number }[];
@@ -50,7 +51,7 @@ export type Update = {
     id: string;
     data?: string;
     from: From;
-    message?: { message_id: number; chat: { id: number } };
+    message?: { message_id: number; chat: { id: number; type?: string } };
   };
 };
 
@@ -287,20 +288,34 @@ export async function editMessageText(
   text: string,
   buttons?: Buttons,
 ): Promise<void> {
-  await call<unknown>(
-    "editMessageText",
-    {
-      chat_id: chatId,
-      message_id: messageId,
-      text,
-      parse_mode: "HTML",
-      disable_web_page_preview: true,
-      // No buttons means the question is answered and cannot be answered
-      // again by somebody scrolling back to it.
-      reply_markup: keyboard(buttons) ?? { inline_keyboard: [] },
-    },
-    15_000,
-  );
+  try {
+    await call<unknown>(
+      "editMessageText",
+      {
+        chat_id: chatId,
+        message_id: messageId,
+        text,
+        parse_mode: "HTML",
+        disable_web_page_preview: true,
+        // No buttons means the question is answered and cannot be answered
+        // again by somebody scrolling back to it.
+        reply_markup: keyboard(buttons) ?? { inline_keyboard: [] },
+      },
+      15_000,
+    );
+  } catch (error) {
+    // "message is not modified" is Telegram saying the edit would change
+    // nothing — a second tap on the same button. It is the state we
+    // wanted. It used to throw, and the owner got "failed to handle a
+    // message" every time somebody double-tapped.
+    if (!notModified(error)) throw error;
+  }
+}
+
+/** True for Telegram's "message is not modified", whatever wrapped it. */
+export function notModified(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.toLowerCase().includes("message is not modified");
 }
 
 /* ------------------------------------------------------------- files -- */

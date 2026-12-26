@@ -139,6 +139,47 @@ const en = {
   language: "🌍 Choose your language",
   languageSet: "✅ Language: English",
   teacherMade: (site: string) => `🧑‍🏫 You're now a teacher on CeferMock. Log in at ${site}/login`,
+
+  /* ---- 02 §8: one message per thing that can go wrong ---- */
+  paymentsSoon: "💳 Payments open soon. Tap ❓ Help → ✉️ Write to us, and we'll book you in.",
+  chooseAbove: "👇 Please choose with the buttons below.",
+  payWaiting: (code: string) =>
+    `📸 We're waiting for your payment screenshot. Send it here as a photo: 📎 → Photo.\nBooking code: <code>${code}</code>`,
+  noBookingForPhoto:
+    "📸 There's no booking waiting for payment, so we can't use this picture. To book, tap 📝 Book a test.",
+  whichBooking: "📸 Which booking is this payment for?",
+  alreadyChecking: (code: string) =>
+    `📩 We already have your screenshot for <code>${code}</code> and we're checking it. We'll write to you here.`,
+  alreadyConfirmed: (code: string) =>
+    `✅ Booking <code>${code}</code> is already confirmed. There's nothing more to send.`,
+  bookingClosed: (code: string) =>
+    `This booking (<code>${code}</code>) is closed. To book again, tap 📝 Book a test.`,
+  lateAfterExpiry:
+    "⌛ This booking had ended before your screenshot arrived. We've passed it to the centre and will write to you here.",
+  tooBig: "📸 That file is too big. Send the screenshot as a photo (📎 → Photo), not as a file.",
+  writeText: "✉️ Please write your question as text, in one message.",
+  /** A callback toast. Telegram cuts these at 200 characters. */
+  oldButton: "This message is out of date. Please use the latest one.",
+  cantCancel: "This booking can't be cancelled any more.",
+  slotFull: "😕 That time has just filled up. Please pick another.",
+  phoneSaved: "📱 Number saved.",
+  openBookingExists: (test: string, code: string) =>
+    `💳 You have a booking waiting for payment:\n<b>${test}</b> · <code>${code}</code>\n\nPay it and send the screenshot here, or cancel it.`,
+  showPayment: "💳 Show payment",
+  cancelIt: "✖️ Cancel it",
+  bookAnother: "📝 Book another test",
+  bookAgain: "📝 Book again",
+  openWebsite: "🌐 Open the website",
+  allOnWebsite: "🌐 All my tests on the website",
+  payButton: (code: string) => `💳 Pay · ${code}`,
+  openTestFor: (test: string) => `▶️ Open the test · ${test}`,
+  seeResultFor: (test: string) => `📊 See my result · ${test}`,
+  loginDoneWebsite: "✅ You're logged in. Go back to the website — it continues by itself.",
+  loginDoneCentre: "✅ You're logged in. Look at the centre computer — it continues by itself.",
+  confirmedDesk: (test: string) =>
+    `✅ <b>You're booked in at the desk.</b>\n📝 ${test}\n\nLog in at the centre computer with the QR code.`,
+  retryGivenCentre: (test: string) =>
+    `🎁 Good news: you have one more try at <b>${test}</b>. Come to our centre and log in at the computer as before.`,
 };
 
 export type BotDict = typeof en;
@@ -266,7 +307,48 @@ const uz: BotDict = {
   sentToUs: "📨 Yuborildi. Kerak boʻlsa, shu yerda javob beramiz.",
   language: "🌍 Tilni tanlang",
   languageSet: "✅ Til: Oʻzbekcha",
-  teacherMade: (site: string) => `🧑‍🏫 Endi siz CeferMock'da oʻqituvchisiz. Kirish: ${site}/login`,
+  teacherMade: (site: string) => `🧑‍🏫 Endi siz CeferMockʼda oʻqituvchisiz. Kirish: ${site}/login`,
+
+  /* ---- 02 §8 ---- */
+  paymentsSoon:
+    "💳 Toʻlovlar tez orada ochiladi. ❓ Yordam → ✉️ Bizga yozish tugmasini bosing, sizni yozib qoʻyamiz.",
+  chooseAbove: "👇 Iltimos, quyidagi tugmalardan birini tanlang.",
+  payWaiting: (code: string) =>
+    `📸 Toʻlov skrinshotingizni kutyapmiz. Uni shu yerga rasm qilib yuboring: 📎 → Rasm.\nBuyurtma kodi: <code>${code}</code>`,
+  noBookingForPhoto:
+    "📸 Toʻlov kutayotgan buyurtma yoʻq, shuning uchun bu rasmni qabul qila olmaymiz. Yozilish uchun 📝 Testga yozilish tugmasini bosing.",
+  whichBooking: "📸 Bu toʻlov qaysi buyurtma uchun?",
+  alreadyChecking: (code: string) =>
+    `📩 <code>${code}</code> buyurtmangiz skrinshoti bizda bor, uni tekshiryapmiz. Shu yerga yozamiz.`,
+  alreadyConfirmed: (code: string) =>
+    `✅ <code>${code}</code> buyurtmangiz allaqachon tasdiqlangan. Boshqa hech narsa yuborish shart emas.`,
+  bookingClosed: (code: string) =>
+    `Bu buyurtma (<code>${code}</code>) yopilgan. Qaytadan yozilish uchun 📝 Testga yozilish tugmasini bosing.`,
+  lateAfterExpiry:
+    "⌛ Skrinshotingiz kelguncha bu buyurtmaning muddati tugagan edi. Uni markazga yubordik, shu yerga yozamiz.",
+  tooBig: "📸 Bu fayl juda katta. Skrinshotni fayl emas, rasm qilib yuboring (📎 → Rasm).",
+  writeText: "✉️ Iltimos, savolingizni matn bilan, bitta xabarda yozing.",
+  oldButton: "Bu xabar eskirgan. Iltimos, eng oxirgisidan foydalaning.",
+  cantCancel: "Bu buyurtmani endi bekor qilib boʻlmaydi.",
+  slotFull: "😕 Bu vaqtda joy hozirgina tugadi. Iltimos, boshqasini tanlang.",
+  phoneSaved: "📱 Raqam saqlandi.",
+  openBookingExists: (test: string, code: string) =>
+    `💳 Toʻlov kutayotgan buyurtmangiz bor:\n<b>${test}</b> · <code>${code}</code>\n\nToʻlab, skrinshotni shu yerga yuboring yoki uni bekor qiling.`,
+  showPayment: "💳 Toʻlov maʼlumotlari",
+  cancelIt: "✖️ Bekor qilish",
+  bookAnother: "📝 Boshqa testga yozilish",
+  bookAgain: "📝 Qaytadan yozilish",
+  openWebsite: "🌐 Saytni ochish",
+  allOnWebsite: "🌐 Barcha testlarim saytda",
+  payButton: (code: string) => `💳 Toʻlash · ${code}`,
+  openTestFor: (test: string) => `▶️ Testni ochish · ${test}`,
+  seeResultFor: (test: string) => `📊 Natijamni koʻrish · ${test}`,
+  loginDoneWebsite: "✅ Kirdingiz. Saytga qayting — u oʻzi davom etadi.",
+  loginDoneCentre: "✅ Kirdingiz. Markazdagi kompyuterga qarang — u oʻzi davom etadi.",
+  confirmedDesk: (test: string) =>
+    `✅ <b>Siz kassada roʻyxatga olindingiz.</b>\n📝 ${test}\n\nMarkazdagi kompyuterga QR kod orqali kiring.`,
+  retryGivenCentre: (test: string) =>
+    `🎁 Xushxabar: <b>${test}</b> uchun sizga yana bir imkoniyat berildi. Markazimizga keling va avvalgidek kompyuterda kiring.`,
 };
 
 export const BOT: Record<BotLang, BotDict> = { en, uz };

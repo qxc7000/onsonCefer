@@ -54,6 +54,23 @@ export async function writeState(chatId: string, state: State): Promise<void> {
   });
 }
 
+/**
+ * Remember which message is the live step.
+ *
+ * A press is only believed when it comes from this message. Otherwise a
+ * student who scrolls up and taps a button from three steps ago drives
+ * the booking backwards without the bot noticing.
+ */
+export async function rememberStepMessage(chatId: string, messageId: number): Promise<void> {
+  const row = await prisma.botState.findUnique({ where: { chatId } });
+  if (!row) return;
+  const draft = ((row.draft as Draft) ?? {}) as Draft;
+  await prisma.botState.update({
+    where: { chatId },
+    data: { draft: { ...draft, messageId } as Prisma.InputJsonValue },
+  });
+}
+
 export async function clearState(chatId: string): Promise<void> {
   await prisma.botState.deleteMany({ where: { chatId } });
 }

@@ -19,6 +19,7 @@ import {
   type Menu,
 } from "@/lib/telegram/api";
 import { handle, type Out } from "@/bot/conversation";
+import { rememberStepMessage } from "@/bot/state";
 import { PROFILE, type BotLang } from "@/bot/messages";
 import { expireStale, remindersDue } from "@/lib/booking/jobs";
 import { getSettings } from "@/lib/booking/settings";
@@ -108,12 +109,17 @@ async function perform(out: Out[]): Promise<void> {
       case "answer":
         await answerCallbackQuery(item.id, item.text);
         break;
-      case "send":
-        await sendMessage(item.chatId, item.text, item.buttons, {
+      case "send": {
+        const id = await sendMessage(item.chatId, item.text, item.buttons, {
           menu: item.menu,
           requestContact: item.requestContact,
         });
+        // The conversation cannot know this id — it is handed back by
+        // Telegram. A press is only believed when it comes from the
+        // message the step is being drawn on, so it is kept here.
+        if (item.stepMessage) await rememberStepMessage(item.chatId, id);
         break;
+      }
       case "edit":
         await editMessageText(item.chatId, item.messageId, item.text, item.buttons);
         break;

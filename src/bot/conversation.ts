@@ -47,7 +47,16 @@ import { clearState, readState, writeState, type Draft, type State } from "./sta
  */
 
 export type Out =
-  | { do: "send"; chatId: string; text: string; buttons?: Buttons; menu?: Menu; requestContact?: string }
+  | {
+      do: "send";
+      chatId: string;
+      text: string;
+      buttons?: Buttons;
+      menu?: Menu;
+      requestContact?: string;
+      /** This message is the live booking step: remember its id. */
+      stepMessage?: boolean;
+    }
   | { do: "edit"; chatId: string; messageId: number; text: string; buttons?: Buttons }
   | { do: "photo"; chatId: string; caption: string; buttons?: Buttons; menu?: Menu }
   | { do: "answer"; id: string; text?: string }
@@ -254,7 +263,25 @@ async function stepPay(lang: BotLang, code: string): Promise<{ text: string; but
  * up again, and every booking is made by the shared function that checks
  * the seat inside the transaction that takes it.
  */
+/**
+ * Private chats only.
+ *
+ * Telegram lets anyone add a bot to a group. This one books tests and
+ * logs people in; in a group it would do both for whoever typed, in front
+ * of everyone. BotFather's /setjoingroups → Disable is the other half of
+ * this, and the owner does that; this is the half that holds even if the
+ * setting is ever turned back on.
+ *
+ * A missing `type` is treated as private: Telegram always sends it, and
+ * refusing a real student over a missing field would be worse.
+ */
+function isPrivate(update: Update): boolean {
+  const type = update.callback_query?.message?.chat.type ?? update.message?.chat.type;
+  return type === undefined || type === "private";
+}
+
 export async function handle(update: Update): Promise<Out[]> {
+  if (!isPrivate(update)) return [];
   if (update.callback_query) return onPress(update);
   if (update.message) return onMessage(update);
   return [];
@@ -461,8 +488,14 @@ async function myTests(chatId: string, lang: BotLang, studentId: string): Promis
 
 async function resumePayment(chatId: string, lang: BotLang, code: string, studentId: string): Promise<Out[]> {
   const booking = await bookingByCode(code, studentId);
-  if (!booking || (booking.status !== "AWAITING_PAYMENT" && booking.status !== "REJECTED")) {
-    return [{ do: "send", chatId, text: BOT[lang].loginExpired, menu: menuOf(lang) }];
+  // Each of these used to answer "⌛ This code has expired. Make a new
+  // one on the website." — which is about a login code and tells a
+  // student with a real booking nothing they can act on.
+  if (!booking) {
+    return [{ do: "send", chatId, text: BOT[lang].noBookingForPhoto, menu: menuOf(lang) }];
+  }
+  if (!acceptsScreenshot(booking.status)) {
+    return [{ do: "send", chatId, text: closedBookingText(lang, booking.status, booking.code), menu: menuOf(lang) }];
   }
   await writeState(chatId, { step: "pay", draft: { code } });
   const step = await stepPay(lang, code);
@@ -486,10 +519,21 @@ async function waitingForScreenshot(studentId: string): Promise<string | null> {
   return rows.find((b) => acceptsScreenshot(b.status))?.code ?? null;
 }
 
+/** What a booking that cannot take a screenshot should say about itself. */
+function closedBookingText(lang: BotLang, status: string, code: string): string {
+  const m = BOT[lang];
+  if (status === "CHECKING") return m.alreadyChecking(code);
+  if (status === "CONFIRMED") return m.alreadyConfirmed(code);
+  return m.bookingClosed(code);
+}
+
 async function takeScreenshot(chatId: string, lang: BotLang, state: State, fileId: string): Promise<Out[]> {
   const code = state.draft.code!;
   const booking = await bookingByCode(code);
-  if (!booking) return [{ do: "send", chatId, text: BOT[lang].loginExpired }];
+  if (!booking) return [{ do: "send", chatId, text: BOT[lang].noBookingForPhoto, menu: menuOf(lang) }];
+  if (!acceptsScreenshot(booking.status)) {
+    return [{ do: "send", chatId, text: closedBookingText(lang, booking.status, booking.code), menu: menuOf(lang) }];
+  }
 
   const file = await downloadFile(fileId);
   // A file we cannot store is the student's to fix, not an error for the
@@ -507,7 +551,19 @@ async function takeScreenshot(chatId: string, lang: BotLang, state: State, fileI
     // message says so right above the card number.
     noRefundAt: booking.noRefundAt ?? new Date(),
   });
-  if (!moved) return [{ do: "send", chatId, text: BOT[lang].loginExpired }];
+  // The rules refused the move — the booking changed under them between
+  // the two reads. Say what it is now, not "that code has expired".
+  if (!moved) {
+    const now = await bookingByCode(code);
+    return [
+      {
+        do: "send",
+        chatId,
+        text: now ? closedBookingText(lang, now.status, now.code) : BOT[lang].noBookingForPhoto,
+        menu: menuOf(lang),
+      },
+    ];
+  }
 
   await record({
     userId: null,
@@ -534,6 +590,36 @@ async function takeScreenshot(chatId: string, lang: BotLang, state: State, fileI
 }
 
 /* ----------------------------------------------------------- presses -- */
+
+/** A toast on the button itself, changing nothing in the chat. */
+function toast(id: string, text: string): Out {
+  return { do: "answer", id, text };
+}
+
+/**
+ * Which step each button belongs to.
+ *
+ * Back and Cancel sit on every step of the booking; the rest belong to
+ * exactly the step that drew them. Anything arriving on the wrong step
+ * is an old message being tapped, and gets the `oldButton` toast.
+ */
+const BOOKING_STEPS: State["step"][] = ["kind", "test", "place", "day", "time", "name", "phone", "summary"];
+const STEP_OF_VERB: Record<string, State["step"][]> = {
+  kind: ["kind"],
+  test: ["test"],
+  place: ["place"],
+  day: ["day"],
+  time: ["time"],
+  name: ["name"],
+  confirm: ["summary"],
+  drop: ["pay", "idle"],
+  back: BOOKING_STEPS,
+  cancel: BOOKING_STEPS,
+};
+
+function belongsToStep(verb: string, step: State["step"]): boolean {
+  return STEP_OF_VERB[verb]?.includes(step) ?? false;
+}
 
 async function onPress(update: Update): Promise<Out[]> {
   const query = update.callback_query!;
@@ -579,12 +665,23 @@ async function onPress(update: Update): Promise<Out[]> {
   if (!data.startsWith("b:")) return out;
   const [, verb, ...rest] = data.split(":");
   const value = rest.join(":");
+
+  // A press that does not belong to the step the conversation is on is
+  // somebody scrolling back and tapping an old message. It used to be
+  // obeyed: a second tap on "✅ Correct, go to payment" ran makeBooking
+  // with an empty draft and answered "Please write your first name".
+  if (!belongsToStep(verb, state.step)) return [toast(query.id, m.oldButton)];
+  // And it has to come from the message the step is being drawn on.
+  if (state.draft.messageId && messageId && state.draft.messageId !== messageId) {
+    return [toast(query.id, m.oldButton)];
+  }
+
   const draft = { ...state.draft };
 
   const show = async (step: State["step"], made: { text: string; buttons: Buttons }) => {
     await writeState(chatId, { step, draft });
     if (messageId) out.push({ do: "edit", chatId, messageId, text: made.text, buttons: made.buttons });
-    else out.push({ do: "send", chatId, text: made.text, buttons: made.buttons });
+    else out.push({ do: "send", chatId, text: made.text, buttons: made.buttons, stepMessage: true });
     return out;
   };
 
