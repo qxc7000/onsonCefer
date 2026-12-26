@@ -137,9 +137,8 @@ Students see the **student look**; anyone working sees the **work look**. Full r
 - **Purpose:** a free short taste of all four sections, using the real exam screens.
 - **Shows:** a list of the published samples. Each opens the real runner. At the end, a score for Listening and Reading; Writing and Speaking say "In the real test this is checked and scored." Then "Book a test".
 - **Data:** Paper with `freeSample` and published. Nothing is saved.
-- **Now:** 404 everywhere, because no sample is published.
+- **Now:** **proven on dev (Job 2, journey 1).** The four samples are published and `/sample` answers 200. Publishing was impossible before Job 2: neither loader carried `freeSample` through, so the validator judged every sample as a full paper and refused it.
 - **To do:**
-  - Job 2: publish on dev and prove it.
   - Job 3: publish Reading, Writing and Speaking samples on live.
   - Job 4: Listening sample, once it has real audio.
 
@@ -157,8 +156,8 @@ Students see the **student look**; anyone working sees the **work look**. Full r
   - a time fills up while booking → back to step 2 with a message
   - resume an open booking with `?code=`
 - **Data:** Booking (`AWAITING_PAYMENT` → `CHECKING`), Setting, seat counts.
-- **Now:** works on dev. Too narrow. The Uzbek step label is cut off. Names repeat. **Never proven end to end.**
-- **To do:** Job 1 (layout, names). Job 2 (full rehearsal).
+- **Now:** **proven end to end on dev (Job 2, journey 2):** four steps, screenshot uploaded with the no-refund tick, owner confirmed, ✅ in Telegram. Step 3 refuses a one-word name with nothing said, which is the next thing to look at.
+- **To do:** Job 1 (layout, names). A word on why Continue is grey at step 3.
 
 #### `/login`
 - Everyone · student look · 3xl
@@ -176,8 +175,8 @@ Students see the **student look**; anyone working sees the **work look**. Full r
   - **My tests:** every booking with its status chip and one next action
   - **Your results:** each result → its result page
   - **Empty states:** "No tests yet → Book a test", "No results yet → How it works"
-- **Now:** works empty only, never seen filled. Cramped on a phone. English date on the Uzbek page.
-- **To do:** Job 1 (item 7). Job 2 (see it filled).
+- **Now:** **seen filled (Job 2, journey 2):** a booked test, a sitting being marked, and a finished result linking to `/results/[id]`. Cramped on a phone. English date on the Uzbek page.
+- **To do:** Job 1 (item 7).
 
 #### `/results/[id]` (result page)
 - The owner of the result only · student look · 3xl
@@ -220,8 +219,9 @@ Shared frame (`components/exam`):
 
 - **Resume:** answers in localStorage plus a server copy every 30 s; the newer copy wins. The clock is computed on the server. Reload never costs an attempt.
 - **Before it starts:** online tests begin at `/tests/[id]/start`, with **BeforeYouStart** (what you need, no refunds, "I'm ready" + Start). Only Start uses the booking.
-- **Now:** Reading is proven. **Listening plays, Speaking recordings, Writing photos and resume for those were never tested.**
-- **To do:** Job 2.
+- **Now:** **all four proven online (Job 2, journey 2).** Listening plays twice and refuses a third, with no seek bar; Reading's amber warning at 20 of 35 and red at 3 of 35; Writing's photo window, with pages sent after it flagged Late; Speaking's mic check and eight recordings, each playing back in marking. A reload keeps the section, the part, the answers and the running clock.
+  Three bugs were in the way and are fixed: a reload used to hand back the ten transfer minutes, the online runner kept no browser copy so a reload lost every answer since the last 30-second save, and the photo window ignored `DEV_TIME_SCALE` so "late" could not be reached at all.
+- **To do:** nothing from Job 2.
 
 ### 3.3 Centre PC (`/centre`)
 
@@ -242,8 +242,8 @@ Shared frame (`components/exam`):
 |---|---|---|---|
 | `/teach` "Your work" | Cards: Review tests (count), Mark <section> (count each); an empty state when there's nothing | Student look | Job 1: move into the panel |
 | `/teach/review` | Mocks out for review, grouped by mock, "Listening · 2 of 6 parts reviewed · Draft", button **Review** | Student look, flat list, "1 parts" | Job 1 |
-| `/teach/review/[id]` | Part by part, no clock: the exam screen inside the panel, answer key, Listening script, **Good / Needs changes** + comment per part | Works | Job 1: move into the panel |
-| `/teach/mark/[section]` | Queue (blind: candidate number only) → marking screen: Writing photos / Speaking recordings, the rubric, the score per criterion, submit | Lives at `/admin/mark`, staff only | Job 1: move here for Telegram teachers. Job 2: prove it with real work |
+| `/teach/review/[id]` | Part by part, no clock: the exam screen inside the panel, answer key, Listening script, **Good / Needs changes** + comment per part | **Proven (Job 2, journey 7):** both verdicts recorded and shown on the paper's Feedback page. Removing the role closes every `/teach` route | Job 1: move into the panel |
+| `/teach/mark/[section]` | Queue (blind: candidate number only) → marking screen: Writing photos / Speaking recordings, the rubric, the score per criterion, submit | **Proven with real work (Job 2, journey 2):** candidate `#18`, the late upload flagged, all 8 recordings played back, marks submitted. Nothing in the marking area names the candidate | — |
 
 ### 3.5 Work look: admin (`/admin/*`)
 
@@ -267,15 +267,15 @@ Shared frame (`components/exam`):
 
 | Flow | Messages | Now | To do |
 |---|---|---|---|
-| First contact | Language pick → welcome photo + menu (📝 Book · 📋 My tests · 🌐 Website · ❓ Help · 🌍 Language) | Works | — |
+| First contact | Language pick → welcome photo + menu (📝 Book · 📋 My tests · 🌐 Website · ❓ Help · 🌍 Language) | Works. The caption used to arrive as raw `<b>` tags — `sendPhoto` never set `parse_mode`. Fixed in Job 2 | — |
 | Login | `/start <token>` → seen → "Log in…?" Yes / No → done / cancelled / expired | **Proven** | — |
-| Booking | kind → test → place → day → time → name → phone (share button) → summary → pay (card, copy button, code) → photo → "Got it, checking" | Built, never completed | Job 2 |
+| Booking | kind → test → place → day → time → name → phone (share button) → summary → pay (card, copy button, code) → photo → "Got it, checking" | **Was impossible to finish.** The summary asked for inline buttons and the menu at once; Telegram allows one, the menu won, and the message arrived with nothing to press. Fixed in Job 2 | Job 2: finish the rehearsal |
 | Pay from website | `/start pay_<code>` → the pay message for that booking | Built | Job 2 |
 | After a decision | confirmed (online: Open the test; centre: time and address), rejected (reason), extra try, expired after 2 h, reminder the day before | Built, never sent | Job 2 |
-| Result | "📊 Your result is ready" + See my result | **Never sent** | Job 2 |
+| Result | "📊 Your result is ready" + See my result | **Proven (Job 2, journey 2):** sent by the bot's own loop once every section was marked, `TelegramSend.ok` true | — |
 | My tests | List with status emoji | Built | Job 2 |
 | Help | Text + ✉️ Write to us (the next message goes to the admin chat); other text → "use the buttons" | Built | Job 2 |
-| Admin chat | "🔔 New payment to check" + link (never the image); errors | Works | — |
+| Admin chat | "🔔 New payment to check" + link (never the image); errors | Sends to `ADMIN_CHAT_ID`, which fails with *chat not found* until that account has pressed Start in the bot | — |
 | Bot profile | Commands, descriptions (uz / en / default) set at startup; **userpic and description picture by the owner in BotFather** | **Not showing** | Job 1: find why. Owner: pictures |
 
 ---
@@ -307,6 +307,27 @@ Shared frame (`components/exam`):
 **Attempts allowed per booking:** 1 + `extraTries`.
 
 ## 5. The journeys that must work (proved in Job 2)
+
+**Where they stand**, 26 Dec 2026 — the rehearsal on the owner's Mac, dev
+server and test bot:
+
+| # | Journey | State |
+|---|---|---|
+| 1 | Visitor → sample | **PASS** |
+| 2 | Online student, website | **PASS** |
+| 3 | Centre student, bot only | in progress |
+| 4 | Cash walk-in | waiting on journey 3 |
+| 5 | Rejected payment | waiting on journey 3 |
+| 6 | Mistakes | **PASS** |
+| 7 | Teacher | **PASS** |
+| 8 | Owner's day | last, after the rest |
+
+Thirteen bugs were found by running them; `docs/JOB2-PROGRESS.md` lists each
+one. Four of them would have been met by the first real student: the exam ran
+half in English for anyone who chose Uzbek, a reload during Listening handed
+back ten minutes, a reload at home lost every answer since the last save, and
+nobody could finish a booking in the bot.
+
 
 1. **Visitor → sample:** landing → Try a free sample → sits Reading → sees the score → Book a test.
 2. **Online student, website:** `/book` online → screenshot on the site → owner confirms → bot ✅ → Start → all four sections (Listening plays twice, Speaking recorded, Writing photos) → teachers mark W/S → result message → result page.
